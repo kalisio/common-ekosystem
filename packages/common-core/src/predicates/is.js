@@ -1,6 +1,9 @@
 import { assert } from './assert.js'
 
 const FETCHABLE_PROTOCOLS = ['http:', 'https:', 'blob:', 'data:']
+const PATH_SEGMENT_FORBIDDEN = /[\\/\p{Cc}]/u
+const FILE_NAME_FORBIDDEN = /[<>:"|?*]/u
+const RESERVED_FILE_NAME = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³]) *(?:\.|$)/iu
 
 export const is = {
 
@@ -64,6 +67,36 @@ export const is = {
 
   nonEmptyString (value) {
     return is.string(value) && value.trim().length > 0
+  },
+
+  safePropertyName (value) {
+    return is.nonEmptyString(value) &&
+      value !== '__proto__' &&
+      value !== 'constructor' &&
+      value !== 'prototype' &&
+      !Object.hasOwn(Object.prototype, value)
+  },
+
+  safePathSegment (value) {
+    return is.nonEmptyString(value) && value !== '.' && value !== '..' && !PATH_SEGMENT_FORBIDDEN.test(value)
+  },
+
+  safeFileName (value) {
+    return is.safePathSegment(value) &&
+      !FILE_NAME_FORBIDDEN.test(value) &&
+      !value.startsWith(' ') &&
+      !value.endsWith(' ') &&
+      !value.endsWith('.') &&
+      !RESERVED_FILE_NAME.test(value)
+  },
+
+  safeDirectoryName (value) {
+    return is.safeFileName(value)
+  },
+
+  safeRelativePath (value) {
+    // Also reject drive-relative paths such as C:notes.txt.
+    return is.string(value) && !/^[a-z]:/i.test(value) && value.split('/').every(is.safePathSegment)
   },
 
   char (value) {

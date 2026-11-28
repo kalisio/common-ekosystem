@@ -40,6 +40,16 @@ is.nil(0)         // false
 
 ## Objects
 
+### safePropertyName
+
+Accepts a non-blank string as a single JavaScript property name. Rejects `__proto__`, `constructor`, `prototype`, and names defined on `Object.prototype`, such as `toString` and `hasOwnProperty`. The check is case-sensitive. Dots and internal spaces are allowed as literal characters. For a dotted property path, validate each component separately.
+
+```js
+is.safePropertyName('display name') // true
+is.safePropertyName('toString')     // false
+is.safePropertyName('__proto__')    // false
+```
+
 ### object
 
 Checks whether a value is a JavaScript object.
@@ -370,6 +380,51 @@ Checks whether a value is a valid email address according to the predicate valid
 
 ```js
 is.email(value)
+```
+
+## Paths and file names
+
+These predicates validate the string as supplied. They do not decode URL escapes, normalize Unicode, resolve symbolic links, check filesystem permissions, or enforce filesystem-specific length limits. If an input arrives encoded, validate the decoded form before using it. For filesystem access, separately enforce containment within the approved directory, including after resolving links.
+
+### safePathSegment
+
+Accepts a non-blank string containing neither slash (`/` or `\\`) nor a Unicode control character (category `Cc`, including NUL, DEL, and C1 controls). The special segments `.` and `..` are rejected. For portable filesystem names, use the stricter predicates below.
+
+```js
+is.safePathSegment('.git')   // true
+is.safePathSegment('..')     // false
+is.safePathSegment('a/b')    // false
+```
+
+### safeFileName
+
+Requires a safe path segment. Also rejects `< > : " | ? *`, leading or trailing ASCII spaces, trailing periods, and Windows device names regardless of case, including when followed by an extension. The reserved names include `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, and `COM` or `LPT` followed by `1` through `9` or `¹`, `²`, or `³`. Leading periods and internal spaces are allowed. [Windows naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) · [Leading and trailing spaces](https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/file-folder-name-whitespace-characters)
+
+```js
+is.safeFileName('.env')       // true
+is.safeFileName('report.pdf') // true
+is.safeFileName('NUL.txt')    // false
+is.safeFileName('report.')    // false
+```
+
+### safeDirectoryName
+
+Applies the same portable naming constraints as `safeFileName` to a single directory name.
+
+```js
+is.safeDirectoryName('2026 reports') // true
+is.safeDirectoryName('archive/2026') // false
+```
+
+### safeRelativePath
+
+Accepts one or more safe path segments separated by `/`. Leading, trailing, or repeated separators create empty segments and are rejected. Backslashes, Windows drive prefixes such as `C:`, and literal `.` and `..` segments are also rejected. To use a path on Windows or require portable names, also validate every segment with `safeFileName` or `safeDirectoryName`. Windows can normalize otherwise valid lexical segments before accessing the filesystem.
+
+```js
+is.safeRelativePath('reports/2026/summary.pdf') // true
+is.safeRelativePath('/reports/summary.pdf')     // false
+is.safeRelativePath('reports/../summary.pdf')   // false
+is.safeRelativePath('reports//summary.pdf')     // false
 ```
 
 ## Regular expressions
