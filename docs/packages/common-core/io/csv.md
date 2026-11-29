@@ -27,7 +27,7 @@ csv.parse(text, options = {})
 
 ### Description
 
-Parses CSV text using PapaParse.
+Parses CSV text using PapaParse and resolves with the result after any row validation finishes.
 
 By default, rows are returned as arrays.
 
@@ -41,9 +41,9 @@ When a custom header is provided, `parseMeta.fields` is populated with the suppl
 
 Pass additional PapaParse configuration through `parser`. Use the top-level `header` option to control column mapping.
 
-Pass a synchronous JSON Schema through `rowSchema` to validate each parsed row with the [`validate` operator](../operators/validate.md). Ajv collects all errors per row and coerces values in place according to the schema. Boolean schemas `true` and `false` accept or reject every row, respectively.
+Pass a JSON Schema through `rowSchema` to validate each parsed row with the [`validate` operator](../operators/validate.md). Ajv collects all errors per row and coerces values in place according to the schema. Schemas with `$async: true` are supported. Boolean schemas `true` and `false` accept or reject every row, respectively.
 
-Invalid rows remain in `data`, including any values already coerced. `validationErrors` groups the errors by row. Set `locale` to localize validation messages. By default, validation uses the current application locale when available. The [operator’s localization rules](../operators/validate.md#error-localization) also apply to CSV.
+Invalid rows remain in `data`, including any values already coerced. `validationErrors` groups errors by row in input order. Set `locale` to localize validation messages. By default, validation uses the current application locale when available. The [operator’s localization rules](../operators/validate.md#error-localization) also apply to CSV.
 
 ### Parameters
 
@@ -53,7 +53,7 @@ Invalid rows remain in `data`, including any values already coerced. `validation
 | `options`           | `object`           | no       | Parsing options                                                                          |
 | `options.header`    | `true \| string[]` | no       | If `true`, uses the first CSV row as the header. If an array is provided, uses these values as column names without consuming a row from the CSV |
 | `options.parser`    | `object`           | no       | PapaParse configuration options. `skipEmptyLines` defaults to `true` but can be overridden.                      |
-| `options.rowSchema` | `object \| boolean` | no | Synchronous JSON Schema applied to every parsed row. |
+| `options.rowSchema` | `object \| boolean` | no | JSON Schema applied to every parsed row. |
 | `options.locale` | `string` | no | Locale for JSON Schema validation messages. Defaults to the current application locale when configured. |
 
 Header names supplied as an array must be non-empty strings and must be unique.
@@ -62,9 +62,9 @@ Header names supplied as an array must be non-empty strings and must be unique.
 
 | Type     | Description                       |
 | -------- | --------------------------------- |
-| `object` | The normalized CSV parsing result |
+| `Promise<object>` | The normalized CSV parsing result |
 
-The returned object always contains:
+The resolved result always contains:
 
 ```js
 {
@@ -116,15 +116,14 @@ const validationError = {
 
 The `row` property is the zero-based index of the parsed row.
 
-### Throws
+### Rejections
 
 Development assertions check that `text` is a string and validate the options object. Ajv reports schema compilation errors.
 
-The parser throws a `TypeError` in these cases.
+The promise rejects with a `TypeError` in these cases.
 
-- `parser.worker`, `parser.download`, `parser.step`, or `parser.chunk` is enabled. Parsing runs synchronously and returns all rows together.
+- `parser.worker`, `parser.download`, `parser.step`, or `parser.chunk` is enabled. PapaParse runs synchronously and collects all rows before validation.
 - `rowSchema` is supplied with `parser.dynamicTyping` set to a value other than `false` or `undefined`. Type coercion comes from the schema.
-- `rowSchema` declares asynchronous validation with `$async: true`.
 
 ### Examples
 
@@ -132,7 +131,7 @@ The parser throws a `TypeError` in these cases.
 import { csv } from '@kalisio/common-core/io/csv'
 
 // Parse rows as arrays
-const result = csv.parse(`
+const result = await csv.parse(`
 Paris,2.3522,48.8566
 Toulouse,1.4442,43.6047
 `)
@@ -145,7 +144,7 @@ Toulouse,1.4442,43.6047
 
 ```js
 // Use the first CSV row as the header
-const result = csv.parse(`
+const result = await csv.parse(`
 name,longitude,latitude
 Paris,2.3522,48.8566
 Toulouse,1.4442,43.6047
@@ -171,7 +170,7 @@ Toulouse,1.4442,43.6047
 
 ```js
 // Provide an external header
-const result = csv.parse(`
+const result = await csv.parse(`
 Paris,2.3522,48.8566
 Toulouse,1.4442,43.6047
 `, {
@@ -186,7 +185,7 @@ When fewer values than header fields are present, a PapaParse-compatible `TooFew
 When additional values are present, they are stored in `__parsed_extra` and a `TooManyFields` error is added.
 
 ```js
-const result = csv.parse(`
+const result = await csv.parse(`
 Paris,2.3522,48.8566,France
 `, {
   header: ['name', 'longitude', 'latitude']
@@ -202,7 +201,7 @@ Paris,2.3522,48.8566,France
 
 ```js
 // Pass PapaParse options
-const result = csv.parse(text, {
+const result = await csv.parse(text, {
   header: true,
   parser: {
     delimiter: ';',
@@ -229,7 +228,7 @@ const rowSchema = {
   },
   required: ['name', 'longitude', 'latitude']
 }
-const result = csv.parse(`
+const result = await csv.parse(`
 name,longitude,latitude
 Paris,2.3522,48.8566
 Toulouse,1.4442,43.6047
@@ -257,7 +256,7 @@ Toulouse,1.4442,43.6047
 When validation fails, the row remains available:
 
 ```js
-const result = csv.parse(`
+const result = await csv.parse(`
 name,longitude,latitude
 Paris,invalid,48.8566
 `, {
@@ -311,7 +310,7 @@ The following source reading options are also supported:
 
 Rejects with code `csv.ERROR_CODES.UNSUPPORTED_SOURCE` for an unsupported source, or `csv.ERROR_CODES.READ_FAILED` if reading fails. Following an unsuccessful HTTP response, the cause has code `csv.ERROR_CODES.HTTP_ERROR` and includes `status` and `statusText`.
 
-Throws under the same conditions as `csv.parse`.
+Also rejects under the same conditions as `csv.parse`.
 
 ### Examples
 

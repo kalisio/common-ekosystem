@@ -40,7 +40,7 @@ The returned function takes `data` and an optional `{ locale }` object.
 validator(data, { locale } = {})
 ```
 
-A synchronous schema returns `{ valid, errors }` directly. A schema with `$async: true` returns a promise that resolves to the same result shape.
+The validator always returns a promise that resolves to `{ valid, errors }`, for both synchronous schemas and schemas with `$async: true`.
 
 | Property | Type | Description |
 |---|---|---|
@@ -55,7 +55,7 @@ Localization changes the returned message while preserving the structured error 
 
 ## Throws
 
-Development assertions check the shape of `schema` and `options`. Ajv compilation errors propagate to the caller. Validation failures are reported in `errors`. Other exceptions from the underlying validator propagate, as rejected promises for asynchronous validators.
+Development assertions check the shape of `schema` and `options`. Ajv compilation errors propagate to the caller. Validation failures are reported in `errors`. Other exceptions from the underlying validator reject the returned promise.
 
 ## Examples
 
@@ -72,10 +72,10 @@ const schema = {
 
 const validateContact = validate(schema)
 
-validateContact({ email: 'ada@example.com' })
+await validateContact({ email: 'ada@example.com' })
 // { valid: true, errors: [] }
 
-const result = validateContact({ email: 'ada' }, { locale: 'fr' })
+const result = await validateContact({ email: 'ada' }, { locale: 'fr' })
 result.valid // false
 result.errors[0]
 // {
@@ -107,7 +107,7 @@ const validateWorkEmail = validate({
   }
 })
 
-validateWorkEmail('ada@example.com')
+await validateWorkEmail('ada@example.com')
 // { valid: true, errors: [] }
 ```
 

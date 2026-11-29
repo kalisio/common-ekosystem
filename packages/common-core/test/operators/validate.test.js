@@ -78,33 +78,33 @@ describe('validate', () => {
     ])('rejects ajvOptions of type %s', (type, ajvOptions) => {
       expect(() => validate(schema, { ajvOptions })).toThrow()
     })
-    it('accepts empty options', () => {
-      expect(validate(schema, {})(valid).valid).toBe(true)
+    it('accepts empty options', async () => {
+      expect((await validate(schema, {})(valid)).valid).toBe(true)
     })
-    it('accepts an empty schema', () => {
-      expect(validate({})({}).valid).toBe(true)
+    it('accepts an empty schema', async () => {
+      expect((await validate({})({})).valid).toBe(true)
     })
-    it('accepts a true boolean schema', () => {
+    it('accepts a true boolean schema', async () => {
       const validator = validate(true)
-      expect(validator({}).valid).toBe(true)
-      expect(validator(null).valid).toBe(true)
-      expect(validator(42).valid).toBe(true)
+      expect((await validator({})).valid).toBe(true)
+      expect((await validator(null)).valid).toBe(true)
+      expect((await validator(42)).valid).toBe(true)
     })
-    it('accepts a false boolean schema', () => {
+    it('accepts a false boolean schema', async () => {
       const validator = validate(false)
-      expect(validator({}).valid).toBe(false)
-      expect(validator(null).valid).toBe(false)
-      expect(validator(42).valid).toBe(false)
+      expect((await validator({})).valid).toBe(false)
+      expect((await validator(null)).valid).toBe(false)
+      expect((await validator(42)).valid).toBe(false)
     })
   })
 
   describe('compilation', () => {
-    it('compiles the schema only once', () => {
+    it('compiles the schema only once', async () => {
       const ajv = new Ajv()
       const compile = vi.spyOn(ajv, 'compile')
       const validator = validate({ type: 'string' }, { ajv })
-      expect(validator('Ada').valid).toBe(true)
-      expect(validator(42).valid).toBe(false)
+      expect((await validator('Ada')).valid).toBe(true)
+      expect((await validator(42)).valid).toBe(false)
       expect(compile).toHaveBeenCalledTimes(1)
     })
     it('rejects an invalid schema', () => {
@@ -117,42 +117,42 @@ describe('validate', () => {
       expect(() => validate({}, { ajv, ajvOptions: [] })).toThrow()
       expect(compile).not.toHaveBeenCalled()
     })
-    it('does not cache validators across calls', () => {
+    it('does not cache validators across calls', async () => {
       const schema = { type: 'string' }
       const first = validate(schema)
       schema.type = 'number'
       const second = validate(schema)
-      expect(first('Ada').valid).toBe(true)
-      expect(first(42).valid).toBe(false)
-      expect(second('Ada').valid).toBe(false)
-      expect(second(42).valid).toBe(true)
+      expect((await first('Ada')).valid).toBe(true)
+      expect((await first(42)).valid).toBe(false)
+      expect((await second('Ada')).valid).toBe(false)
+      expect((await second(42)).valid).toBe(true)
     })
   })
 
   describe('configuration', () => {
-    it('collects all errors by default', () => {
-      const result = validate(schema)({})
+    it('collects all errors by default', async () => {
+      const result = await validate(schema)({})
       expect(result.valid).toBe(false)
       expect(messages(result)).toEqual(english)
     })
-    it('supports ajv-formats', () => {
+    it('supports ajv-formats', async () => {
       const validator = validate(schema)
-      expect(validator(valid).valid).toBe(true)
-      expect(messages(validator({ ...valid, email: 'ada' })))
+      expect((await validator(valid)).valid).toBe(true)
+      expect(messages(await validator({ ...valid, email: 'ada' })))
         .toEqual(['must match format "email"'])
     })
-    it('supports ajv-keywords', () => {
+    it('supports ajv-keywords', async () => {
       const validator = validate({ type: 'number', range: [1, 3] })
-      expect(validator(2).valid).toBe(true)
-      expect(validator(5).valid).toBe(false)
+      expect((await validator(2)).valid).toBe(true)
+      expect((await validator(5)).valid).toBe(false)
     })
-    it('forwards ajvOptions to Ajv', () => {
+    it('forwards ajvOptions to Ajv', async () => {
       const validator = validate(schema, {
         ajvOptions: { allErrors: false }
       })
-      expect(validator({}).errors).toHaveLength(1)
+      expect((await validator({})).errors).toHaveLength(1)
     })
-    it('combines custom annotation and validation keywords with both Ajv plugins', () => {
+    it('combines custom annotation and validation keywords with both Ajv plugins', async () => {
       const validator = validate({
         type: 'object',
         properties: {
@@ -170,16 +170,16 @@ describe('validate', () => {
           }]
         }
       })
-      expect(validator({ email: valid.email, priority: 2 })).toEqual({ valid: true, errors: [] })
-      expect(validator({ email: 'ada@example.com', priority: 2 }).errors)
+      expect(await validator({ email: valid.email, priority: 2 })).toEqual({ valid: true, errors: [] })
+      expect((await validator({ email: 'ada@example.com', priority: 2 })).errors)
         .toMatchObject([{ keyword: 'endsWith' }])
-      expect(validator({ email: 'ada', priority: 5 }).errors)
+      expect((await validator({ email: 'ada', priority: 5 })).errors)
         .toEqual(expect.arrayContaining([
           expect.objectContaining({ keyword: 'format' }),
           expect.objectContaining({ keyword: 'range' })
         ]))
     })
-    it('supports in-place data modification through ajvOptions', () => {
+    it('supports in-place data modification through ajvOptions', async () => {
       const validator = validate({
         type: 'object',
         additionalProperties: false,
@@ -191,32 +191,33 @@ describe('validate', () => {
         ajvOptions: { coerceTypes: true, useDefaults: true, removeAdditional: true }
       })
       const data = { age: '42', extra: true }
-      expect(validator(data).valid).toBe(true)
+      expect((await validator(data)).valid).toBe(true)
       expect(data).toEqual({ age: 42, name: 'Ada' })
     })
     it('does not configure the given Ajv instance', () => {
       expect(() => validate(schema, { ajv: new Ajv() }))
         .toThrow(/unknown format "email"/)
     })
-    it('uses custom formats registered on the given Ajv instance', () => {
+    it('uses custom formats registered on the given Ajv instance', async () => {
       const ajv = new Ajv()
       ajv.addFormat('identifier', /^[A-Z]+$/)
       const validator = validate({
         type: 'string',
         format: 'identifier'
       }, { ajv })
-      expect(validator('ADA').valid).toBe(true)
-      expect(validator('ada').valid).toBe(false)
+      expect((await validator('ADA')).valid).toBe(true)
+      expect((await validator('ada')).valid).toBe(false)
     })
   })
 
-  describe('sync', () => {
-    it('returns a sync validator for a sync schema', () => {
-      expect(validate(schema)(valid))
-        .toEqual({ valid: true, errors: [] })
+  describe('synchronous schemas', () => {
+    it('returns a promise for a synchronous schema', async () => {
+      const result = validate(schema)(valid)
+      expect(result).toBeInstanceOf(Promise)
+      await expect(result).resolves.toEqual({ valid: true, errors: [] })
     })
-    it('reports structured validation errors', () => {
-      const result = validate(schema)({ ...valid, email: 'ada' })
+    it('reports structured validation errors', async () => {
+      const result = await validate(schema)({ ...valid, email: 'ada' })
       expect(result.valid).toBe(false)
       expect(result.errors).toHaveLength(1)
       expect(result.errors[0]).toMatchObject({
@@ -227,24 +228,24 @@ describe('validate', () => {
         message: 'must match format "email"'
       })
     })
-    it('clears errors after a successful validation', () => {
+    it('clears errors after a successful validation', async () => {
       const validator = validate(schema)
-      expect(validator({}).valid).toBe(false)
-      expect(validator(valid)).toEqual({ valid: true, errors: [] })
+      expect((await validator({})).valid).toBe(false)
+      expect(await validator(valid)).toEqual({ valid: true, errors: [] })
     })
-    it('preserves errors returned by previous validations', () => {
+    it('preserves errors returned by previous validations', async () => {
       const validator = validate(schema)
-      const result = validator({})
-      validator(valid)
+      const result = await validator({})
+      await validator(valid)
       expect(messages(result)).toEqual(english)
     })
   })
 
-  describe('async', () => {
-    it('returns an async validator for an async schema', async () => {
+  describe('asynchronous schemas', () => {
+    it('returns a promise for an asynchronous schema', async () => {
       const result = validate(asyncSchema)(valid)
       expect(result).toBeInstanceOf(Promise)
-      expect(await result).toEqual({ valid: true, errors: [] })
+      await expect(result).resolves.toEqual({ valid: true, errors: [] })
     })
     it('reports validation errors', async () => {
       const result = await validate(asyncSchema)({})
@@ -345,40 +346,40 @@ describe('validate', () => {
   })
 
   describe('localization', () => {
-    it('localizes errors in the given locale', () => {
-      expect(messages(validate(schema)({}, { locale: 'fr' })))
+    it('localizes errors in the given locale', async () => {
+      expect(messages(await validate(schema)({}, { locale: 'fr' })))
         .toEqual(french)
     })
-    it('falls back to the language of a regional locale', () => {
-      expect(messages(validate(schema)({}, { locale: 'fr-FR' })))
+    it('falls back to the language of a regional locale', async () => {
+      expect(messages(await validate(schema)({}, { locale: 'fr-FR' })))
         .toEqual(french)
     })
-    it('uses a regional localizer when available', () => {
-      expect(messages(validate(schema)({}, { locale: 'pt-BR' }))[0])
+    it('uses a regional localizer when available', async () => {
+      expect(messages(await validate(schema)({}, { locale: 'pt-BR' }))[0])
         .toBe('deve ter a propriedade obrigatória name')
     })
-    it('keeps Ajv messages for an unsupported locale', () => {
-      expect(messages(validate(schema)({}, { locale: 'xx' })))
+    it('keeps Ajv messages for an unsupported locale', async () => {
+      expect(messages(await validate(schema)({}, { locale: 'xx' })))
         .toEqual(english)
     })
-    it('uses the current application locale', () => {
+    it('uses the current application locale', async () => {
       runtime.locales = { getCurrent: () => 'fr' }
-      expect(messages(validate(schema)({}))).toEqual(french)
+      expect(messages(await validate(schema)({}))).toEqual(french)
     })
-    it('prefers the given locale over the application one', () => {
+    it('prefers the given locale over the application one', async () => {
       runtime.locales = { getCurrent: () => 'fr' }
-      expect(messages(validate(schema)({}, { locale: 'pt-BR' }))[0])
+      expect(messages(await validate(schema)({}, { locale: 'pt-BR' }))[0])
         .toBe('deve ter a propriedade obrigatória name')
     })
-    it('reflects application locale changes without recompiling', () => {
+    it('reflects application locale changes without recompiling', async () => {
       let locale = 'xx'
       runtime.locales = { getCurrent: () => locale }
       const validator = validate(schema)
-      expect(messages(validator({}))).toEqual(english)
+      expect(messages(await validator({}))).toEqual(english)
       locale = 'fr'
-      expect(messages(validator({}))).toEqual(french)
+      expect(messages(await validator({}))).toEqual(french)
     })
-    it('does not mutate the original Ajv errors', () => {
+    it('does not mutate the original Ajv errors', async () => {
       const ajv = new Ajv()
       const schema = {
         type: 'object',
@@ -387,7 +388,7 @@ describe('validate', () => {
       }
       const compiled = ajv.compile(schema)
       const validator = validate(schema, { ajv })
-      const result = validator({}, { locale: 'fr' })
+      const result = await validator({}, { locale: 'fr' })
       expect(messages(result)).toEqual([french[0]])
       expect(compiled.errors[0]).toEqual({
         instancePath: '',
@@ -399,21 +400,21 @@ describe('validate', () => {
       expect(result.errors[0]).toEqual({ ...compiled.errors[0], message: french[0] })
       expect(result.errors[0]).not.toBe(compiled.errors[0])
     })
-    it('preserves params when a localizer writes to them', () => {
+    it('preserves params when a localizer writes to them', async () => {
       const ajv = new Ajv()
       const schema = { type: 'object', propertyNames: { pattern: '^[a-z]+$' } }
       const compiled = ajv.compile(schema)
       const validator = validate(schema, { ajv })
-      const result = validator({ INVALID: true }, { locale: 'nb' })
+      const result = await validator({ INVALID: true }, { locale: 'nb' })
       const error = result.errors.find(error => error.keyword === 'propertyNames')
       const original = compiled.errors.find(error => error.keyword === 'propertyNames')
       expect(original.params).toEqual({ propertyName: 'INVALID' })
       expect(error.params).toEqual(original.params)
     })
-    it('does not leak a localization into the next call', () => {
+    it('does not leak a localization into the next call', async () => {
       const validator = validate(schema)
-      const result = validator({}, { locale: 'fr' })
-      expect(messages(validator({}))).toEqual(english)
+      const result = await validator({}, { locale: 'fr' })
+      expect(messages(await validator({}))).toEqual(english)
       expect(messages(result)).toEqual(french)
     })
     it('localizes async validation errors', async () => {

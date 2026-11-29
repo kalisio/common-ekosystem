@@ -50,14 +50,14 @@ function mapRows (rows, header, parseErrors) {
   })
 }
 
-function validateRows (rows, rowSchema, locale) {
+async function validateRows (rows, rowSchema, locale) {
   const validator = validate(rowSchema, { ajvOptions: AJV_OPTIONS })
   const validationErrors = []
-  rows.forEach((row, index) => {
+  for (const [index, row] of rows.entries()) {
     // Type coercion mutates the row in place
-    const { valid, errors } = validator(row, { locale })
+    const { valid, errors } = await validator(row, { locale })
     if (!valid) validationErrors.push({ row: index, errors })
-  })
+  }
   return validationErrors
 }
 
@@ -67,7 +67,7 @@ export const csv = {
     ...source.ERROR_CODES
   },
 
-  parse (text, options = {}) {
+  async parse (text, options = {}) {
     assert.all([
       {
         value: text,
@@ -93,10 +93,6 @@ export const csv = {
     ) {
       throw new TypeError('dynamicTyping cannot be used with rowSchema')
     }
-    // Parsing is sync, so an async validator could not be awaited
-    if (rowSchema?.$async) {
-      throw new TypeError('rowSchema cannot be async')
-    }
     const customHeader = is.array(header)
     const {
       data,
@@ -119,7 +115,7 @@ export const csv = {
     if (rowSchema === undefined) return result
     return {
       ...result,
-      validationErrors: validateRows(rows, rowSchema, locale)
+      validationErrors: await validateRows(rows, rowSchema, locale)
     }
   },
 

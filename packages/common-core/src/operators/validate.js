@@ -49,7 +49,8 @@ function createFailure (errors, locale) {
 }
 
 function createSyncValidator (validator) {
-  return (data, { locale } = {}) => {
+  // Async wrapper so that every validator shares the same contract
+  return async (data, { locale } = {}) => {
     if (validator(data)) return createSuccess()
     return createFailure(validator.errors, locale)
   }
