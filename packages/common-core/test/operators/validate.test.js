@@ -152,16 +152,47 @@ describe('validate', () => {
       })
       expect(validator({}).errors).toHaveLength(1)
     })
-    it('supports data coercion through ajvOptions', () => {
+    it('combines custom annotation and validation keywords with both Ajv plugins', () => {
       const validator = validate({
         type: 'object',
-        properties: { age: { type: 'integer' } }
+        properties: {
+          email: { type: 'string', format: 'email', displayHint: 'work', endsWith: '@kalisio.com' },
+          priority: { type: 'number', range: [1, 3] }
+        }
       }, {
-        ajvOptions: { coerceTypes: true }
+        ajvOptions: {
+          keywords: ['displayHint', {
+            keyword: 'endsWith',
+            type: 'string',
+            schemaType: 'string',
+            errors: false,
+            validate: (suffix, value) => value.endsWith(suffix)
+          }]
+        }
       })
-      const data = { age: '42' }
+      expect(validator({ email: valid.email, priority: 2 })).toEqual({ valid: true, errors: [] })
+      expect(validator({ email: 'ada@example.com', priority: 2 }).errors)
+        .toMatchObject([{ keyword: 'endsWith' }])
+      expect(validator({ email: 'ada', priority: 5 }).errors)
+        .toEqual(expect.arrayContaining([
+          expect.objectContaining({ keyword: 'format' }),
+          expect.objectContaining({ keyword: 'range' })
+        ]))
+    })
+    it('supports in-place data modification through ajvOptions', () => {
+      const validator = validate({
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          age: { type: 'integer' },
+          name: { type: 'string', default: 'Ada' }
+        }
+      }, {
+        ajvOptions: { coerceTypes: true, useDefaults: true, removeAdditional: true }
+      })
+      const data = { age: '42', extra: true }
       expect(validator(data).valid).toBe(true)
-      expect(data.age).toBe(42)
+      expect(data).toEqual({ age: 42, name: 'Ada' })
     })
     it('does not configure the given Ajv instance', () => {
       expect(() => validate(schema, { ajv: new Ajv() }))
@@ -192,7 +223,8 @@ describe('validate', () => {
         instancePath: '/email',
         schemaPath: '#/properties/email/format',
         keyword: 'format',
-        params: { format: 'email' }
+        params: { format: 'email' },
+        message: 'must match format "email"'
       })
     })
     it('clears errors after a successful validation', () => {
@@ -220,19 +252,34 @@ describe('validate', () => {
       expect(messages(result)).toEqual(english)
     })
     it('supports asynchronous custom keywords', async () => {
-      const ajv = createAsyncAjv(async (enabled, value) => {
-        return !enabled || value === 'Ada'
-      })
       const validator = validate({
         $async: true,
-        type: 'string',
-        check: true
-      }, { ajv })
-      expect(await validator('Ada'))
+        type: 'object',
+        properties: { name: { type: 'string', check: true } }
+      }, {
+        ajvOptions: {
+          keywords: [{
+            keyword: 'check',
+            type: 'string',
+            schemaType: 'boolean',
+            async: true,
+            errors: false,
+            validate: async (enabled, value) => !enabled || value === 'Ada'
+          }]
+        }
+      })
+      expect(await validator({ name: 'Ada' }))
         .toEqual({ valid: true, errors: [] })
-      const result = await validator('John')
-      expect(result.valid).toBe(false)
-      expect(result.errors[0].keyword).toBe('check')
+      expect(await validator({ name: 'John' })).toEqual({
+        valid: false,
+        errors: [{
+          instancePath: '/name',
+          schemaPath: '#/properties/name/check',
+          keyword: 'check',
+          params: {},
+          message: 'must pass "check" keyword validation'
+        }]
+      })
     })
     it('recognizes validation errors without relying on class identity', async () => {
       const errors = [{ keyword: 'check', message: 'rejected' }]
@@ -342,8 +389,26 @@ describe('validate', () => {
       const validator = validate(schema, { ajv })
       const result = validator({}, { locale: 'fr' })
       expect(messages(result)).toEqual([french[0]])
-      expect(compiled.errors[0].message).toBe(english[0])
+      expect(compiled.errors[0]).toEqual({
+        instancePath: '',
+        schemaPath: '#/required',
+        keyword: 'required',
+        params: { missingProperty: 'name' },
+        message: english[0]
+      })
+      expect(result.errors[0]).toEqual({ ...compiled.errors[0], message: french[0] })
       expect(result.errors[0]).not.toBe(compiled.errors[0])
+    })
+    it('preserves params when a localizer writes to them', () => {
+      const ajv = new Ajv()
+      const schema = { type: 'object', propertyNames: { pattern: '^[a-z]+$' } }
+      const compiled = ajv.compile(schema)
+      const validator = validate(schema, { ajv })
+      const result = validator({ INVALID: true }, { locale: 'nb' })
+      const error = result.errors.find(error => error.keyword === 'propertyNames')
+      const original = compiled.errors.find(error => error.keyword === 'propertyNames')
+      expect(original.params).toEqual({ propertyName: 'INVALID' })
+      expect(error.params).toEqual(original.params)
     })
     it('does not leak a localization into the next call', () => {
       const validator = validate(schema)

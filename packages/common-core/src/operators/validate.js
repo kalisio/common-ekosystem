@@ -33,11 +33,18 @@ function createSuccess () {
 }
 
 function createFailure (errors, locale) {
-  // Ajv reuses validator.errors across calls and ajv-i18n mutates messages in place
+  // Ajv reuses validator.errors across calls
   errors = errors.map(error => ({ ...error }))
   locale = locale ?? getLocales()?.getCurrent()
   const localizer = locale && findLocalizer(locale)
-  if (localizer) localizer(errors)
+  if (localizer) {
+    // Keep any changes ajv-i18n makes to structured fields out of the result.
+    const localized = errors.map(error => ({ ...error, params: { ...error.params } }))
+    localizer(localized)
+    localized.forEach(({ message }, index) => {
+      if (message !== undefined) errors[index].message = message
+    })
+  }
   return { valid: false, errors }
 }
 

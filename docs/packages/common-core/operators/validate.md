@@ -26,7 +26,11 @@ By default, the operator creates an Ajv instance with `allErrors: true` and regi
 | `options.ajv` | `object` | no | Preconfigured Ajv instance exposing `compile()`. Register any required formats and keywords on this instance before passing it in. |
 | `options.ajvOptions` | `object` | no | Options for the default Ajv instance, which override its defaults. Ignored when `options.ajv` is supplied. |
 
-Ajv options such as `coerceTypes` can mutate the input data in place.
+Ajv can modify input objects and arrays in place. Depending on the schema and option values, `coerceTypes` can convert property or item types, `useDefaults` can populate missing values, and `removeAdditional` can delete additional properties. These changes can occur even when validation fails. Pass a copy if you need to retain the original input.
+
+### Custom keywords
+
+Set `ajvOptions.keywords` when using the default Ajv instance. Pass string names for annotations and keyword definition objects for validation rules. Both can be used alongside `ajv-formats` and `ajv-keywords`. For an asynchronous validation keyword, set `async: true` in the keyword definition and `$async: true` in the schema.
 
 ## Returns
 
@@ -46,6 +50,8 @@ A synchronous schema returns `{ valid, errors }` directly. A schema with `$async
 ### Error localization
 
 The validator uses the supplied `locale` or the current [application locale](../runtime/locales.md) when reporting a validation failure. It tries the exact locale code first, then its language subtag. For example, `fr-FR` falls back to `fr`. If no matching translation is available, the errors retain their original Ajv messages.
+
+Localization changes the returned message while preserving the structured error fields and leaving Ajv's original errors intact.
 
 ## Throws
 
@@ -69,13 +75,65 @@ const validateContact = validate(schema)
 validateContact({ email: 'ada@example.com' })
 // { valid: true, errors: [] }
 
-const result = validateContact({}, { locale: 'fr' })
+const result = validateContact({ email: 'ada' }, { locale: 'fr' })
 result.valid // false
-result.errors[0].message // 'requiert la propriété email'
+result.errors[0]
+// {
+//   instancePath: '/email',
+//   schemaPath: '#/properties/email/format',
+//   keyword: 'format',
+//   params: { format: 'email' },
+//   message: 'doit correspondre au format "email"'
+// }
 ```
 
+### Annotation and synchronous validation keywords
+
 ```js
-const validateContactAsync = validate({ ...schema, $async: true })
-const result = await validateContactAsync({ email: 'ada@example.com' })
+const validateWorkEmail = validate({
+  type: 'string',
+  format: 'email',
+  displayHint: 'Work email',
+  endsWith: '@example.com'
+}, {
+  ajvOptions: {
+    keywords: ['displayHint', {
+      keyword: 'endsWith',
+      type: 'string',
+      schemaType: 'string',
+      errors: false,
+      validate: (suffix, value) => value.endsWith(suffix)
+    }]
+  }
+})
+
+validateWorkEmail('ada@example.com')
+// { valid: true, errors: [] }
+```
+
+### Asynchronous validation keyword
+
+```js
+function createUsernameValidator (isAvailable) {
+  return validate({
+    $async: true,
+    type: 'string',
+    available: true
+  }, {
+    ajvOptions: {
+      keywords: [{
+        keyword: 'available',
+        type: 'string',
+        schemaType: 'boolean',
+        async: true,
+        errors: false,
+        validate: async (enabled, username) => !enabled || await isAvailable(username)
+      }]
+    }
+  })
+}
+
+const validateUsername = createUsernameValidator(async username => username !== 'admin')
+await validateUsername('ada')
 // { valid: true, errors: [] }
 ```
