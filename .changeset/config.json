@@ -4,6 +4,7 @@
   "commit": false,
   "fixed": [
     [
+      "@kalisio/common-authorization",
       "@kalisio/common-core",
       "@kalisio/common-time",
       "@kalisio/common-geospatial",
