@@ -13,7 +13,9 @@ export default mergeConfig(baseConfig, defineConfig({
         index: 'src/index.js',
         'foundation/index': 'src/foundation/index.js',
         'operators/index': 'src/operators/index.js',
-        'io/index': 'src/io/index.js',
+        'io/geojson': 'src/io/geojson.js',
+        'io/gpx': 'src/io/gpx.js',
+        'io/kml': 'src/io/kml.js',
         setup: 'src/setup.js'
       }
     }

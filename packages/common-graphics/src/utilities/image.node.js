@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import { is, assert, conform, optional } from '@kalisio/common-core/predicates'
 import { byte } from '@kalisio/common-core/utilities'
@@ -54,6 +53,7 @@ export const image = {
 
   async metadata (img) {
     const buffer = await image.resolve(img)
+    const { default: sharp } = await import('sharp')
     const meta = await sharp(buffer).metadata()
     return { ...meta, size: meta.size ?? buffer.byteLength }
   },
@@ -65,6 +65,7 @@ export const image = {
       { value: quality, validator: (v) => is.inRange(v, 0, 1), message: 'quality must be a number within the range [0,1]' }
     ])
     const buffer = await image.resolve(img)
+    const { default: sharp } = await import('sharp')
     const { format } = await sharp(buffer).metadata()
     return sharp(buffer)
       .resize(width, height)
@@ -74,6 +75,7 @@ export const image = {
 
   async toDataURL (img) {
     const buffer = await image.resolve(img)
+    const { default: sharp } = await import('sharp')
     const { format } = await sharp(buffer).metadata()
     const base64 = buffer.toString('base64')
     return `data:image/${format};base64,${base64}`
@@ -93,6 +95,7 @@ export const image = {
       }
     ])
     const { format = 'png', quality = 1 } = options
+    const { default: sharp } = await import('sharp')
     return sharp(Buffer.from(svg))
       .toFormat(format, getSharpFormatOptions(format, quality))
       .toBuffer()

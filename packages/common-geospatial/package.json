@@ -20,10 +20,20 @@
       "import": "./dist/operators/index.mjs",
       "require": "./dist/operators/index.cjs"
     },
-    "./io": {
-      "development": "./src/io/index.js",
-      "import": "./dist/io/index.mjs",
-      "require": "./dist/io/index.cjs"
+    "./io/geojson": {
+      "development": "./src/io/geojson.js",
+      "import": "./dist/io/geojson.mjs",
+      "require": "./dist/io/geojson.cjs"
+    },
+    "./io/gpx": {
+      "development": "./src/io/gpx.js",
+      "import": "./dist/io/gpx.mjs",
+      "require": "./dist/io/gpx.cjs"
+    },
+    "./io/kml": {
+      "development": "./src/io/kml.js",
+      "import": "./dist/io/kml.mjs",
+      "require": "./dist/io/kml.cjs"
     },
     "./setup": {
       "development": "./src/setup.js",
@@ -123,9 +133,17 @@
         "import": "./dist/operators/index.mjs",
         "require": "./dist/operators/index.cjs"
       },
-      "./io": {
-        "import": "./dist/io/index.mjs",
-        "require": "./dist/io/index.cjs"
+      "./io/geojson": {
+        "import": "./dist/io/geojson.mjs",
+        "require": "./dist/io/geojson.cjs"
+      },
+      "./io/gpx": {
+        "import": "./dist/io/gpx.mjs",
+        "require": "./dist/io/gpx.cjs"
+      },
+      "./io/kml": {
+        "import": "./dist/io/kml.mjs",
+        "require": "./dist/io/kml.cjs"
       },
       "./setup": {
         "import": "./dist/setup.mjs",

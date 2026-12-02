@@ -53,7 +53,7 @@ Dedicated subpaths are available for foundation, operators, I/O, and setup.
 ```js
 import { WGS84, reprojectPosition } from '@kalisio/common-geospatial/foundation'
 import { validateGeoJson } from '@kalisio/common-geospatial/operators'
-import { readGeoJson } from '@kalisio/common-geospatial/io'
+import { readGeoJson } from '@kalisio/common-geospatial/io/geojson'
 import { setup } from '@kalisio/common-geospatial/setup'
 ```
 

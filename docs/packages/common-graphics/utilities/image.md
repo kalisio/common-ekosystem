@@ -14,7 +14,7 @@ In Node.js, image inputs can be provided as a `Buffer`, a file path, or a base64
 Outputs are returned as a `Blob` in the browser and a `Buffer` in Node.js.
 
 ::: warning
-Node.js usage requires [`sharp`](https://sharp.pixelplumbing.com/) as a peer dependency (`npm install sharp`).
+In Node.js, reading image metadata, resizing images, encoding data URLs, and rasterizing SVG (including shape rendering to PNG) require the optional peer dependency [`sharp`](https://sharp.pixelplumbing.com/) (`npm install sharp`).
 :::
 
 ## Supported formats
