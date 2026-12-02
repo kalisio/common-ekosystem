@@ -6,6 +6,7 @@ const RELATIONAL_KEYWORDS = new Set([
   ...REFERENCES, 'dependentRequired', 'dependentSchemas', 'dependencies', 'minProperties',
   'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'const', 'enum'
 ])
+// Keywords that only depend on which properties are present
 const PRESENCE_KEYWORDS = new Set(['minProperties', 'dependentRequired', 'dependencies'])
 const SCHEMA_MAPS = new Set(['$defs', 'definitions', 'properties', 'patternProperties', 'dependentSchemas'])
 const SCHEMA_LISTS = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
@@ -38,6 +39,12 @@ function cloneJson (value, ancestors = new Set()) {
   return result
 }
 
+// Code unit order, like the default sort, so inferred schemas do not depend on the locale
+function compareStrings (a, b) {
+  if (a < b) return -1
+  return a > b ? 1 : 0
+}
+
 function inferArray (value) {
   if (value.length === 0) return { type: 'array' }
   if (value.length === 1) return { type: 'array', items: inferValue(value[0]) }
@@ -46,7 +53,7 @@ function inferArray (value) {
     const inferred = inferValue(item)
     variants.set(JSON.stringify(inferred), inferred)
   }
-  const items = [...variants.keys()].sort().map(key => variants.get(key))
+  const items = [...variants.keys()].sort(compareStrings).map(key => variants.get(key))
   return { type: 'array', items: items.length === 1 ? items[0] : { anyOf: items } }
 }
 
@@ -54,7 +61,7 @@ function inferValue (value) {
   if (value === null) return { type: 'null' }
   if (is.array(value)) return inferArray(value)
   if (is.plainObject(value)) {
-    const properties = Object.fromEntries(Object.keys(value).sort().map(key => [key, inferValue(value[key])]))
+    const properties = Object.fromEntries(Object.keys(value).sort(compareStrings).map(key => [key, inferValue(value[key])]))
     return { type: 'object', properties }
   }
   // JSON Schema integers include integral numbers outside the safe integer range.
@@ -118,15 +125,13 @@ function select (selection, segments) {
 
 function makeSelection (source, paths) {
   const selection = new Map()
-  let root = false
   for (const path of paths) {
     const segments = parsePointer(path)
     const target = segments.reduce(propertySchema, source)
     ensure.that(target, v => v !== undefined, `Unknown schema property in JSON Pointer: ${path}`, RangeError)
-    if (segments.length === 0) root = true
-    else select(selection, segments)
+    if (segments.length > 0) select(selection, segments)
   }
-  return root ? true : selection
+  return selection
 }
 
 function matchesAny (patterns, names) {
@@ -137,11 +142,12 @@ function matchesAny (patterns, names) {
 }
 
 function isProjectable (keyword, value, removed, changed) {
+  // A pattern matching a projected property would still constrain its removed parts
   if (keyword === 'patternProperties') return changed.length === 0 || !matchesAny(value, changed)
   if (!RELATIONAL_KEYWORDS.has(keyword)) return true
-  // Presence constraints still hold when no property disappears at this level.
+  // Presence constraints still hold when no property disappears at this level
   if (removed || !PRESENCE_KEYWORDS.has(keyword)) return false
-  return keyword !== 'dependencies' || Object.values(value).every(is.array)
+  return keyword !== 'dependencies' || Object.values(value).every(dependency => is.array(dependency))
 }
 
 function checkProjectable (source, removed, changed, root) {
@@ -152,6 +158,7 @@ function checkProjectable (source, removed, changed, root) {
   ensure.that(source, v => root || !Object.hasOwn(v, '$id'), 'Cannot project a schema with a nested $id')
 }
 
+// Omit only drops the names it removed, pick only keeps the names it selected
 function projectRequired (required, properties, projected, pick) {
   return required.filter(name => Object.hasOwn(projected, name) || (!pick && !Object.hasOwn(properties, name)))
 }
@@ -247,8 +254,10 @@ function project (source, paths, pick) {
   assert.that(paths, is.array, 'Schema paths must be an array')
   const original = cloneJson(source)
   const selection = makeSelection(original, paths)
-  ensure.that(selection, v => pick || v !== true, 'Cannot omit the root JSON Pointer')
-  const unchanged = selection === true || (!pick && selection.size === 0)
+  // The root JSON Pointer is the only one without segments
+  const root = paths.includes('')
+  ensure.that(root, v => pick || !v, 'Cannot omit the root JSON Pointer')
+  const unchanged = root || (!pick && selection.size === 0)
   const projected = unchanged ? original : projectProperties(original, selection, pick, true)
   checkReferences(original, projected)
   if (is.plainObject(projected)) delete projected.$id
