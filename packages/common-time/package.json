@@ -53,7 +53,7 @@
   "bugs": {
     "url": "https://github.com/kalisio/common-ekosystem/issues"
   },
-  "homepage": "https://github.com/kalisio/common-ekosystem/tree/main/packages/common-time",
+  "homepage": "https://github.com/kalisio/common-ekosystem/tree/master/packages/common-time",
   "dependencies": {},
   "peerDependencies": {
     "@kalisio/common-core": "workspace:*",

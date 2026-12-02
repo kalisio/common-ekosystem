@@ -53,7 +53,7 @@
   "bugs": {
     "url": "https://github.com/kalisio/common-ekosystem/issues"
   },
-  "homepage": "https://github.com/kalisio/common-ekosystem/tree/main/packages/common-authorization",
+  "homepage": "https://github.com/kalisio/common-ekosystem/tree/master/packages/common-authorization",
   "dependencies": {
     "@ucast/mongo2js": "catalog:"
   },
