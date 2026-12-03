@@ -1,4 +1,5 @@
-import { toSVGStyleAttributes, toSVGTitleElement, toSVGTransformAttribute } from '../renderers/to-svg.js'
+import { svg } from '../../utilities/svg.js'
+import { getSVGStyleAttributes, getSVGTransform, toSVGTitleElement } from '../renderers/to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 const CENTER_X = 50
@@ -28,92 +29,42 @@ export function windBarb (params) {
   const pennantHeight = 13
   const pennantGap = 2
   const offset = speed === 0 ? [CENTER_X, CENTER_Y] : computeOffset(direction, offsetRadius)
-  const transform = {
-    rotate: [direction, CENTER_X, CENTER_Y]
-  }
-  let shape = `<g ${toSVGTransformAttribute(transform)}>`
+  const transform = getSVGTransform({ rotate: [direction, CENTER_X, CENTER_Y] })
+  const style = getSVGStyleAttributes(params)
+  const elements = []
   if (speed === 0) {
-    const calmParams = {
-      ...params,
-      color: 'transparent'
-    }
-    shape += `
-      <circle
-        cx="${CENTER_X}"
-        cy="${CENTER_Y}"
-        r="${calmRadius}"
-        ${toSVGStyleAttributes(calmParams)}
-      />
-    `
+    elements.push(svg.element('circle', { cx: CENTER_X, cy: CENTER_Y, r: calmRadius, ...style, fill: 'transparent' }))
     if (anchorRadius > 0) {
-      shape += `
-        <circle
-          cx="${CENTER_X}"
-          cy="${CENTER_Y}"
-          r="${anchorRadius}"
-          ${toSVGStyleAttributes(params)}
-        />
-      `
+      elements.push(svg.element('circle', { cx: CENTER_X, cy: CENTER_Y, r: anchorRadius, ...style }))
     }
-    shape += toSVGTitleElement(params)
-    shape += '</g>'
-    return {
-      ...setupStandardShape(params, shape),
-      anchor: offset
+  } else {
+    const pennants = Math.floor(speed / 50)
+    const remainder = speed % 50
+    const fullBarbs = Math.floor(remainder / 10)
+    const halfBarb = remainder % 10 === 5
+    elements.push(svg.element('path', { d: `M${baseX} ${baseY} L${baseX} ${tipY}`, ...style }))
+    if (anchorRadius > 0) {
+      elements.push(svg.element('circle', { cx: baseX, cy: baseY, r: anchorRadius, ...style }))
+    }
+    let y = tipY
+    for (let i = 0; i < pennants; i++) {
+      const d = `M${baseX} ${y} L${baseX + pennantWidth} ${y + pennantHeight / 2} L${baseX} ${y + pennantHeight} Z`
+      elements.push(svg.element('path', { d, ...style }))
+      y += pennantHeight + pennantGap
+    }
+    for (let i = 0; i < fullBarbs; i++) {
+      const d = `M${baseX} ${y} L${baseX + barbLength} ${y + barbDrop}`
+      elements.push(svg.element('path', { d, ...style }))
+      y += spacing
+    }
+    if (halfBarb) {
+      if (fullBarbs === 0 && pennants === 0) y += halfBarbOffset
+      const d = `M${baseX} ${y} L${baseX + halfBarbLength} ${y + barbDrop / 2}`
+      elements.push(svg.element('path', { d, ...style }))
     }
   }
-  const pennants = Math.floor(speed / 50)
-  const remainder = speed % 50
-  const fullBarbs = Math.floor(remainder / 10)
-  const halfBarb = remainder % 10 === 5
-  shape += `
-    <path
-      d="M${baseX} ${baseY} L${baseX} ${tipY}"
-      ${toSVGStyleAttributes(params)}
-    />
-  `
-  if (anchorRadius > 0) {
-    shape += `
-      <circle
-        cx="${baseX}"
-        cy="${baseY}"
-        r="${anchorRadius}"
-        ${toSVGStyleAttributes(params)}
-      />
-    `
-  }
-  let y = tipY
-  for (let i = 0; i < pennants; i++) {
-    shape += `
-      <path
-        d="M${baseX} ${y} L${baseX + pennantWidth} ${y + pennantHeight / 2} L${baseX} ${y + pennantHeight} Z"
-        ${toSVGStyleAttributes(params)}
-      />
-    `
-    y += pennantHeight + pennantGap
-  }
-  for (let i = 0; i < fullBarbs; i++) {
-    shape += `
-      <path
-        d="M${baseX} ${y} L${baseX + barbLength} ${y + barbDrop}"
-        ${toSVGStyleAttributes(params)}
-      />
-    `
-    y += spacing
-  }
-  if (halfBarb) {
-    if (fullBarbs === 0 && pennants === 0) {
-      y += halfBarbOffset
-    }
-    shape += `
-      <path
-        d="M${baseX} ${y} L${baseX + halfBarbLength} ${y + barbDrop / 2}"
-        ${toSVGStyleAttributes(params)}
-      />
-    `
-  }
-  shape += toSVGTitleElement(params)
-  shape += '</g>'
+  elements.push(toSVGTitleElement(params))
+  const shape = svg.element('g', { transform }, elements)
   return {
     ...setupStandardShape(params, shape),
     anchor: offset

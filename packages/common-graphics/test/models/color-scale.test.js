@@ -1,6 +1,184 @@
-import { COLOR_BREWER, ColorScale, color } from '@kalisio/common-graphics'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { COLOR_BREWER, ColorScale, color, svg } from '@kalisio/common-graphics'
+
+const UPDATE_FIXTURES = process.env.UPDATE_FIXTURES === 'true'
+const SVG_FIXTURES = [
+  { name: 'spectral-default-horizontal' },
+  { name: 'blues-sequential-vertical-reversed', scale: { colors: 'Blues' }, render: { width: 20, height: 160, orientation: 'vertical', reverse: true, samples: 16 } },
+  { name: 'rdbu-diverging-horizontal-reversed', scale: { colors: 'RdBu', mode: 'lab' }, render: { reverse: true, samples: 24 } },
+  { name: 'custom-nonuniform-negative-domain-vertical', scale: { colors: ['blue', 'white', 'red'], domain: [-20, 0, 40], mode: 'lab' }, render: { orientation: 'vertical', width: 32, height: 180, samples: 8 } },
+  { name: 'black-white-two-samples', scale: { colors: ['black', 'white'] }, render: { samples: 2 } },
+  { name: 'single-color-translucent', scale: { colors: ['#ff880080'] }, render: { width: 100, height: 15, samples: 3 } },
+  { name: 'custom-transparent-oklab', scale: { colors: ['#0033ff00', '#00998880', '#ff7700'], mode: 'oklab' }, render: { samples: 20 } },
+  { name: 'uniform-four-classes-horizontal', scale: { colors: ['green', 'yellow', 'orange', 'red'], domain: [0, 100], classes: 4 } },
+  { name: 'spectral-nonuniform-classes-horizontal-reversed', scale: { classes: [0, 10, 25, 50, 75, 100] }, render: { width: 240, height: 24, reverse: true } },
+  { name: 'two-classes-vertical', scale: { colors: ['navy', 'gold'], classes: [0, 1, 4] }, render: { orientation: 'vertical', width: 18, height: 100 } },
+  { name: 'single-class-vertical-reversed', scale: { colors: ['black', 'white'], classes: 1 }, render: { orientation: 'vertical', reverse: true, width: 22, height: 100 } },
+  { name: 'transparent-negative-domain-classes-vertical-reversed', scale: { colors: ['#0000ff00', '#00ff0080', 'red'], classes: [-30, -10, 0, 10] }, render: { orientation: 'vertical', reverse: true, width: 28, height: 160 } }
+]
+
+function svgAttributes (markup, name) {
+  const tags = markup.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>`, 'g'))
+  return Array.from(tags, ([tag]) => Object.fromEntries(
+    Array.from(tag.matchAll(/([\w:-]+)="([^"]*)"/g), ([, key, value]) => [key, value])
+  ))
+}
 
 describe('ColorScale', () => {
+  describe('toSVG', () => {
+    it('renders the default SVG and references a unique gradient on every call', () => {
+      const scale = new ColorScale()
+      const markup = scale.toSVG()
+      expect(markup).toMatch(/^<svg [^>]+><defs><linearGradient [^>]+>.*<\/linearGradient><\/defs><rect [^>]+\/><\/svg>$/)
+      expect(svgAttributes(markup, 'svg')).toEqual([{ width: '200', height: '20', viewBox: '0 0 200 20', xmlns: 'http://www.w3.org/2000/svg' }])
+      const [gradient] = svgAttributes(markup, 'linearGradient')
+      expect(gradient).toMatchObject({ x1: '0', y1: '0', x2: '1', y2: '0' })
+      expect(svgAttributes(markup, 'rect')).toEqual([{ width: '200', height: '20', fill: `url(#${gradient.id})` }])
+      const stops = svgAttributes(markup, 'stop')
+      expect(stops).toHaveLength(256)
+      expect(stops[0]).toEqual({ offset: '0', 'stop-color': scale.get(0) })
+      expect(stops.at(-1)).toEqual({ offset: '1', 'stop-color': scale.get(1) })
+      const ids = [markup, scale.toSVG(), new ColorScale().toSVG()].map(value => svgAttributes(value, 'linearGradient')[0].id)
+      expect(ids.every(id => /^color-scale-[a-f\d]{32}$/.test(id))).toBe(true)
+      expect(new Set(ids).size).toBe(3)
+    })
+
+    it('uses explicit IDs and matches the selected interpolation and sampling resolution', () => {
+      const scale = new ColorScale({ colors: ['blue', 'red'], domain: [-20, 40], mode: 'lab' })
+      const options = { id: 'my.gradient-1', width: 73.5, height: 14, samples: 4 }
+      const markup = scale.toSVG(options)
+      expect(scale.toSVG(options)).toBe(markup)
+      expect(new ColorScale({ colors: ['blue', 'red'], domain: [-20, 40], mode: 'lab' }).toSVG(options)).toBe(markup)
+      expect(svgAttributes(markup, 'linearGradient')[0].id).toBe(options.id)
+      expect(svgAttributes(markup, 'rect')[0].fill).toBe('url(#my.gradient-1)')
+      expect(svgAttributes(markup, 'svg')[0].viewBox).toBe('0 0 73.5 14')
+      expect(svgAttributes(markup, 'stop')).toEqual([-20, 0, 20, 40].map((value, index) => ({
+        offset: String(index / 3),
+        'stop-color': scale.get(value)
+      })))
+    })
+
+    it('retains explicit non-uniform stops between uniform samples', () => {
+      const scale = new ColorScale({ colors: ['blue', 'white', 'red'], domain: [-20, 0, 40] })
+      const stops = svgAttributes(scale.toSVG({ samples: 3, id: 'nonuniform' }), 'stop')
+      expect(stops).toEqual([
+        { offset: '0', 'stop-color': '#0000ff' },
+        { offset: String(1 / 3), 'stop-color': '#ffffff' },
+        { offset: '0.5', 'stop-color': scale.get(10) },
+        { offset: '1', 'stop-color': '#ff0000' }
+      ])
+    })
+
+    it.each([
+      ['horizontal', false, { x1: '0', y1: '0', x2: '1', y2: '0' }],
+      ['horizontal', true, { x1: '1', y1: '0', x2: '0', y2: '0' }],
+      ['vertical', false, { x1: '0', y1: '1', x2: '0', y2: '0' }],
+      ['vertical', true, { x1: '0', y1: '0', x2: '0', y2: '1' }]
+    ])('points a %s gradient in the expected direction with reverse=%s', (orientation, reverse, vector) => {
+      const scale = new ColorScale({ colors: ['black', 'white'] })
+      const markup = scale.toSVG({ width: 15, height: 50, orientation, reverse, samples: 2, id: 'direction' })
+      expect(svgAttributes(markup, 'linearGradient')[0]).toEqual({ id: 'direction', ...vector })
+      expect(svgAttributes(markup, 'rect')[0]).toMatchObject({ width: '15', height: '50' })
+      expect(svgAttributes(markup, 'stop').map(stop => stop['stop-color'])).toEqual(scale.getColors())
+    })
+
+    it('preserves exact alpha bytes in gradient stops and handles a constant scale', () => {
+      const scale = new ColorScale({ colors: ['#aabbcc00', '#11223380', '#ff0000'], domain: [0, 1, 2] })
+      expect(svgAttributes(scale.toSVG({ samples: 3 }), 'stop')).toEqual([
+        { offset: '0', 'stop-color': '#aabbcc', 'stop-opacity': '0' },
+        { offset: '0.5', 'stop-color': '#112233', 'stop-opacity': String(128 / 255) },
+        { offset: '1', 'stop-color': '#ff0000' }
+      ])
+      const constant = new ColorScale({ colors: ['#abcdef01'] })
+      expect(svgAttributes(constant.toSVG({ samples: 2 }), 'stop')).toEqual(['0', '1'].map(offset => ({
+        offset, 'stop-color': '#abcdef', 'stop-opacity': String(1 / 255)
+      })))
+    })
+
+    it.each([
+      ['horizontal', false, [0, 25]],
+      ['horizontal', true, [75, 0]],
+      ['vertical', false, [75, 0]],
+      ['vertical', true, [0, 25]]
+    ])('draws proportional %s intervals with reverse=%s', (orientation, reverse, starts) => {
+      const scale = new ColorScale({ colors: ['#ff000080', 'blue'], classes: [-20, 0, 60] })
+      const vertical = orientation === 'vertical'
+      const markup = scale.toSVG({ orientation, reverse, width: vertical ? 20 : 100, height: vertical ? 100 : 20 })
+      const rects = svgAttributes(markup, 'rect')
+      expect(markup).not.toContain('linearGradient')
+      expect(svgAttributes(markup, 'svg')[0]['shape-rendering']).toBe('crispEdges')
+      expect(rects).toEqual(scale.getIntervals().map(({ min }, index) => ({
+        x: String(vertical ? 0 : starts[index]),
+        y: String(vertical ? starts[index] : 0),
+        width: String(vertical ? 20 : [25, 75][index]),
+        height: String(vertical ? [25, 75][index] : 20),
+        fill: scale.get(min).slice(0, 7),
+        ...(index === 0 ? { 'fill-opacity': String(128 / 255) } : {})
+      })))
+    })
+
+    it('covers the whole domain with adjacent class edges at fractional dimensions', () => {
+      const scale = new ColorScale({ colors: ['black', 'white'], classes: [0, 17, 61, 100] })
+      const width = 87.6
+      const rects = svgAttributes(scale.toSVG({ width }), 'rect')
+      expect(rects).toHaveLength(3)
+      expect(Number(rects[0].x)).toBe(0)
+      for (let index = 0; index < rects.length; index++) {
+        expect(Number(rects[index].x) + Number(rects[index].width))
+          .toBeCloseTo(index === rects.length - 1 ? width : Number(rects[index + 1].x), 12)
+      }
+    })
+
+    it('draws a single class across the full output using the class color', () => {
+      const scale = new ColorScale({ colors: ['black', 'white'], classes: 1 })
+      expect(svgAttributes(scale.toSVG({ orientation: 'vertical', width: 12, height: 32, reverse: true }), 'rect'))
+        .toEqual([{ x: '0', y: '0', width: '12', height: '32', fill: '#808080' }])
+    })
+
+    it('keeps scale and options intact and works with svg.toDataURL()', () => {
+      const scale = new ColorScale({ colors: ['blue', 'white', 'red'], domain: [-20, 0, 40], clamp: false })
+      const options = Object.freeze({ reverse: true, orientation: 'vertical', id: 'reversed', samples: 7 })
+      const originalColors = scale.getColors()
+      const originalDomain = scale.getDomain()
+      const markup = scale.toSVG(options)
+      expect(scale.getColors()).toEqual(originalColors)
+      expect(scale.getDomain()).toEqual(originalDomain)
+      expect(scale.get(-20)).toBe('#0000ff')
+      expect(svgAttributes(markup, 'linearGradient')[0]).toMatchObject({ id: 'reversed', y1: '0', y2: '1' })
+      expect(decodeURIComponent(svg.toDataURL(markup).slice('data:image/svg+xml,'.length))).toBe(markup)
+    })
+
+    it.each([
+      null,
+      { width: 0 },
+      { width: '20' },
+      { height: -1 },
+      { height: Infinity },
+      { orientation: 'diagonal' },
+      { reverse: 1 },
+      { samples: 1 },
+      { samples: 2.5 },
+      { id: 'two words' },
+      { id: 'id)' },
+      { id: '9scale' },
+      { id: null }
+    ])('rejects invalid rendering options %j', options => {
+      expect(() => new ColorScale().toSVG(options)).toThrow('invalid SVG rendering options')
+    })
+
+    it.each(SVG_FIXTURES)('matches the $name fixture', async ({ name, scale, render }) => {
+      const markup = new ColorScale(scale).toSVG({ ...render, id: name })
+      const directory = new URL('./fixtures/color-scales/', import.meta.url)
+      const file = new URL(`${name}.svg`, directory)
+      if (UPDATE_FIXTURES) {
+        await mkdir(directory, { recursive: true })
+        await writeFile(file, `${markup}\n`)
+        return
+      }
+      expect(`${markup}\n`).toBe(await readFile(file, 'utf8'))
+    })
+  })
+
   it('defaults to Spectral without options or with an empty options object', () => {
     const explicit = new ColorScale({ colors: 'Spectral' })
     expect(explicit.getColors()).toEqual(COLOR_BREWER.Spectral)

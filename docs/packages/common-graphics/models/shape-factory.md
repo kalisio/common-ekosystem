@@ -153,16 +153,20 @@ The resulting shape definition must provide:
 | `margin` | `number` | Non-negative integer margin |
 | `shape` | `string` | SVG markup for the geometry |
 
-The builder may return additional properties that will be included in the resulting shape object.
+The builder may return additional properties that will be included in the resulting shape object. The renderer inserts `shape` as raw SVG markup. Use trusted markup and [`svg.escape()`](../utilities/svg.md#escape) for text you insert in a custom builder.
 
 ### Examples
 
 ```js
+import { svg } from '@kalisio/common-graphics'
+
 factory.register('custom-circle', (params) => ({
   width: 50,
   height: 50,
   margin: 0,
-  shape: '<circle cx="50" cy="50" r="50" />'
+  shape: svg.element('circle', { cx: 50, cy: 50, r: 50, fill: params.color }, [
+    svg.element('title', {}, svg.escape(params.label ?? 'Custom circle'))
+  ])
 }))
 
 factory.has('custom-circle')
@@ -327,7 +331,7 @@ icon: {
 
 Adds text to the shape.
 
-If `text.label` is absent or empty, the text element is omitted. Numeric labels, including `0`, are supported.
+If `text.label` is absent or empty, the text element is omitted. Numeric labels, including `0`, are supported. Pass plain text for labels. The renderer escapes XML characters automatically.
 
 | Property | Description | Default |
 |----------|-------------|---------|
@@ -416,7 +420,7 @@ Defines geometric SVG transformations.
 | `skewX` | Horizontal skew angle in degrees |
 | `skewY` | Vertical skew angle in degrees |
 
-Transformations are emitted in this order: `rotate`, `translate`, `scale`, `skewX`, `skewY`. When multiple transformations are combined, their order follows SVG transform composition rules.
+Shape transformations are emitted in the fixed order `rotate`, `translate`, `scale`, `skewX`, `skewY`. Arguments can be numbers, arrays, or numeric strings separated by whitespace or commas. Use `scale: [0]` for a zero scale because the shape configuration omits scalar zero transformations.
 
 For geometry, transformation coordinates refer to the shape coordinate space. For icon and text overlays, they refer to the local coordinate space defined by `origin`. For example, `rotate: [45]` rotates an overlay around its origin, whereas `rotate: [45, 50, 50]` specifies a pivot offset by `[50, 50]` in that local coordinate space.
 
@@ -432,7 +436,7 @@ transform: {
 
 ### style
 
-The `style` property specifies CSS rules inserted into a `style` element in the generated SVG.
+The `style` property specifies CSS rules inserted as text into a `style` element in the generated SVG. Pass CSS source directly. The renderer escapes XML characters.
 
 These rules can target SVG elements and text classes. They are retained when the SVG is exported as an image.
 

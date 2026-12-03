@@ -184,6 +184,70 @@ const rgba = temperature.toRGBA(256)
 rgba.length // 1024
 ```
 
+## toSVG
+
+### Signature
+
+```js
+scale.toSVG(options = {})
+```
+
+### Description
+
+Renders the color scale as standalone SVG markup. A continuous scale uses a linear gradient with samples spaced uniformly across the numerical domain, including both endpoints. Explicit domain stops are also included when they fall between samples. A constant scale produces a single color across the gradient. Increase the sample count for a closer approximation of the scale's interpolation.
+
+A discrete scale draws adjacent rectangles whose widths or heights follow the actual class boundaries. Each rectangle uses its class color. Gradient stops and rectangles preserve transparency.
+
+Horizontal scales run from the domain minimum on the left to the maximum on the right. Vertical scales run from the minimum at the bottom to the maximum at the top. Set `reverse: true` to flip the rendering direction. The scale itself is immutable, and width and height are independent of orientation.
+
+Each continuous rendering generates a fresh gradient ID by default, so multiple SVGs can be embedded inline. Set `id` for deterministic output and use a distinct ID for each inline gradient in the same document. Discrete renderings use rectangles and do not emit an ID.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `options` | `object` | no | Rendering options |
+| `options.width` | `number` | no | Finite positive width. Defaults to `200` |
+| `options.height` | `number` | no | Finite positive height. Defaults to `20` |
+| `options.orientation` | `string` | no | `'horizontal'` (default) or `'vertical'` |
+| `options.reverse` | `boolean` | no | Flips the rendering direction. Defaults to `false` |
+| `options.samples` | `number` | no | Number of uniform gradient samples, an integer greater than or equal to `2`. Defaults to `256` |
+| `options.id` | `string` | no | Gradient ID. Starts with an ASCII letter or underscore and may also contain digits, periods, and hyphens. Defaults to an automatically generated ID |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `string` | Standalone SVG markup containing the color scale |
+
+### Examples
+
+```js
+import { ColorScale, svg } from '@kalisio/common-graphics'
+
+const scale = new ColorScale({ colors: 'Spectral', domain: [0, 100] })
+const markup = scale.toSVG()
+const verticalMarkup = scale.toSVG({ width: 20, height: 200, orientation: 'vertical' })
+const dataURL = svg.toDataURL(scale.toSVG())
+```
+
+![Horizontal Spectral gradient](../../../../packages/common-graphics/test/models/fixtures/color-scales/spectral-default-horizontal.svg)
+
+![Vertical temperature gradient with non-uniform stops](../../../../packages/common-graphics/test/models/fixtures/color-scales/custom-nonuniform-negative-domain-vertical.svg)
+
+```js
+const scale = new ColorScale({
+  colors: 'Spectral',
+  domain: [0, 100],
+  classes: [0, 10, 25, 50, 75, 100]
+})
+
+const markup = scale.toSVG()
+const reversedMarkup = scale.toSVG({ reverse: true })
+```
+
+![Reversed Spectral scale with non-uniform classes](../../../../packages/common-graphics/test/models/fixtures/color-scales/spectral-nonuniform-classes-horizontal-reversed.svg)
+
 ## reverse
 
 ### Signature

@@ -72,6 +72,7 @@ Creates a donut chart from a collection of slices.
 | `slices[].value` | `number` | yes | Value of the slice. Slice angles are computed relative to the sum of all values |
 | `slices[].color` | `string` | no | Fill color of the slice |
 | `slices[].opacity` | `number` | no | Opacity of the slice |
+| `slices[].label` | `string \| number` | no | Plain text for the slice's SVG title |
 | `innerRadius` | `number` | no | Radius of the inner hole in the normalized `0..100` shape coordinate system. Defaults to `20` |
 | `center` | `object` | no | Center properties |
 | `center.color` | `string` | no | Color used to fill the center of the donut. If omitted or `transparent`, the center remains transparent |
@@ -101,7 +102,7 @@ const shape = factory.build({
 
 Creates a pie chart from a collection of slices.
 
-`pie` accepts the same parameters as [`donut`](#donut), except that the inner radius is forced to `0`.
+`pie` accepts the same parameters as [`donut`](#donut) and defaults its inner radius to `0`.
 
 #### Example
 
@@ -126,7 +127,7 @@ Creates a meteorological wind barb representing wind speed.
 | --- | --- | --- | --- |
 | `speed` | `number` | no | Wind speed in knots. Defaults to `0` |
 | `direction` | `number` | no | Wind direction in degrees, indicating the direction from which the wind is coming. Defaults to `0` |
-| `anchorRadius` | `number` | no | Radius of the anchor circle when `showAnchor` is enabled. Defaults to `5`. If set to `0` the anchor is ignored. |
+| `anchorRadius` | `number` | no | Radius of the anchor circle. Defaults to `8`. Set to `0` to omit the circle. |
 
 The speed is clamped to zero for negative values and rounded to the nearest multiple of `5` knots.
 
@@ -141,7 +142,7 @@ Wind speed is represented according to the usual wind-barb convention:
 
 These elements are combined to represent higher speeds. For example, `65 kt` is represented by one pennant, one full barb, and one half barb.
 
-The generic `transform` parameter can be used to orient the wind barb.
+Use `direction` to orient the wind barb.
 
 #### Examples
 
@@ -156,15 +157,13 @@ const shape = factory.build({
 })
 ```
 
-A wind barb can be rotated using the standard shape transform:
+A wind barb rotated by 225 degrees:
 
 ```js
 const shape = factory.build({
   shape: 'wind-barb',
   speed: 25,
-  transform: {
-    rotate: [225, 50, 50]
-  },
+  direction: 225,
   stroke: {
     color: 'black',
     width: 1

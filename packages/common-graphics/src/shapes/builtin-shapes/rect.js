@@ -1,4 +1,5 @@
-import { toSVGStyleAttributes, toSVGTitleElement, toSVGTransformAttribute } from '../renderers/to-svg.js'
+import { svg } from '../../utilities/svg.js'
+import { getSVGShapeAttributes, toSVGTitleElement } from '../renderers/to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 function computeRectSize (params) {
@@ -8,19 +9,11 @@ function computeRectSize (params) {
 }
 
 export function rect (params) {
-  const shape =
-    `<rect x="0" y="0" width="100" height="100"
-      ${toSVGStyleAttributes(params)}
-      ${toSVGTransformAttribute(params.transform)}
-    >${toSVGTitleElement(params)}</rect>`
+  const shape = svg.element('rect', { x: 0, y: 0, width: 100, height: 100, ...getSVGShapeAttributes(params) }, toSVGTitleElement(params))
   return setupStandardShape(params, shape, computeRectSize)
 }
 
 export function roundedRect (params) {
-  const shape =
-    `<rect x="0" y="0" width="100" height="100" rx="20" ry="20"
-      ${toSVGStyleAttributes(params)}
-      ${toSVGTransformAttribute(params.transform)}
-    >${toSVGTitleElement(params)}</rect>`
+  const shape = svg.element('rect', { x: 0, y: 0, width: 100, height: 100, rx: 20, ry: 20, ...getSVGShapeAttributes(params) }, toSVGTitleElement(params))
   return setupStandardShape(params, shape, computeRectSize)
 }

@@ -14,7 +14,7 @@ _Graphics utilities for the Kalisio ekosystem_
 It is organized into three groups.
 
 - Models for mapping numerical data to colors with [ColorScale](./models/color-scale.md), managing named colors with [Palette](./models/palette.md), and building shapes with [ShapeFactory](./models/shape-factory.md)
-- [Utilities](./utilities/color.md) for working with colors and images
+- Utilities for working with [colors](./utilities/color.md), [images](./utilities/image.md), and [SVG markup](./utilities/svg.md)
 - [Built-in shapes](./shapes/builtin-shapes.md) for markers that can render as SVG or PNG
 
 ## Installation
@@ -50,7 +50,7 @@ import { color, COLORS, COLOR_BREWER, CSS_COLORS, image, ColorScale, Palette, Sh
 Utilities and shape helpers are also available through their existing subpaths.
 
 ```js
-import { image } from '@kalisio/common-graphics/utilities'
+import { image, svg } from '@kalisio/common-graphics/utilities'
 import { computeStandardSize } from '@kalisio/common-graphics/shapes'
 ```
 

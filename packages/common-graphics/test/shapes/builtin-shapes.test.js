@@ -55,6 +55,21 @@ async function compareWithFixture (shape, name) {
 }
 
 describe('built-in shapes', () => {
+  it('escapes donut slice labels and rasterizes the center fill', async () => {
+    const shape = factory.build({
+      shape: 'donut',
+      slices: [{ value: 1, color: 'red', opacity: 0, label: 'A & B < C' }],
+      center: { color: 'blue' }
+    })
+    const markup = shape.toSVG()
+    expect(markup).toContain('fill-opacity="0"')
+    expect(markup).toContain('<title>A &amp; B &lt; C</title>')
+    expect(markup).toContain('</path></g><circle cx="50" cy="50" r="20" fill="blue"/>')
+    const png = PNG.sync.read(await image.resolve(await shape.toPNG()))
+    const offset = (Math.floor(png.height / 2) * png.width + Math.floor(png.width / 2)) * 4
+    expect([...png.data.subarray(offset, offset + 4)]).toEqual([0, 0, 255, 255])
+  })
+
   for (const name of Object.keys(BUILTIN_SHAPES)) {
     it(`renders ${name}`, async () => {
       const shape = factory.build({

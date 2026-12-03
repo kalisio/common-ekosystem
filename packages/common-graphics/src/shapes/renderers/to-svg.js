@@ -1,7 +1,10 @@
 import { assert, is } from '@kalisio/common-core/predicates'
 import { getLogger } from '@kalisio/common-core/runtime'
+import { cast } from '@kalisio/common-core/utilities'
+import { svg } from '../../utilities/svg.js'
 
 const logger = getLogger(['common-graphics', 'to-svg'])
+const TRANSFORM_ORDER = ['rotate', 'translate', 'scale', 'skewX', 'skewY']
 
 function toClassNames (classes) {
   if (is.array(classes)) return classes.filter(is.nonEmptyString).join(' ')
@@ -13,74 +16,70 @@ function toScale (height) {
   return 100 / height
 }
 
-function toTransformArguments (value) {
-  return is.array(value) ? value.join(' ') : value
-}
-
 export function toSVG (params, context) {
   assert.all([
     { value: params.width, validator: is.positive, message: 'width must be a positive number' },
     { value: params.height, validator: is.positive, message: 'height must be a positive number' }
   ])
   const { svgCache } = context
-  // Check whether this shape is already in the cache
   if (params.key) {
-    const svg = svgCache.get(params.key)
-    if (svg) {
+    const cached = svgCache.get(params.key)
+    if (cached) {
       logger.debug(`SVG '${params.key}' retrieved from cache`)
-      return svg
+      return cached
     }
   }
-  // Otherwise setup the svg string
-  const width = params.width
-  const height = params.height
+
   const margin = params.margin ?? 0
-  let attributes = 'xmlns="http://www.w3.org/2000/svg"'
-  attributes += ` width="${width}" height="${height}"`
-  attributes += ` viewBox="${0 - margin} ${0 - margin} ${100 + margin * 2} ${100 + margin * 2}"`
-  attributes += ' preserveAspectRatio="none"'
-  attributes += ' overflow="visible"'
-  let shapeElement = params.shape
-  const styleElement = toSVGStyleElement(params)
-  const textElement = toSVGTextElement(params)
-  const iconElement = toSVGIconElement(params)
-  if (textElement !== '' || iconElement !== '') shapeElement = `<g>${shapeElement}${textElement}${iconElement}</g>`
-  const svg = `<svg ${attributes}>${styleElement}${shapeElement}</svg>`
+  const extent = 100 + margin * 2
+  const attributes = {
+    width: params.width,
+    height: params.height,
+    viewBox: `${-margin} ${-margin} ${extent} ${extent}`,
+    preserveAspectRatio: 'none',
+    overflow: 'visible'
+  }
+  const text = toSVGTextElement(params)
+  const icon = toSVGIconElement(params)
+  const geometry = text || icon ? svg.element('g', {}, [params.shape, text, icon]) : params.shape
+  const markup = svg.create(attributes, [toSVGStyleElement(params), geometry])
   if (params.key) {
-    svgCache.set(params.key, svg)
+    svgCache.set(params.key, markup)
     logger.debug(`SVG '${params.key}' cached`)
   }
-  return svg
+  return markup
 }
 
 export function toSVGStyleElement (params) {
-  if (!params.style) return ''
-  return `<style>${params.style}</style>`
+  return params.style ? svg.element('style', {}, svg.escape(params.style)) : ''
 }
 
 export function toSVGTextElement (params) {
   const { text, height } = params
   if (is.empty(text?.label)) return ''
   const size = (text.size ?? 12) * toScale(height)
-  let attrs = `text-anchor="middle" alignment-baseline="central" font-size="${size}px"`
-  const classNames = toClassNames(text.classes)
-  if (classNames) attrs += ` class="${classNames}"`
-  if (text.color) attrs += ` fill="${text.color}"`
-  if (text.font) attrs += ` font-family="${text.font}"`
-  if (text.style) attrs += ` font-style="${text.style}"`
-  if (text.weight) attrs += ` font-weight="${text.weight}"`
-  if (text.variant) attrs += ` font-variant="${text.variant}"`
-  if (text.cursor) attrs += ` cursor="${text.cursor}"`
-  if (text.transform) attrs += ` ${toSVGTransformAttribute(text.transform)}`
-  return toSVGOverlayElement(`<text ${attrs}>${text.label}</text>`, text)
+  const transform = getSVGTransform(text.transform)
+  const attributes = {
+    'text-anchor': 'middle',
+    'alignment-baseline': 'central',
+    'font-size': `${size}px`,
+    class: toClassNames(text.classes) || undefined,
+    fill: text.color || undefined,
+    'font-family': text.font || undefined,
+    'font-style': text.style || undefined,
+    'font-weight': text.weight || undefined,
+    'font-variant': text.variant || undefined,
+    cursor: text.cursor || undefined,
+    // Preserve the text element's existing transform in addition to the overlay transform.
+    transform
+  }
+  return toSVGOverlayElement(svg.element('text', attributes, svg.escape(text.label)), text.origin, transform)
 }
 
-function toSVGOverlayElement (element, options) {
-  const [x, y] = options.origin ?? [50, 50]
-  if (options.transform) {
-    element = `<g ${toSVGTransformAttribute(options.transform)}>${element}</g>`
-  }
-  return `<g transform="translate(${x} ${y})">${element}</g>`
+function toSVGOverlayElement (element, origin, transform) {
+  const content = transform ? svg.element('g', { transform }, element) : element
+  const [x, y] = origin ?? [50, 50]
+  return svg.element('g', { transform: getSVGTransform({ translate: [x, y] }) }, content)
 }
 
 export function toSVGIconElement (params) {
@@ -92,59 +91,58 @@ export function toSVGIconElement (params) {
   let element
   if (classNames) {
     const size = (icon.size ?? 12) * toScale(height)
-    let iconStyle = `font-size:${size}px;`
-    if (icon.color) iconStyle += `color:${icon.color};`
-    const iconElement = `<i style="${iconStyle}" class="${classNames}"></i>`
-    const divStyle = 'display:flex;align-items:center;justify-content:center;height:100%;width:100%;'
-    const divElement = `<div xmlns="http://www.w3.org/1999/xhtml" style="${divStyle}">${iconElement}</div>`
-    element = `<foreignObject x="-50" y="-50" width="100" height="100">${divElement}</foreignObject>`
+    const style = `font-size:${size}px;${icon.color ? `color:${icon.color};` : ''}`
+    const iconElement = svg.element('i', { style, class: classNames }, '')
+    const div = svg.element('div', {
+      xmlns: 'http://www.w3.org/1999/xhtml',
+      style: 'display:flex;align-items:center;justify-content:center;height:100%;width:100%;'
+    }, iconElement)
+    element = svg.element('foreignObject', { x: -50, y: -50, width: 100, height: 100 }, div)
   } else {
     const size = is.defined(icon.size) ? icon.size * toScale(height) : 100
     const offset = -size / 2
-    if (icon.symbol) {
-      const color = icon.color ?? '#000000'
-      const opacity = icon.opacity ?? 1
-      element = `<svg x="${offset}" y="${offset}" width="${size}" height="${size}" opacity="${opacity}" fill="${color}"><use href="${icon.symbol}"/></svg>`
-    } else {
-      element = `<image href="${icon.url}" x="${offset}" y="${offset}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`
-    }
+    const frame = { x: offset, y: offset, width: size, height: size }
+    element = icon.symbol
+      ? svg.element('svg', { ...frame, opacity: icon.opacity ?? 1, fill: icon.color ?? '#000000' }, svg.element('use', { href: icon.symbol }))
+      : svg.element('image', { href: icon.url, ...frame, preserveAspectRatio: 'xMidYMid meet' })
   }
-  return toSVGOverlayElement(element, icon)
+  return toSVGOverlayElement(element, icon.origin, getSVGTransform(icon.transform))
 }
 
-export function toSVGTitleElement (params) {
-  const { label } = params
-  if (is.empty(label)) return ''
-  return `<title>${label}</title>`
+export function toSVGTitleElement ({ label }) {
+  return is.empty(label) ? '' : svg.element('title', {}, svg.escape(label))
 }
 
-export function toSVGStyleAttributes (params) {
-  if (!params) return ''
-  let attrs = ''
-  if (is.defined(params.color)) attrs += `fill="${params.color}" `
-  if (is.defined(params.opacity)) attrs += `fill-opacity="${params.opacity}" `
-  const stroke = params.stroke
-  if (stroke && stroke.color !== 'transparent') {
-    attrs += 'vector-effect="non-scaling-stroke" '
-    attrs += `stroke-width="${stroke.width ?? '1px'}" `
-    attrs += `stroke="${stroke.color || 'black'}" `
-    if (is.defined(stroke.opacity)) attrs += `stroke-opacity="${stroke.opacity}" `
-    if (stroke.dashArray) attrs += `stroke-dasharray="${stroke.dashArray}" `
-    if (is.defined(stroke.dashOffset)) attrs += `stroke-dashoffset="${stroke.dashOffset}" `
-    if (stroke.lineCap) attrs += `stroke-linecap="${stroke.lineCap}" `
-    if (stroke.lineJoin) attrs += `stroke-linejoin="${stroke.lineJoin}" `
-    if (stroke.miterLimit) attrs += `stroke-miterlimit="${stroke.miterLimit}"`
+export function getSVGStyleAttributes (params) {
+  const attributes = { fill: params?.color, 'fill-opacity': params?.opacity }
+  const stroke = params?.stroke
+  if (!stroke || stroke.color === 'transparent') return attributes
+  return {
+    ...attributes,
+    'vector-effect': 'non-scaling-stroke',
+    'stroke-width': stroke.width ?? '1px',
+    stroke: stroke.color || 'black',
+    'stroke-opacity': stroke.opacity,
+    'stroke-dasharray': stroke.dashArray || undefined,
+    'stroke-dashoffset': stroke.dashOffset || undefined,
+    'stroke-linecap': stroke.lineCap || undefined,
+    'stroke-linejoin': stroke.lineJoin || undefined,
+    'stroke-miterlimit': stroke.miterLimit || undefined
   }
-  return attrs.trim()
 }
 
-export function toSVGTransformAttribute (transform) {
-  if (!transform) return ''
-  let attr = 'transform="'
-  if (transform.rotate) attr += `rotate(${toTransformArguments(transform.rotate)}) `
-  if (transform.translate) attr += `translate(${toTransformArguments(transform.translate)}) `
-  if (transform.scale) attr += `scale(${toTransformArguments(transform.scale)}) `
-  if (transform.skewX) attr += `skewX(${transform.skewX}) `
-  if (transform.skewY) attr += `skewY(${transform.skewY}) `
-  return attr.trim() + '"'
+export function getSVGTransform (transform) {
+  const ordered = {}
+  for (const name of TRANSFORM_ORDER) {
+    const value = transform?.[name]
+    if (!value) continue
+    // Shape options historically allow SVG argument strings as well as numbers.
+    const args = is.string(value) ? value.trim().split(/[\s,]+/) : value
+    ordered[name] = is.array(args) ? args.map(arg => cast.number(arg)) : args
+  }
+  return svg.transform(ordered)
+}
+
+export function getSVGShapeAttributes (params) {
+  return { ...getSVGStyleAttributes(params), transform: getSVGTransform(params.transform) }
 }

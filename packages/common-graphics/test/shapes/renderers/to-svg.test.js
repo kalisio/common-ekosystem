@@ -1,3 +1,4 @@
+import { svg } from '#utilities'
 import { Cache } from '@kalisio/common-core/structures'
 import {
   toSVG,
@@ -5,8 +6,8 @@ import {
   toSVGTextElement,
   toSVGIconElement,
   toSVGTitleElement,
-  toSVGStyleAttributes,
-  toSVGTransformAttribute
+  getSVGStyleAttributes,
+  getSVGTransform
 } from '../../../src/shapes/renderers'
 
 describe('SVG', () => {
@@ -60,6 +61,20 @@ describe('SVG', () => {
       const svg = toSVG(mockParams, { svgCache })
       expect(svg).toContain(`<style>.shape { fill: red; }</style>${mockParams.shape}`)
     })
+    it('preserves trusted geometry markup and escapes generated content once', () => {
+      const shape = svg.element('title', {}, svg.escape('A & B'))
+      const markup = toSVG({
+        ...mockParams,
+        shape,
+        text: { label: 'C < D & E', classes: ['quoted"class'] },
+        icon: { url: 'icon.png?a=1&b=2' }
+      }, { svgCache })
+      expect(markup).toContain('<title>A &amp; B</title>')
+      expect(markup).toContain('class="quoted&quot;class"')
+      expect(markup).toContain('>C &lt; D &amp; E</text>')
+      expect(markup).toContain('href="icon.png?a=1&amp;b=2"')
+      expect(markup).not.toContain('&amp;amp;')
+    })
     it('should not wrap the shape in a group without text or icon', () => {
       const svg = toSVG(mockParams, { svgCache })
       expect(svg).not.toContain('<g')
@@ -98,6 +113,10 @@ describe('SVG', () => {
   })
 
   describe('toSVGStyleElement', () => {
+    it('escapes XML characters in CSS text', () => {
+      expect(toSVGStyleElement({ style: '.a { content: "A & B"; }' }))
+        .toBe('<style>.a { content: &quot;A &amp; B&quot;; }</style>')
+    })
     it('should return empty string when no style', () => {
       expect(toSVGStyleElement({})).toBe('')
     })
@@ -165,6 +184,11 @@ describe('SVG', () => {
     it('should apply transform relative to the center', () => {
       const result = toSVGTextElement({ text: { label: 'Test', transform: { translate: [0, 75] } }, height: 100 })
       expect(result).toMatch(/^<g transform="translate\(50 50\)"><g transform="translate\(0 75\)"><text [^>]*>Test<\/text><\/g><\/g>$/)
+      expect(result).toMatch(/<text [^>]*transform="translate\(0 75\)"/)
+    })
+    it('omits empty overlay transforms', () => {
+      const result = toSVGTextElement({ text: { label: 'Test', transform: {} }, height: 100 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\)"><text [^>]*>Test<\/text><\/g>$/)
     })
     it('should apply a custom text origin', () => {
       const result = toSVGTextElement({ text: { label: 'Test', origin: [25, 30] }, height: 100 })
@@ -264,6 +288,11 @@ describe('SVG', () => {
       expect(result).toContain('x="-25" y="-25" width="50" height="50"')
       expect(result).toContain('opacity="0.5" fill="red"')
     })
+    it('escapes symbol references and preserves zero opacity', () => {
+      const result = toSVGIconElement({ icon: { symbol: '/icons.svg?a=1&b=2#pin', opacity: 0 }, height: 100 })
+      expect(result).toContain('opacity="0"')
+      expect(result).toContain('<use href="/icons.svg?a=1&amp;b=2#pin"/>')
+    })
     it('should generate image element with url', () => {
       const result = toSVGIconElement({ icon: { url: 'icon.png' }, height: 100 })
       expect(result).toBe('<g transform="translate(50 50)"><image href="icon.png" x="-50" y="-50" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></g>')
@@ -310,92 +339,105 @@ describe('SVG', () => {
     })
   })
 
-  describe('toSVGStyleAttributes', () => {
+  describe('getSVGStyleAttributes', () => {
     it('should return empty string when no params', () => {
-      expect(toSVGStyleAttributes()).toBe('')
+      expect(svg.attributes(getSVGStyleAttributes())).toBe('')
     })
     it('should apply fill color', () => {
-      const result = toSVGStyleAttributes({ color: 'red' })
+      const result = svg.attributes(getSVGStyleAttributes({ color: 'red' }))
       expect(result).toContain('fill="red"')
     })
     it('should apply fill opacity', () => {
-      const result = toSVGStyleAttributes({ opacity: 0.5 })
+      const result = svg.attributes(getSVGStyleAttributes({ opacity: 0.5 }))
       expect(result).toContain('fill-opacity="0.5"')
     })
     it('should keep a fill opacity of 0', () => {
-      const result = toSVGStyleAttributes({ opacity: 0 })
+      const result = svg.attributes(getSVGStyleAttributes({ opacity: 0 }))
       expect(result).toBe('fill-opacity="0"')
     })
     it('should ignore null color and opacity', () => {
-      expect(toSVGStyleAttributes({ color: null, opacity: null })).toBe('')
+      expect(svg.attributes(getSVGStyleAttributes({ color: null, opacity: null }))).toBe('')
     })
     it('should not include stroke for transparent color', () => {
-      const result = toSVGStyleAttributes({ color: 'red', stroke: { color: 'transparent' } })
+      const result = svg.attributes(getSVGStyleAttributes({ color: 'red', stroke: { color: 'transparent' } }))
       expect(result).toBe('fill="red"')
       expect(result).not.toContain('stroke')
     })
     it('should default stroke to 1px black', () => {
-      const result = toSVGStyleAttributes({ stroke: {} })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: {} }))
       expect(result).toBe('vector-effect="non-scaling-stroke" stroke-width="1px" stroke="black"')
     })
     it('should keep a stroke width of 0', () => {
-      const result = toSVGStyleAttributes({ stroke: { color: 'black', width: 0 } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { color: 'black', width: 0 } }))
       expect(result).toContain('stroke-width="0"')
     })
     it('should apply basic stroke', () => {
-      const result = toSVGStyleAttributes({ stroke: { color: 'black', width: '2px' } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { color: 'black', width: '2px' } }))
       expect(result).toContain('stroke="black"')
       expect(result).toContain('stroke-width="2px"')
       expect(result).toContain('vector-effect="non-scaling-stroke"')
     })
     it('should apply stroke opacity', () => {
-      const result = toSVGStyleAttributes({ stroke: { color: 'black', opacity: 0.7 } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { color: 'black', opacity: 0.7 } }))
       expect(result).toContain('stroke-opacity="0.7"')
     })
     it('should apply stroke dash properties', () => {
-      const result = toSVGStyleAttributes({ stroke: { dashArray: '5,5', dashOffset: '2' } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { dashArray: '5,5', dashOffset: '2' } }))
       expect(result).toContain('stroke-dasharray="5,5"')
       expect(result).toContain('stroke-dashoffset="2"')
     })
     it('should apply stroke line properties', () => {
-      const result = toSVGStyleAttributes({ stroke: { lineCap: 'round', lineJoin: 'bevel', miterLimit: '4' } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { lineCap: 'round', lineJoin: 'bevel', miterLimit: '4' } }))
       expect(result).toContain('stroke-linecap="round"')
       expect(result).toContain('stroke-linejoin="bevel"')
       expect(result).toContain('stroke-miterlimit="4"')
     })
     it('should keep a stroke opacity of 0', () => {
-      const result = toSVGStyleAttributes({ stroke: { color: 'black', opacity: 0 } })
+      const result = svg.attributes(getSVGStyleAttributes({ stroke: { color: 'black', opacity: 0 } }))
       expect(result).toContain('stroke-opacity="0"')
     })
   })
 
-  describe('toSVGTransformAttribute', () => {
-    it('should return empty string when no transform', () => {
-      expect(toSVGTransformAttribute()).toBe('')
+  describe('getSVGTransform', () => {
+    it('should return undefined when no transform is supplied', () => {
+      expect(getSVGTransform()).toBeUndefined()
     })
     it('should apply rotate transform', () => {
-      const result = toSVGTransformAttribute({ rotate: [45, 50, 50] })
-      expect(result).toBe('transform="rotate(45 50 50)"')
+      const result = getSVGTransform({ rotate: [45, 50, 50] })
+      expect(result).toBe('rotate(45 50 50)')
     })
     it('should apply translate transform', () => {
-      const result = toSVGTransformAttribute({ translate: [10, 20] })
-      expect(result).toBe('transform="translate(10 20)"')
+      const result = getSVGTransform({ translate: [10, 20] })
+      expect(result).toBe('translate(10 20)')
     })
     it('should apply scale transform', () => {
-      const result = toSVGTransformAttribute({ scale: [2, 2] })
-      expect(result).toBe('transform="scale(2 2)"')
+      const result = getSVGTransform({ scale: [2, 2] })
+      expect(result).toBe('scale(2 2)')
     })
     it('should apply skew transforms', () => {
-      const result = toSVGTransformAttribute({ skewX: 10, skewY: 20 })
-      expect(result).toBe('transform="skewX(10) skewY(20)"')
+      const result = getSVGTransform({ skewX: 10, skewY: 20 })
+      expect(result).toBe('skewX(10) skewY(20)')
     })
     it('should combine multiple transforms in order', () => {
-      const result = toSVGTransformAttribute({ scale: [2, 2], translate: [10, 20], rotate: [45, 50, 50] })
-      expect(result).toBe('transform="rotate(45 50 50) translate(10 20) scale(2 2)"')
+      const result = getSVGTransform({ scale: [2, 2], translate: [10, 20], rotate: [45, 50, 50] })
+      expect(result).toBe('rotate(45 50 50) translate(10 20) scale(2 2)')
     })
     it('should accept a number for rotate', () => {
-      const result = toSVGTransformAttribute({ rotate: 45 })
-      expect(result).toBe('transform="rotate(45)"')
+      const result = getSVGTransform({ rotate: 45 })
+      expect(result).toBe('rotate(45)')
+    })
+    it('accepts legacy SVG argument strings and string entries in arrays', () => {
+      expect(getSVGTransform({ translate: '-0.5, 2e1', rotate: ['45', '50', '50'], scale: '2' }))
+        .toBe('rotate(45 50 50) translate(-0.5 20) scale(2)')
+    })
+    it('rejects empty strings and non-numeric entries instead of converting them to zero', () => {
+      expect(() => getSVGTransform({ rotate: ' ' })).toThrow(/must be finite numbers/)
+      expect(() => getSVGTransform({ translate: [10, ''] })).toThrow(/must be finite numbers/)
+      expect(() => getSVGTransform({ translate: [10, null] })).toThrow(/must be finite numbers/)
+    })
+    it('preserves scalar zero omission and allows zero in arrays', () => {
+      expect(getSVGTransform({ scale: 0, rotate: 0, translate: [0, 0] })).toBe('translate(0 0)')
+      expect(getSVGTransform({ scale: [0] })).toBe('scale(0)')
     })
   })
 })

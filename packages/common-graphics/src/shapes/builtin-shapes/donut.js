@@ -1,5 +1,6 @@
 import { is } from '@kalisio/common-core/predicates'
-import { toSVGStyleAttributes, toSVGTitleElement, toSVGTransformAttribute } from '../renderers/to-svg.js'
+import { svg } from '../../utilities/svg.js'
+import { getSVGStyleAttributes, getSVGTransform, toSVGTitleElement } from '../renderers/to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 const DEFAULT_STYLE = `
@@ -7,13 +8,21 @@ const DEFAULT_STYLE = `
   .graphiks-donut-slice:hover { opacity: 0.8; transform-origin: center; transform: scale(1.05); }
 `
 
+function renderSlice (slice, pathData, stroke) {
+  return svg.element('path', {
+    d: pathData.trim(),
+    ...getSVGStyleAttributes({ ...slice, stroke }),
+    class: 'graphiks-donut-slice'
+  }, toSVGTitleElement(slice))
+}
+
 export function donut (params = {}) {
   const slices = (params.slices ?? []).filter((slice) => is.positive(slice.value))
   const outerRadius = 50
   const innerRadius = params.innerRadius ?? 20
   const center = outerRadius
   const sum = slices.reduce((sum, slice) => sum + slice.value, 0)
-  let shape = `<g ${toSVGTransformAttribute(params.transform)}>`
+  const paths = []
   if (slices.length === 1) {
     const slice = slices[0]
     const pathData = `
@@ -24,8 +33,7 @@ export function donut (params = {}) {
       A ${innerRadius} ${innerRadius} 0 1 0 ${center} ${center + innerRadius}
       A ${innerRadius} ${innerRadius} 0 1 0 ${center} ${center - innerRadius}
     `
-    const styleAttrs = toSVGStyleAttributes({ ...slice, stroke: params.stroke })
-    shape += `<path d="${pathData.trim()}" ${styleAttrs} class="graphiks-donut-slice">${toSVGTitleElement(slice)}</path>`
+    paths.push(renderSlice(slice, pathData, params.stroke))
   } else {
     let currentAngle = -Math.PI / 2
     for (const slice of slices) {
@@ -52,15 +60,14 @@ export function donut (params = {}) {
         A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${x4} ${y4}
         Z
       `
-      const styleAttrs = toSVGStyleAttributes({ ...slice, stroke: params.stroke })
-      shape += `<path d="${pathData.trim()}" ${styleAttrs} class="graphiks-donut-slice">${toSVGTitleElement(slice)}</path>`
+      paths.push(renderSlice(slice, pathData, params.stroke))
       currentAngle += angle
     }
   }
-  shape += '</g>'
+  let shape = svg.element('g', { transform: getSVGTransform(params.transform) }, paths)
   const centerColor = params.center?.color
   if (centerColor && centerColor !== 'transparent') {
-    shape += `<circle cx="${center}" cy="${center}" r="${innerRadius}" fill="${centerColor}" />`
+    shape += svg.element('circle', { cx: center, cy: center, r: innerRadius, fill: centerColor })
   }
   return {
     ...setupStandardShape(params, shape),

@@ -1,4 +1,5 @@
-import { toSVGStyleAttributes, toSVGTitleElement, toSVGTransformAttribute } from '../renderers/to-svg.js'
+import { svg } from '../../utilities/svg.js'
+import { getSVGShapeAttributes, toSVGTitleElement } from '../renderers/to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 function computeDiamondSize (params) {
@@ -8,10 +9,6 @@ function computeDiamondSize (params) {
 }
 
 export function diamond (params) {
-  const shape =
-    `<polygon points="50 0, 100 50, 50 100, 0 50"
-      ${toSVGStyleAttributes(params)}
-      ${toSVGTransformAttribute(params.transform)}
-    >${toSVGTitleElement(params)}</polygon>`
+  const shape = svg.element('polygon', { points: '50 0, 100 50, 50 100, 0 50', ...getSVGShapeAttributes(params) }, toSVGTitleElement(params))
   return setupStandardShape(params, shape, computeDiamondSize)
 }
