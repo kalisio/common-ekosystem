@@ -3,7 +3,7 @@ import { string } from '@kalisio/common-core/utilities'
 import { ShapeFactory as RootShapeFactory } from '@kalisio/common-graphics'
 import { ShapeFactory as ShapesShapeFactory } from '@kalisio/common-graphics/shapes'
 import { ShapeFactory } from '../../src/models/index.js'
-import * as BUILTIN_SHAPES from '../../src/shapes/builtin-shapes/index.js'
+import * as BUILTIN_SHAPES from '../../src/renderers/shapes/builtin-shapes/index.js'
 
 it('exports the same ShapeFactory from the root and shapes entry points', () => {
   expect(RootShapeFactory).toBe(ShapeFactory)

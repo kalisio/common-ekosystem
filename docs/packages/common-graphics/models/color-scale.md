@@ -196,9 +196,19 @@ scale.toSVG(options = {})
 
 Renders the color scale as standalone SVG markup. A continuous scale uses a linear gradient with samples spaced uniformly across the numerical domain, including both endpoints. Explicit domain stops are also included when they fall between samples. A constant scale produces a single color across the gradient. Increase the sample count for a closer approximation of the scale's interpolation.
 
-A discrete scale draws adjacent rectangles whose widths or heights follow the actual class boundaries. Each rectangle uses its class color. Gradient stops and rectangles preserve transparency.
+A discrete scale draws adjacent rectangles. By default, their widths or heights are proportional to the numerical class intervals. Set `distribution: 'uniform'` to give each class the same width or height. A tick inside a class is placed at the corresponding fraction of its rectangle. Both distributions use the same class colors and boundaries for numerical lookups. Gradient stops and rectangles preserve transparency.
 
 Horizontal scales run from the domain minimum on the left to the maximum on the right. Vertical scales run from the minimum at the bottom to the maximum at the top. Set `reverse: true` to flip the rendering direction. The scale itself is immutable, and width and height are independent of orientation.
+
+Set `label` to display a title above the bar. Its alignment is relative to the width of the bar. Set `ticks` to add marks and values below a horizontal bar or to the right of a vertical bar. Tick positions follow the rendered distribution and flip along with the bar when reversed. On a horizontal bar, labels extend inward at the visual left and right endpoints. Intermediate labels are centered on their ticks.
+
+The `width` and `height` options always describe the color bar. The SVG dimensions and `viewBox` expand around it to make room for annotations. The renderer estimates text extents without font measurement, and unusually long labels may increase the overall dimensions. Use a larger bar or fewer ticks if neighboring labels overlap. With both annotations omitted, the SVG dimensions equal the bar dimensions.
+
+For a responsive inline legend, set `display: block; max-width: 100%; height: auto;` on the SVG so it fits its container while preserving its aspect ratio.
+
+Pass plain text for titles and return plain text from tick formatters. Both are XML-escaped. Return an empty string from the formatter to keep the mark and hide its text.
+
+Inline labels and tick marks default to `currentColor` and inherit the surrounding text color. A standalone SVG uses its own text color, which is black by default.
 
 Each continuous rendering generates a fresh gradient ID by default, so multiple SVGs can be embedded inline. Set `id` for deterministic output and use a distinct ID for each inline gradient in the same document. Discrete renderings use rectangles and do not emit an ID.
 
@@ -207,12 +217,24 @@ Each continuous rendering generates a fresh gradient ID by default, so multiple 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `options` | `object` | no | Rendering options |
-| `options.width` | `number` | no | Finite positive width. Defaults to `200` |
-| `options.height` | `number` | no | Finite positive height. Defaults to `20` |
+| `options.width` | `number` | no | Finite positive bar width. Defaults to `200` |
+| `options.height` | `number` | no | Finite positive bar height. Defaults to `20` |
 | `options.orientation` | `string` | no | `'horizontal'` (default) or `'vertical'` |
 | `options.reverse` | `boolean` | no | Flips the rendering direction. Defaults to `false` |
+| `options.distribution` | `string` | no | Class sizing for discrete scales. `'proportional'` (default) uses numerical interval sizes, and `'uniform'` gives classes equal space. Continuous scales retain their numerical spacing |
 | `options.samples` | `number` | no | Number of uniform gradient samples, an integer greater than or equal to `2`. Defaults to `256` |
 | `options.id` | `string` | no | Gradient ID. Starts with an ASCII letter or underscore and may also contain digits, periods, and hyphens. Defaults to an automatically generated ID |
+| `options.gutter` | `number` | no | Finite non-negative gap below the title and between the tick marks and their text. Defaults to `4` |
+| `options.label` | `object` | no | Title configuration. Omit to render without a title |
+| `options.label.text` | `string` | yes, with `label` | Plain title text. An empty string hides the title |
+| `options.label.size` | `number` | no | Finite positive font size. Defaults to `12` |
+| `options.label.color` | `string` | no | SVG text color. Defaults to `'currentColor'` |
+| `options.label.align` | `string` | no | `'left'` (default), `'center'`, or `'right'` |
+| `options.ticks` | `object` | no | Tick configuration. Omit to render without ticks |
+| `options.ticks.values` | `number[]` | no | Finite values within the domain. Defaults to the class boundaries for a discrete scale or the domain values for a continuous scale. An empty array hides all ticks |
+| `options.ticks.size` | `number` | no | Finite positive font size. Defaults to `10` |
+| `options.ticks.color` | `string` | no | SVG color for tick marks and text. Defaults to `'currentColor'` |
+| `options.ticks.format` | `function` | no | `(value: number) => string`. Defaults to `String` |
 
 ### Returns
 
@@ -247,6 +269,44 @@ const reversedMarkup = scale.toSVG({ reverse: true })
 ```
 
 ![Reversed Spectral scale with non-uniform classes](../../../../packages/common-graphics/test/models/fixtures/color-scales/spectral-nonuniform-classes-horizontal-reversed.svg)
+
+```js
+const scale = new ColorScale({ colors: ['green', 'yellow', 'red'], classes: [0, 10, 40, 100] })
+const equalWidthLegend = scale.toSVG({
+  width: 300,
+  distribution: 'uniform',
+  label: { text: 'Equal-width classes' },
+  ticks: { values: [0, 5, 10, 25, 40, 70, 100] }
+})
+```
+
+![Equal-width classes with ticks inside intervals](../../../../packages/common-graphics/test/models/fixtures/color-scales/legend-discrete-uniform-horizontal.svg)
+
+```js
+const temperature = new ColorScale({ colors: ['blue', 'white', 'red'], domain: [-20, 0, 40] })
+
+const horizontalLegend = temperature.toSVG({
+  width: 300,
+  gutter: 4,
+  label: { text: 'Temperature (°C)', size: 12, color: 'black', align: 'left' },
+  ticks: { values: [-20, 0, 20, 40], size: 10, format: value => value.toFixed(1) }
+})
+
+const load = new ColorScale({ colors: ['navy', 'teal', 'gold'], classes: [-10, 0, 30, 50] })
+const verticalLegend = load.toSVG({
+  width: 25,
+  height: 140,
+  orientation: 'vertical',
+  reverse: true,
+  gutter: 6,
+  label: { text: 'Load & capacity', color: '#222', align: 'center' },
+  ticks: { size: 11, color: '#444', format: value => value === 0 ? '' : `${value.toFixed(1)} MW` }
+})
+```
+
+![Horizontal discrete scale with title and automatic ticks](../../../../packages/common-graphics/test/models/fixtures/color-scales/legend-discrete-horizontal.svg)
+
+![Reversed vertical legend with custom tick labels](../../../../packages/common-graphics/test/models/fixtures/color-scales/legend-discrete-vertical-reversed.svg)
 
 ## reverse
 

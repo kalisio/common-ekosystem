@@ -1,4 +1,4 @@
-import { computeStandardSize, setupStandardShape } from '../../src/shapes/helpers.js'
+import { computeStandardSize, setupStandardShape } from '../../src/renderers/shapes/helpers.js'
 
 describe('shape helpers', () => {
   describe('computeStandardSize', () => {

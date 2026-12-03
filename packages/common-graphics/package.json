@@ -24,7 +24,7 @@
       "require": "./dist/utilities/index.node.cjs"
     },
     "./shapes": {
-      "development": "./src/shapes/index.js",
+      "development": "./src/renderers/shapes/index.js",
       "import": "./dist/shapes/index.mjs",
       "require": "./dist/shapes/index.cjs"
     }

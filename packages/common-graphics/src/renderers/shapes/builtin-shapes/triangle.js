@@ -1,5 +1,5 @@
-import { svg } from '../../utilities/svg.js'
-import { getSVGShapeAttributes, toSVGTitleElement } from '../renderers/to-svg.js'
+import { svg } from '../../../utilities/svg.js'
+import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 function computeTriangleSize (params) {

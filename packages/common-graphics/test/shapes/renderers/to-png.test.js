@@ -5,7 +5,7 @@ vi.mock('#utilities', () => ({
   }
 }))
 
-const { toPNG } = await import('../../../src/shapes/renderers')
+const { toPNG } = await import('../../../src/renderers/shapes/to-png.js')
 const { image } = await import('#utilities')
 
 describe('toPNG', () => {

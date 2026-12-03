@@ -4,7 +4,7 @@ import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { string } from '@kalisio/common-core/utilities'
 import { image } from '#utilities'
-import * as BUILTIN_SHAPES from '../../src/shapes/builtin-shapes/index.js'
+import * as BUILTIN_SHAPES from '../../src/renderers/shapes/builtin-shapes/index.js'
 import { ShapeFactory } from '../../src/models/shape-factory.js'
 
 const factory = new ShapeFactory()

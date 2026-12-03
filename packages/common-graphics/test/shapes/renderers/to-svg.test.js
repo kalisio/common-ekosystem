@@ -8,7 +8,7 @@ import {
   toSVGTitleElement,
   getSVGStyleAttributes,
   getSVGTransform
-} from '../../../src/shapes/renderers'
+} from '../../../src/renderers/shapes/to-svg.js'
 
 describe('SVG', () => {
   let svgCache

@@ -54,6 +54,8 @@ import { image, svg } from '@kalisio/common-graphics/utilities'
 import { computeStandardSize } from '@kalisio/common-graphics/shapes'
 ```
 
+In the package source, shape renderers, built-in shape definitions, and shape helpers are grouped under `src/renderers/shapes/`. The `@kalisio/common-graphics/shapes` subpath provides the shape helpers and `ShapeFactory`.
+
 ### Examples
 
 See the module documentation for detailed usage examples of all available functions.

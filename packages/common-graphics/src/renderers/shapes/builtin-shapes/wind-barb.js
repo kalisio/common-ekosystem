@@ -1,5 +1,5 @@
-import { svg } from '../../utilities/svg.js'
-import { getSVGStyleAttributes, getSVGTransform, toSVGTitleElement } from '../renderers/to-svg.js'
+import { svg } from '../../../utilities/svg.js'
+import { getSVGStyleAttributes, getSVGTransform, toSVGTitleElement } from '../to-svg.js'
 import { setupStandardShape } from '../helpers.js'
 
 const CENTER_X = 50

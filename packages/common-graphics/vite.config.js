@@ -14,7 +14,7 @@ export default mergeConfig(baseConfig, defineConfig({
         'index.node': 'src/index.node.js',
         'utilities/index.browser': 'src/utilities/index.browser.js',
         'utilities/index.node': 'src/utilities/index.node.js',
-        'shapes/index': 'src/shapes/index.js'
+        'shapes/index': 'src/renderers/shapes/index.js'
       }
     },
     rolldownOptions: {
