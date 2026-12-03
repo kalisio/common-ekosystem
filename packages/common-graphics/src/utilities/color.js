@@ -39,13 +39,17 @@ export const color = {
     return pick(value, colors, chroma.distance, (a, b) => a > b)
   },
 
-  contrast (value, light = 'white', dark = 'black') {
+  contrast (value, light = 'white', dark = 'black', method = 'wcag') {
     assert.all([
       { value, validator: color.is, message: 'value must be a color' },
       { value: light, validator: color.is, message: 'light must be a color' },
-      { value: dark, validator: color.is, message: 'dark must be a color' }
+      { value: dark, validator: color.is, message: 'dark must be a color' },
+      { value: method, validator: value => is.oneOf(value, ['wcag', 'apca']), message: 'method must be wcag or apca' }
     ])
-    return pick(value, [light, dark], chroma.contrast, (a, b) => a > b)
+    const metric = method === 'apca'
+      ? (background, foreground) => Math.abs(chroma.contrastAPCA(foreground, background))
+      : chroma.contrast
+    return pick(value, [light, dark], metric, (a, b) => a > b)
   },
 
   scale (options) {

@@ -72,20 +72,20 @@ color.is(null)
 ### Signature
 
 ```js
-color.contrast (value, light = 'white', dark = 'black')
+color.contrast(value, light = 'white', dark = 'black', method = 'wcag')
 ```
 
 ### Description
 
-Returns either `light` or `dark`, depending on which provides the highest WCAG contrast ratio against `value`.
+Returns the foreground candidate with the higher contrast score against the background color `value`.
 
 Useful for selecting a readable foreground color for a given background.
 
-Unlike `farthest`, which measures perceptual distance in Lab color space, `contrast` uses the WCAG contrast ratio based on relative luminance.
+WCAG measures contrast as a ratio based on relative luminance. APCA estimates perceived text contrast and accounts for whether the foreground is lighter or darker than the background. The function compares the absolute APCA scores.
 
-If both candidates have the same contrast ratio, the first candidate (`light`) is returned.
+If both candidates have the same contrast score, the first candidate (`light`) is returned.
 
-Throws if `value`, `light`, or `dark` is not a valid color.
+Throws for an invalid color or an unsupported method.
 
 ### Parameters
 
@@ -94,12 +94,13 @@ Throws if `value`, `light`, or `dark` is not a valid color.
 | `value` | `string` | yes | The background color |
 | `light` | `string` | no | The light foreground candidate. Defaults to `'white'` |
 | `dark` | `string` | no | The dark foreground candidate. Defaults to `'black'` |
+| `method` | `string` | no | `'wcag'` for the WCAG contrast ratio or `'apca'` for APCA perceptual contrast. Defaults to `'wcag'` |
 
 ### Returns
 
 | Type | Description |
 |------|-------------|
-| `string` | The candidate with the highest contrast ratio against `value` |
+| `string` | The candidate with the higher contrast score against `value` |
 
 ### Examples
 
@@ -112,9 +113,15 @@ color.contrast('#000000')
 
 color.contrast('#1976d2', '#e3f2fd', '#0d47a1')
 // '#e3f2fd'
+
+color.contrast('#0082ff', 'white', 'black', 'wcag')
+// 'black'
+
+color.contrast('#0082ff', 'white', 'black', 'apca')
+// 'white'
 ```
 
-The selected color maximizes contrast between the supplied candidates but does not necessarily satisfy WCAG accessibility thresholds.
+APCA is experimental and does not guarantee WCAG 2.2 compliance. With either method, selecting the higher-scoring candidate does not guarantee that it meets WCAG accessibility thresholds.
 
 ## nearest
 

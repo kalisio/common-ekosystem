@@ -35,12 +35,28 @@ describe('color.contrast', () => {
   it('uses luminance contrast, not perceptual distance', () => {
     expect(color.contrast('red', 'white', 'blue')).toBe('white')
   })
+  it('uses WCAG by default and supports explicit WCAG and APCA selection', () => {
+    expect(color.contrast('#0082ff')).toBe('black')
+    expect(color.contrast('#0082ff', 'white', 'black', 'wcag')).toBe('black')
+    expect(color.contrast('#0082ff', 'white', 'black', 'apca')).toBe('white')
+  })
+  it('accepts custom light and dark values with APCA', () => {
+    expect(color.contrast('#000000', '#f5f5f5', '#333333', 'apca')).toBe('#f5f5f5')
+    expect(color.contrast('#ffffff', '#f5f5f5', '#333333', 'apca')).toBe('#333333')
+  })
+  it('uses the candidates as foreground colors with APCA', () => {
+    expect(color.contrast('#a2a2a2', 'white', 'black', 'apca')).toBe('white')
+  })
   it('throws for an invalid color', () => {
     expect(() => color.contrast('notacolor')).toThrow()
   })
   it('throws for an invalid light or dark color', () => {
     expect(() => color.contrast('red', 'notacolor', 'black')).toThrow()
     expect(() => color.contrast('red', 'white', 'notacolor')).toThrow()
+  })
+  it('throws for an invalid contrast method', () => {
+    expect(() => color.contrast('red', 'white', 'black', 'unknown')).toThrow('method must be wcag or apca')
+    expect(() => color.contrast('red', 'white', 'black', null)).toThrow('method must be wcag or apca')
   })
 })
 
