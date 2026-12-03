@@ -1,7 +1,7 @@
 import { AbilityBuilder, createMongoAbility, subject } from '@casl/ability'
 import { ObjectId } from 'mongodb'
 import { abilities, UNSCOPED } from '../../src/utilities/index.js'
-import { RoleRegistry } from '../../src/runtime/index.js'
+import { RoleRegistry } from '../../src/models/index.js'
 
 const aliases = {
   update: ['patch'],
@@ -495,11 +495,9 @@ describe('abilities', () => {
       expect(() => production.create([], { aliases: { update: 'patch' } })).not.toThrow()
       const rules = [{ action: 'update', subject: 'items', inverted: true, conditions }]
       expect(() => production.create(rules)).toThrow(TypeError)
-
       const { cannot, build } = production.createBuilder()
       cannot('update', 'items', conditions)
       expect(() => build()).toThrow(TypeError)
-
       const ability = production.create([{ action: 'update', subject: 'items' }])
       expect(() => production.update(ability, rules)).toThrow(TypeError)
       expect(ability.can('update', 'items')).toBe(true)

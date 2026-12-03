@@ -249,7 +249,7 @@ abilities.defineRoleAbilities(builder, registry, roles, definitions, scope) // P
 
 ### Description
 
-Resolves the supplied roles through the registry and awaits matching callbacks in resolution order. Definitions receive a temporary CASL builder containing only rules from the current call. They can be synchronous or asynchronous. Each resolved role is visited once, and roles without a definition are skipped. The last matching rule takes precedence. With [`RoleRegistry`](../runtime/role-registry.md#resolve), a descendant is always applied after its ancestors, regardless of their order in the input. Unrelated roles are visited in input order.
+Resolves the supplied roles through the registry and awaits matching callbacks in resolution order. Definitions receive a temporary CASL builder containing only rules from the current call. They can be synchronous or asynchronous. Each resolved role is visited once, and roles without a definition are skipped. The last matching rule takes precedence. With [`RoleRegistry`](../models/role-registry.md#resolve), a descendant is always applied after its ancestors, regardless of their order in the input. Unrelated roles are visited in input order.
 
 A scope object or function adds conditions to each generated rule, including deny rules. A scope must provide non-empty conditions with defined top-level values. The function receives a copy of each rule in order and can return conditions or the exported `UNSCOPED` symbol, directly or through a promise. `UNSCOPED` preserves the original conditions on that rule. Omit the scope or pass nil or `UNSCOPED` as the scope to leave all rules in the call as defined. Invalid results cause a `TypeError`, including in production. Static scopes are copied at the start of the call.
 
@@ -263,7 +263,7 @@ Calls targeting the same builder execute in call order. Each call appends its ru
 | `registry` | `RoleRegistry` | yes | Role registry (or compatible resolver) |
 | `roles` | `string \| string[]` | yes | Role names to resolve |
 | `definitions` | `Object` | yes | Mapping of role names to definition functions |
-| `scope` | `Object \| Function` | no | Conditions, `UNSCOPED`, or a function returning either directly or through a promise |
+| `scope` | `Object \| Function \| symbol` | no | Conditions, `UNSCOPED`, or a function returning either directly or through a promise |
 
 ### Returns
 

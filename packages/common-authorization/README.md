@@ -6,11 +6,11 @@ _Permission management for the Kalisio ekosystem_
 
 ## Documentation
 
-Refer to the [documentation](https://github.com/kalisio/common-ekosystem)
+Refer to the [package documentation](https://github.com/kalisio/common-ekosystem/tree/master/docs/packages/common-authorization) for the authorization models and utilities.
 
 ## License
 
-Licensed under the [MIT license](LICENSE).
+Licensed under the [MIT license](LICENSE.md).
 
 Copyright (c) 2026-present [KALISIO](https://github.com/kalisio)
 

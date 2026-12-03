@@ -9,7 +9,7 @@ description: Permission management for the Kalisio ekosystem
 
 ## Overview
 
-`@kalisio/common-authorization` provides utilities and runtime components for defining, managing, and evaluating authorization rules across frontend applications, backend services, and MCP servers.
+`@kalisio/common-authorization` provides utilities and models for defining, managing, and evaluating authorization rules across frontend applications, backend services, and MCP servers.
 
 ::: tip
 `common-authorization` builds on [CASL](https://casl.js.org/) and provides a [MongoDB-compatible condition matcher](./utilities/conditions-matcher.md) for consistent permission evaluation and query generation within its supported subset.
@@ -18,7 +18,7 @@ description: Permission management for the Kalisio ekosystem
 It is organized around two modules:
 
 - [utilities](./utilities/abilities.md) — Stateless helpers for creating and manipulating [abilities](./utilities/abilities.md), evaluating [permissions](./utilities/permissions.md), and generating MongoDB queries.
-- [runtime](./runtime/authorization.md) — Stateful components for managing [role hierarchies](./runtime/role-registry.md), and [authorization](./runtime/authorization.md), including ability caching.
+- Models — [RoleRegistry](./models/role-registry.md) manages role hierarchies, and [Authorization](./models/authorization.md) computes abilities with optional caching.
 
 The authorization model relies on the following concepts:
 
@@ -116,7 +116,7 @@ Authorization filters can be combined with application filters using `$and`.
 
 ### Managing roles
 
-Use [RoleRegistry](./runtime/role-registry.md) to define and resolve role hierarchies.
+Use [RoleRegistry](./models/role-registry.md) to define and resolve role hierarchies.
 
 ```js
 const roles = new RoleRegistry()
@@ -133,7 +133,7 @@ Roles support multiple inheritance. Each role is resolved once, with ancestors p
 
 ### Managing authorization
 
-Use [Authorization](./runtime/authorization.md) to centralize role management and ability computation. Authorization hooks allow application modules to contribute permission rules independently.
+Use [Authorization](./models/authorization.md) to centralize role management and ability computation. Authorization hooks allow application modules to contribute permission rules independently.
 
 ```js
 const authorization = new Authorization({

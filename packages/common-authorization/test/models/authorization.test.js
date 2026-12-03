@@ -1,6 +1,6 @@
 import { Ability } from '@casl/ability'
 import { ObjectId } from 'mongodb'
-import { Authorization, RoleRegistry } from '../../src/runtime/index.js'
+import { Authorization, RoleRegistry } from '../../src/models/index.js'
 import { permissions } from '../../src/utilities/index.js'
 
 const aliases = { update: ['patch'], read: ['get', 'find'] }
@@ -575,7 +575,7 @@ describe('Authorization', () => {
     it('rejects a missing key part before another actor can reuse cached rules', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.resetModules()
-      const { Authorization } = await import('../../src/runtime/authorization.js')
+      const { Authorization } = await import('../../src/models/authorization.js')
       const authorization = new Authorization({ cache: { key: actor => [actor.id] } })
       authorization.registerHook('admin', (actor, { can }) => {
         if (actor.admin) can('remove', 'items')
@@ -587,7 +587,7 @@ describe('Authorization', () => {
     it('supports asynchronous hooks, while assertions are disabled', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.resetModules()
-      const { Authorization } = await import('../../src/runtime/authorization.js')
+      const { Authorization } = await import('../../src/models/authorization.js')
       const authorization = new Authorization()
       // Control: this assertion is skipped, so the production code path is really exercised
       await authorization.defineAbility(user, 'org-1')

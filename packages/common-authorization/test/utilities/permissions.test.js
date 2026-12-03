@@ -51,9 +51,7 @@ describe('permissions', () => {
     it('never alters the subject or attributes', () => {
       const item = { _id: 'item-1', context: 'org-2' }
       const attributes = { context: 'org-1', locked: false }
-
       const subject = permissions.createSubject('items', item, attributes)
-
       expect(subject).toEqual({
         _id: 'item-1',
         context: 'org-1',
@@ -70,7 +68,6 @@ describe('permissions', () => {
         { locked: true, count: 1, name: 'My item' },
         { locked: false, count: 0, name: '' }
       )
-
       expect(subject).toEqual({ locked: false, count: 0, name: '' })
     })
     it('preserves nested properties', () => {
@@ -78,7 +75,6 @@ describe('permissions', () => {
         _id: 'item-1',
         meta: { title: 'My item', tags: ['public'] }
       }
-
       expect(permissions.createSubject('items', item)).toEqual(item)
     })
     it.each([
@@ -156,7 +152,6 @@ describe('permissions', () => {
       const ability = abilities.create([
         { action: 'read', subject: 'items', conditions: { public: true } }
       ])
-
       expect(permissions.can(ability, 'read', 'items')).toBe(true)
       expect(permissions.can(ability, 'read', 'items', {})).toBe(false)
       expect(permissions.can(ability, 'read', 'items', undefined, { attributes: {} })).toBe(false)
@@ -165,11 +160,9 @@ describe('permissions', () => {
       const ability = abilities.create([
         { action: 'read', subject: 'items', conditions: { 'meta.public': true } }
       ])
-
       expect(permissions.can(ability, 'read', 'items', {
         meta: { public: true }
       })).toBe(true)
-
       expect(permissions.can(ability, 'read', 'items', {
         meta: { public: false }
       })).toBe(false)
@@ -187,15 +180,12 @@ describe('permissions', () => {
           }
         }
       ])
-
       expect(permissions.can(ability, 'read', 'items', {
         public: true
       }, { attributes: { context: 'org-1' } })).toBe(true)
-
       expect(permissions.can(ability, 'read', 'items', {
         ownerId: 'user-1'
       }, { attributes: { context: 'org-1' } })).toBe(true)
-
       expect(permissions.can(ability, 'read', 'items', {
         public: true
       }, { attributes: { context: 'org-2' } })).toBe(false)
@@ -204,14 +194,11 @@ describe('permissions', () => {
       const ability = abilities.create([
         { action: 'read', subject: 'items' }
       ])
-
       expect(permissions.can(ability, 'read', 'items')).toBe(true)
       expect(permissions.can(ability, 'update', 'items')).toBe(false)
-
       abilities.update(ability, [
         { action: 'update', subject: 'items' }
       ])
-
       expect(permissions.can(ability, 'read', 'items')).toBe(false)
       expect(permissions.can(ability, 'update', 'items')).toBe(true)
     })
@@ -272,7 +259,6 @@ describe('permissions', () => {
             conditions: { ownerId: { $exists: false } }
           }
         ])
-
         expect(permissions.can(ability, 'update', 'projects', {})).toBe(false)
         expect(permissions.can(ability, 'update', 'projects', { ownerId: 'user-1' })).toBe(true)
         expect(permissions.cannot(ability, 'update', 'projects', {})).toBe(true)
@@ -335,24 +321,18 @@ describe('permissions', () => {
     it('gives priority to attributes over subject properties', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.resetModules()
-
       const { permissions: production } = await import('../../src/utilities/permissions.js')
-
       const item = { context: 'org-2', ownerId: 'user-1' }
       const attributes = { context: 'org-1' }
-
       expect(production.createSubject('items', item, attributes))
         .toEqual({ context: 'org-1', ownerId: 'user-1' })
-
       expect(production.can(ability, 'update', 'items', item, { attributes })).toBe(true)
       expect(production.cannot(ability, 'update', 'items', item, { attributes })).toBe(false)
     })
     it('denies everything without ability', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.resetModules()
-
       const { permissions: production } = await import('../../src/utilities/permissions.js')
-
       expect(production.can(undefined, 'update', 'items')).toBe(false)
       expect(production.cannot(undefined, 'update', 'items')).toBe(true)
     })
