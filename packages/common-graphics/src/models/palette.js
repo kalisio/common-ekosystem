@@ -1,5 +1,5 @@
 import { assert, ensure, is } from '@kalisio/common-core/predicates'
-import { color } from '../utilities/colors.js'
+import { color } from '../utilities/color.js'
 
 export class Palette {
   #colors = new Map()

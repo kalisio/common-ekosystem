@@ -1,2 +1,2 @@
-export * from './colors.js'
+export * from './color.js'
 export * from './image.node.js'
