@@ -76,9 +76,8 @@ export class ColorScale {
     const colors = referenceColors(source)
     const { domain, classes } = options
     const explicitClasses = is.array(classes) ? bounds(classes, 'classes') : undefined
-    const effectiveDomain = domain === undefined
-      ? explicitClasses ? [explicitClasses[0], explicitClasses.at(-1)] : [0, 1]
-      : bounds(domain, 'domain')
+    const defaultDomain = explicitClasses ? [explicitClasses[0], explicitClasses.at(-1)] : [0, 1]
+    const effectiveDomain = domain === undefined ? defaultDomain : bounds(domain, 'domain')
     ensure.that(effectiveDomain, value => value.length === 2 || value.length === colors.length, 'domain must have two bounds or one stop per color')
     const min = effectiveDomain[0]
     const max = effectiveDomain.at(-1)

@@ -91,7 +91,8 @@ export function toSVGIconElement (params) {
   let element
   if (classNames) {
     const size = (icon.size ?? 12) * toScale(height)
-    const style = `font-size:${size}px;${icon.color ? `color:${icon.color};` : ''}`
+    const colorStyle = icon.color ? `color:${icon.color};` : ''
+    const style = `font-size:${size}px;${colorStyle}`
     const iconElement = svg.element('i', { style, class: classNames }, '')
     const div = svg.element('div', {
       xmlns: 'http://www.w3.org/1999/xhtml',
