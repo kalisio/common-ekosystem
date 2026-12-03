@@ -68,6 +68,19 @@ describe('math', () => {
     it('interpolates correctly at t=0.5', () => expect(math.linear(0.5, 100, 200)).toBe(150))
     it('uses default initial=0 and final=1', () => expect(math.linear(0.5)).toBe(0.5))
     it('works with negative range', () => expect(math.linear(0.5, -100, 100)).toBe(0))
+    it('preserves both endpoints exactly', () => {
+      expect(math.linear(0, -Number.MAX_VALUE, Number.MAX_VALUE)).toBe(-Number.MAX_VALUE)
+      expect(math.linear(1, -Number.MAX_VALUE, Number.MAX_VALUE)).toBe(Number.MAX_VALUE)
+      expect(math.linear(1, Number.MAX_VALUE, 1)).toBe(1)
+    })
+    it('interpolates when the difference between finite endpoints overflows', () => {
+      const max = Number.MAX_VALUE
+      expect(math.linear(0.25, -max, max) / max).toBeCloseTo(-0.5)
+      expect(math.linear(0.5, -max, max)).toBe(0)
+      expect(math.linear(0.75, -max, max) / max).toBeCloseTo(0.5)
+      expect(math.linear(0.25, max, -max) / max).toBeCloseTo(0.5)
+      expect(math.linear(0.5, 0, max)).toBe(max / 2)
+    })
     it('throws if t is out of range', () => expect(() => math.linear(1.5)).toThrow('t must be in range [0, 1]'))
     it('throws if initial is not a number', () => expect(() => math.linear(0.5, 'a', 1)).toThrow('initial must be a number'))
     it('throws if final is not a number', () => expect(() => math.linear(0.5, 0, 'a')).toThrow('final must be a number'))

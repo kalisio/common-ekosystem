@@ -1,0 +1,365 @@
+---
+title: ColorScale
+description: Immutable numerical color scales for visualization and legends.
+---
+
+# ColorScale
+
+`ColorScale` maps numeric values to normalized hexadecimal colors. Use it for thematic mapping, charts, raster color tables, and legend data.
+
+## Continuous scales
+
+A two-bound domain places reference colors uniformly between its endpoints. A domain with one number per reference color places each color at its specified stop. The scale interpolates between adjacent stops in the selected color space. A single reference color is constant across the domain.
+
+```js
+import { ColorScale } from '@kalisio/common-graphics'
+
+const temperature = new ColorScale({
+  colors: ['blue', 'white', 'red'],
+  domain: [-20, 0, 40],
+  mode: 'lab',
+  noDataColor: 'transparent'
+})
+
+temperature.get(-20) // '#0000ff'
+temperature.get(0) // '#ffffff'
+temperature.get(40) // '#ff0000'
+```
+
+## Discrete scales
+
+A numerical class count divides the domain into equal-width intervals. An array of boundaries specifies the intervals directly. Its first and last entries define the effective bounds. A supplied domain must have matching bounds.
+
+Each interval includes its lower bound and excludes its upper bound. The last interval also includes the domain maximum.
+
+When the reference color count matches the class count, the scale assigns those colors directly in order. Otherwise, it samples the underlying continuous scale uniformly across the domain, including the endpoints. A single class uses the midpoint. With the same continuous scale and class count, changing the widths of the intervals leaves the assigned colors unchanged.
+
+```js
+const pollutant = new ColorScale({
+  colors: ['green', 'yellow', 'red'],
+  classes: [0, 20, 50, 100]
+})
+
+pollutant.get(19) // '#008000'
+pollutant.get(20) // '#ffff00'
+pollutant.get(50) // '#ff0000'
+pollutant.get(100) // '#ff0000'
+```
+
+## Missing and out-of-domain values
+
+Missing, non-numerical, and non-finite inputs return `noDataColor` or `undefined` when no color was configured. Strings, booleans, and `null` are never coerced to numbers. Finite out-of-domain values use the nearest boundary color by default. Set `clamp: false` to return the no-data value for them as well.
+
+## constructor
+
+### Signature
+
+```js
+new ColorScale(options = {})
+```
+
+### Description
+
+Creates an immutable scale from reference colors. When colors are omitted, the scale uses `'Spectral'`. Colors and any no-data color are normalized with [`color.hex()`](../utilities/color.md#hex). The scale copies its configuration.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `options` | `object` | no | Scale configuration |
+| `options.colors` | `array \| string` | no | Non-empty array of colors or a case-insensitive ColorBrewer collection name. Defaults to `'Spectral'` |
+| `options.domain` | `number[]` | no | Two finite increasing bounds or one finite increasing stop per reference color. Defaults to `[0, 1]` or the outer class boundaries when supplied |
+| `options.mode` | `string` | no | Chroma interpolation mode. Supports `'rgb'` (default), `'lrgb'`, `'lab'`, `'lch'`, `'hcl'`, `'num'`, `'hcg'`, `'hsi'`, `'hsl'`, `'hsv'`, `'oklab'`, and `'oklch'` |
+| `options.classes` | `number \| number[]` | no | Positive integer class count or at least two finite, strictly increasing class boundaries. Omit for a continuous scale |
+| `options.clamp` | `boolean` | no | Whether to clamp finite values outside the domain. Defaults to `true` |
+| `options.noDataColor` | `any` | no | Color for invalid values and unclamped out-of-domain values. Defaults to `undefined` |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `ColorScale` | The new immutable scale |
+
+### Examples
+
+```js
+new ColorScale().get(0) // '#9e0142'
+new ColorScale({ domain: [0, 100] }).get(0) // '#9e0142'
+
+const spectral = new ColorScale({ colors: 'Spectral', domain: [0, 100], mode: 'lab' })
+spectral.get(0) // '#9e0142'
+```
+
+## get
+
+### Signature
+
+```js
+scale.get(value)
+```
+
+### Description
+
+Returns the continuous color or the color of the interval containing the value. The color is normalized to hexadecimal and retains alpha when present. Missing, invalid, and out-of-domain values follow the configured no-data and clamping rules.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `value` | `number` | yes | The numerical value to look up |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `string \| undefined` | The normalized color or the configured no-data value |
+
+### Examples
+
+```js
+temperature.get(0) // '#ffffff'
+temperature.get(NaN) // '#00000000'
+temperature.get(100) // '#ff0000'
+```
+
+## sample
+
+### Signature
+
+```js
+scale.sample(count)
+```
+
+### Description
+
+Samples the effective domain uniformly. The first and last samples are the endpoints when the count is greater than one. A single sample uses the numerical midpoint. For a discrete scale, each sample uses the color of its class.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `count` | `number` | yes | A strictly positive integer |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `string[]` | A new array of normalized colors |
+
+### Examples
+
+```js
+const grayscale = new ColorScale({ colors: ['black', 'white'] })
+grayscale.sample(3) // ['#000000', '#808080', '#ffffff']
+```
+
+## toRGBA
+
+### Signature
+
+```js
+scale.toRGBA(count)
+```
+
+### Description
+
+Samples the domain and packs each sample into four consecutive bytes in red, green, blue, alpha order.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `count` | `number` | yes | A strictly positive integer |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `Uint8Array` | A new buffer containing four bytes per sample |
+
+### Examples
+
+```js
+const rgba = temperature.toRGBA(256)
+rgba.length // 1024
+```
+
+## reverse
+
+### Signature
+
+```js
+scale.reverse()
+```
+
+### Description
+
+Creates an independent scale with the reference colors in reverse order. Domain positions, class boundaries, interpolation mode, clamping, and the no-data value carry over.
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `ColorScale` | A new scale with reversed reference colors |
+
+### Examples
+
+```js
+const reversed = temperature.reverse()
+reversed.get(-20) // '#ff0000'
+```
+
+## getDomain
+
+### Signature
+
+```js
+scale.getDomain()
+```
+
+### Description
+
+Returns the effective bounds and any explicit intermediate color stops in the domain.
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `number[]` | A copy of the numerical domain |
+
+### Examples
+
+```js
+temperature.getDomain() // [-20, 0, 40]
+pollutant.getDomain() // [0, 100]
+```
+
+## getColors
+
+### Signature
+
+```js
+scale.getColors()
+```
+
+### Description
+
+Returns the normalized reference colors. For generated class colors, use [`getIntervals()`](#getintervals).
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `string[]` | A copy of the normalized reference colors |
+
+### Examples
+
+```js
+temperature.getColors() // ['#0000ff', '#ffffff', '#ff0000']
+```
+
+## getClasses
+
+### Signature
+
+```js
+scale.getClasses()
+```
+
+### Description
+
+Returns the effective class boundaries, including boundaries generated from a numerical class count.
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `number[] \| undefined` | A copy of the class boundaries for a discrete scale, or `undefined` for a continuous scale |
+
+### Examples
+
+```js
+pollutant.getClasses() // [0, 20, 50, 100]
+temperature.getClasses() // undefined
+```
+
+## getStops
+
+### Signature
+
+```js
+scale.getStops()
+```
+
+### Description
+
+Returns the positions and colors of the continuous reference stops. For a constant scale with one reference color, the stop is at the midpoint.
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `Object[] \| undefined` | A new array of `{ value, color }` entries, or `undefined` for a discrete scale |
+
+### Examples
+
+```js
+temperature.getStops()
+// [
+//   { value: -20, color: '#0000ff' },
+//   { value: 0, color: '#ffffff' },
+//   { value: 40, color: '#ff0000' }
+// ]
+```
+
+## getIntervals
+
+### Signature
+
+```js
+scale.getIntervals()
+```
+
+### Description
+
+Returns the effective intervals and the same colors used by `get()`. Legend labels can use each interval’s lower bound and upper bound.
+
+### Parameters
+
+This method takes no parameters.
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `Object[] \| undefined` | A new array of `{ min, max, color }` entries, or `undefined` for a continuous scale |
+
+### Examples
+
+```js
+const legend = pollutant.getIntervals().map(({ min, max, color }) => ({
+  label: `${min}–${max} µg/m³`,
+  color
+}))
+// The first entry is { label: '0–20 µg/m³', color: '#008000' }
+```

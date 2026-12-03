@@ -57,7 +57,11 @@ export const math = {
       { value: initial, validator: is.number, message: 'initial must be a number' },
       { value: final, validator: is.number, message: 'final must be a number' }
     ])
-    return initial + t * (final - initial)
+    if (t === 0) return initial
+    if (t === 1) return final
+    const span = final - initial
+    // Weight the endpoints separately if their difference overflows.
+    return is.number(span) ? initial + t * span : (1 - t) * initial + t * final
   },
 
   to: {

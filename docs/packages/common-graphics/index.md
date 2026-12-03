@@ -13,7 +13,7 @@ _Graphics utilities for the Kalisio ekosystem_
 
 It is organized into three groups.
 
-- Models for managing named colors with [Palette](./models/palette.md) and building shapes with [ShapeFactory](./models/shape-factory.md)
+- Models for mapping numerical data to colors with [ColorScale](./models/color-scale.md), managing named colors with [Palette](./models/palette.md), and building shapes with [ShapeFactory](./models/shape-factory.md)
 - [Utilities](./utilities/color.md) for working with colors and images
 - [Built-in shapes](./shapes/builtin-shapes.md) for markers that can render as SVG or PNG
 
@@ -44,7 +44,7 @@ yarn add @kalisio/common-graphics
 The package can be imported from its root entry point:
 
 ```js
-import { color, COLORS, CSS_COLORS, image, Palette, ShapeFactory } from '@kalisio/common-graphics'
+import { color, COLORS, COLOR_BREWER, CSS_COLORS, image, ColorScale, Palette, ShapeFactory } from '@kalisio/common-graphics'
 ```
 
 Utilities and shape helpers are also available through their existing subpaths.
@@ -57,6 +57,21 @@ import { computeStandardSize } from '@kalisio/common-graphics/shapes'
 ### Examples
 
 See the module documentation for detailed usage examples of all available functions.
+
+#### Mapping temperatures to colors
+
+```js
+import { ColorScale } from '@kalisio/common-graphics'
+
+const scale = new ColorScale({
+  colors: ['blue', 'white', 'red'],
+  domain: [-20, 0, 40],
+  noDataColor: 'transparent'
+})
+
+scale.get(0) // '#ffffff'
+scale.get(null) // '#00000000'
+```
 
 #### Composing a palette
 

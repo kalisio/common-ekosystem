@@ -30,6 +30,17 @@ import { COLORS } from '@kalisio/common-graphics'
 
 Used as the default color palette by `nearest` and `farthest`.
 
+## COLOR_BREWER
+
+A frozen object containing the named color collections provided by chroma.js. Each collection is a frozen array of hexadecimal colors. Use the collection name or pass an array to [ColorScale](../models/color-scale.md) or [`color.scale()`](#scale).
+
+```js
+import { COLOR_BREWER } from '@kalisio/common-graphics'
+
+COLOR_BREWER.Spectral[0]
+// '#9e0142'
+```
+
 ## is
 
 ### Signature
@@ -110,6 +121,40 @@ color.hex('#ABC')
 
 color.hex('rgba(255, 0, 0, 0.5)')
 // '#ff000080'
+```
+
+## rgba
+
+### Signature
+
+```js
+color.rgba(value)
+```
+
+### Description
+
+Converts a color to red, green, blue, and alpha channels. The channels use the same byte values as the normalized hexadecimal color from [`color.hex()`](#hex). Invalid colors throw an error.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `value` | `any` | yes | A color representation supported by chroma.js |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `number[]` | Four integer channels from 0 to 255 in RGBA order |
+
+### Examples
+
+```js
+color.rgba('red')
+// [255, 0, 0, 255]
+
+color.rgba('#ff000080')
+// [255, 0, 0, 128]
 ```
 
 ## contrast
@@ -271,31 +316,32 @@ color.farthest('#1976d2')
 ### Signature
 
 ```js
-color.scale (options)
+color.scale (options = {})
 ```
 
 ### Description
 
-Creates a chroma.js color scale from a set of colors or a named ColorBrewer palette.
+Creates a chroma.js color scale from a set of colors or a named ColorBrewer palette. When colors are omitted, the scale uses `'Spectral'`.
 
-The scale optionally supports a numeric domain and discrete classes.
+The scale optionally supports a numeric domain, discrete classes, and an interpolation mode.
 
-Returns a chroma.js scale function that maps numeric values to colors.
+Returns a chroma.js scale function that maps numeric values to Chroma color objects. [ColorScale](../models/color-scale.md) provides immutable configuration, hexadecimal results, and interval metadata.
 
 When `options.classes` is an array of explicit breakpoints, `options.domain` is ignored. The breakpoints define the class boundaries directly.
 
 When `options.classes` is a number, `options.domain` determines the range over which the classes are distributed.
 
-Throws if the `colors` property is missing. Other invalid configurations may produce errors from chroma.js.
+Invalid configurations may produce errors from chroma.js.
 
 ### Parameters
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `options` | `object` | yes | Scale configuration |
-| `options.colors` | `string[] \| string` | yes | Array of colors or a named ColorBrewer palette |
+| `options` | `object` | no | Scale configuration |
+| `options.colors` | `string[] \| string` | no | Array of colors or a named ColorBrewer palette. Defaults to `'Spectral'` |
 | `options.domain` | `number[]` | no | Input domain. Defaults to `[0, 1]`. Ignored when `classes` is an array |
 | `options.classes` | `number \| number[]` | no | Number of discrete classes or explicit class breakpoints |
+| `options.mode` | `string` | no | Chroma interpolation mode. Defaults to `'rgb'`. See [supported modes](../models/color-scale.md#constructor) |
 
 ### Returns
 
@@ -306,6 +352,9 @@ Throws if the `colors` property is missing. Other invalid configurations may pro
 ### Examples
 
 ```js
+color.scale()(0).hex() // '#9e0142'
+color.scale({ domain: [0, 100] })(0).hex() // '#9e0142'
+
 // Continuous scale between two colors
 const continuousScale = color.scale({
   colors: ['white', 'red']
@@ -339,7 +388,8 @@ const breakpointsScale = color.scale({
 // Named ColorBrewer palette
 const brewerScale = color.scale({
   colors: 'OrRd',
-  domain: [0, 100]
+  domain: [0, 100],
+  mode: 'lab'
 })
 
 brewerScale(50).hex()

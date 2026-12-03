@@ -198,6 +198,8 @@ math.linear (t, initial = 0, final = 1)
 
 Linearly interpolates between `initial` and `final` based on a normalized progress value `t`.
 
+Returns the endpoints exactly at `t = 0` and `t = 1`. Interpolation also works when subtracting two finite endpoints would overflow.
+
 ### Parameters
 
 | Name | Type | Required | Description |
@@ -220,6 +222,7 @@ math.linear(0.5)           // 0.5
 math.linear(1)             // 1
 math.linear(0.5, 0, 100)   // 50
 math.linear(0.5, 100, 200) // 150
+math.linear(0.5, -Number.MAX_VALUE, Number.MAX_VALUE) // 0
 ```
 
 ## to.radians

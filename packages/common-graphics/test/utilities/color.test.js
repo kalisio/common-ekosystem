@@ -1,4 +1,14 @@
-import { color, COLORS, CSS_COLORS } from '#utilities'
+import { color, COLORS, CSS_COLORS, COLOR_BREWER } from '#utilities'
+
+describe('COLOR_BREWER', () => {
+  it('exports frozen copies of named collections', () => {
+    expect(Object.isFrozen(COLOR_BREWER)).toBe(true)
+    expect(Object.values(COLOR_BREWER).every(Object.isFrozen)).toBe(true)
+    expect(COLOR_BREWER.Spectral[0]).toBe('#9e0142')
+    expect(() => { COLOR_BREWER.Spectral[0] = '#000000' }).toThrow()
+    expect(color.scale({ colors: 'Spectral' })(0).hex()).toBe('#9e0142')
+  })
+})
 
 describe('CSS_COLORS and COLORS', () => {
   it('exports a frozen table of named colors and a frozen list of its names', () => {
@@ -17,10 +27,28 @@ describe('color.hex', () => {
   })
   it('preserves the alpha channel when it is below full opacity', () => {
     expect(color.hex('#abc0')).toBe('#aabbcc00')
+    expect(color.hex('#ABC8')).toBe('#aabbcc88')
+    expect(color.hex('#12345601')).toBe('#12345601')
     expect(color.hex('rgba(255, 0, 0, 0.5)')).toBe('#ff000080')
   })
   it('throws for an invalid color', () => {
     expect(() => color.hex('notacolor')).toThrow('value must be a color')
+  })
+})
+
+describe('color.rgba', () => {
+  it('returns integer channels in RGBA order', () => {
+    expect(color.rgba('red')).toEqual([255, 0, 0, 255])
+    expect(color.rgba('#12345680')).toEqual([18, 52, 86, 128])
+    expect(color.rgba('#12345601')).toEqual([18, 52, 86, 1])
+    expect(color.rgba('transparent')).toEqual([0, 0, 0, 0])
+  })
+  it('rounds alpha consistently with color.hex', () => {
+    expect(color.rgba('rgba(255, 0, 0, 0.999)')).toEqual(color.rgba('#ff0000'))
+    expect(color.rgba('rgba(255, 0, 0, 0.5)')).toEqual(color.rgba(color.hex('rgba(255, 0, 0, 0.5)')))
+  })
+  it('rejects invalid colors', () => {
+    expect(() => color.rgba('notacolor')).toThrow('value must be a color')
   })
 })
 
@@ -97,13 +125,41 @@ describe('color.scale', () => {
     const scale = color.scale({ colors: ['white', 'red'] })
     expect(scale(1).hex()).toBe('#ff0000')
   })
-  it('throws without colors', () => {
-    expect(() => color.scale({})).toThrow()
+  it('defaults to Spectral without options or with an empty options object', () => {
+    const explicit = color.scale({ colors: 'Spectral' })
+    expect(explicit.colors()).toEqual(COLOR_BREWER.Spectral)
+    for (const scale of [color.scale(), color.scale({})]) {
+      expect(scale.colors()).toEqual(explicit.colors())
+      expect(scale(0.5).hex()).toBe(explicit(0.5).hex())
+    }
+  })
+  it('uses the default colors with a custom domain, classes and mode', () => {
+    expect(color.scale({ domain: [0, 100] })(100).hex()).toBe(COLOR_BREWER.Spectral.at(-1))
+    const options = { domain: [0, 100], classes: 4, mode: 'lab' }
+    const scale = color.scale(options)
+    const explicit = color.scale({ ...options, colors: 'Spectral' })
+    expect(scale.domain()).toEqual(options.domain)
+    expect(scale.classes()).toEqual([0, 25, 50, 75, 100])
+    expect(scale.mode()).toBe('lab')
+    expect(scale.colors(5)).toEqual(explicit.colors(5))
+  })
+  it.each([null, [], 'Spectral'])('rejects invalid options (%s)', options => {
+    expect(() => color.scale(options)).toThrow('options must be a plain object')
   })
   it('applies a domain', () => {
     const scale = color.scale({ colors: ['white', 'red'], domain: [0, 100] })
     expect(scale(0).hex()).toBe('#ffffff')
     expect(scale(100).hex()).toBe('#ff0000')
+  })
+  it('applies the requested interpolation mode and keeps the Chroma scale API', () => {
+    const scale = color.scale({ colors: ['black', 'white'], mode: 'lrgb' })
+    expect(scale.mode()).toBe('lrgb')
+    expect(scale(0.5).hex()).toBe('#b4b4b4')
+    expect(scale.colors(2)).toEqual(['#000000', '#ffffff'])
+    expect(scale.mode('rgb')(0.5).hex()).toBe('#808080')
+  })
+  it('rejects unsupported interpolation modes', () => {
+    expect(() => color.scale({ colors: ['white', 'red'], mode: 'unknown' })).toThrow('unsupported interpolation mode')
   })
   it('applies a numeric number of classes', () => {
     const scale = color.scale({ colors: ['white', 'red'], classes: 5 })
