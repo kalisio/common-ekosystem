@@ -5,7 +5,7 @@ import pixelmatch from 'pixelmatch'
 import { string } from '@kalisio/common-core/utilities'
 import { image } from '#utilities'
 import * as BUILTIN_SHAPES from '../../src/shapes/builtin-shapes/index.js'
-import { ShapeFactory } from '../../src/shapes/shape-factory.js'
+import { ShapeFactory } from '../../src/models/shape-factory.js'
 
 const factory = new ShapeFactory()
 const UPDATE_FIXTURES = process.env.UPDATE_FIXTURES === 'true'

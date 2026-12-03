@@ -7,7 +7,13 @@ description: Factory class for registering, building, and rendering shapes.
 
 Factory class for managing shape builders and creating shapes that can be rendered as SVG or PNG.
 
-The factory automatically registers built-in shapes. See [Built-in shapes](./builtin-shapes.md) for the available types and their parameters.
+The factory automatically registers built-in shapes. See [Built-in shapes](../shapes/builtin-shapes.md) for the available types and their parameters.
+
+```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+```
+
+The `@kalisio/common-graphics/shapes` subpath retains the `ShapeFactory` export for existing consumers.
 
 ::: tip
 

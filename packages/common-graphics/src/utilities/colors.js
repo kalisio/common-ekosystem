@@ -1,7 +1,17 @@
 import chroma from 'chroma-js'
-import { assert, is, has } from '@kalisio/common-core/predicates'
+import { assert, ensure, is, has } from '@kalisio/common-core/predicates'
 
-export const COLORS = Object.freeze(Object.keys(chroma.colors))
+export const CSS_COLORS = Object.freeze({ ...chroma.colors })
+export const COLORS = Object.freeze(Object.keys(CSS_COLORS))
+
+const DISTANCE_MODES = ['lab', 'rgb', 'oklab']
+
+function distanceMetric (options) {
+  assert.that(options, is.plainObject, 'options must be an object')
+  const { mode = 'lab' } = options
+  assert.that(mode, value => is.oneOf(value, DISTANCE_MODES), 'mode must be lab, rgb or oklab')
+  return (a, b) => chroma.distance(a, b, mode)
+}
 
 function pick (value, colors, metric, isBetter) {
   const ref = chroma(value)
@@ -23,20 +33,29 @@ export const color = {
     return chroma.valid(value)
   },
 
-  nearest (value, colors = COLORS) {
-    assert.all([
-      { value, validator: color.is, message: 'value must be a color' },
-      { value: colors, validator: is.nonEmptyArray, message: 'colors must be a non empty array' }
-    ])
-    return pick(value, colors, chroma.distance, (a, b) => a < b)
+  hex (value) {
+    ensure.that(value, color.is, 'value must be a color')
+    // Don't use chroma's default 'auto' mode: it only drops alpha when it is exactly 1,
+    // so e.g. alpha 0.999 gives '#ff0000ff' instead of '#ff0000', which breaks equality checks.
+    // Format as 'rgba' and strip a trailing 'ff' to canonicalize every opaque-looking color.
+    const hex = chroma(value).hex('rgba')
+    return hex.endsWith('ff') ? hex.slice(0, -2) : hex
   },
 
-  farthest (value, colors = COLORS) {
+  nearest (value, colors = COLORS, options = {}) {
     assert.all([
       { value, validator: color.is, message: 'value must be a color' },
       { value: colors, validator: is.nonEmptyArray, message: 'colors must be a non empty array' }
     ])
-    return pick(value, colors, chroma.distance, (a, b) => a > b)
+    return pick(value, colors, distanceMetric(options), (a, b) => a < b)
+  },
+
+  farthest (value, colors = COLORS, options = {}) {
+    assert.all([
+      { value, validator: color.is, message: 'value must be a color' },
+      { value: colors, validator: is.nonEmptyArray, message: 'colors must be a non empty array' }
+    ])
+    return pick(value, colors, distanceMetric(options), (a, b) => a > b)
   },
 
   contrast (value, light = 'white', dark = 'black', method = 'wcag') {

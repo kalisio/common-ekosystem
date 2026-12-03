@@ -1,4 +1,28 @@
-import { color } from '#utilities'
+import { color, COLORS, CSS_COLORS } from '#utilities'
+
+describe('CSS_COLORS and COLORS', () => {
+  it('exports a frozen table of named colors and a frozen list of its names', () => {
+    expect(Object.isFrozen(CSS_COLORS)).toBe(true)
+    expect(Object.isFrozen(COLORS)).toBe(true)
+    expect(CSS_COLORS.red).toBe('#ff0000')
+    expect(COLORS).toEqual(Object.keys(CSS_COLORS))
+  })
+})
+
+describe('color.hex', () => {
+  it('normalizes colors to lowercase hexadecimal values', () => {
+    expect(color.hex('#ABC')).toBe('#aabbcc')
+    expect(color.hex('#abcF')).toBe('#aabbcc')
+    expect(color.hex('rgb(255, 0, 0)')).toBe('#ff0000')
+  })
+  it('preserves the alpha channel when it is below full opacity', () => {
+    expect(color.hex('#abc0')).toBe('#aabbcc00')
+    expect(color.hex('rgba(255, 0, 0, 0.5)')).toBe('#ff000080')
+  })
+  it('throws for an invalid color', () => {
+    expect(() => color.hex('notacolor')).toThrow('value must be a color')
+  })
+})
 
 describe('color.is', () => {
   it('returns true for a valid hex color', () => {

@@ -14,7 +14,7 @@ const shape = factory.build({
 })
 ```
 
-All built-in shapes support the common build parameters documented in [`ShapeFactory.build()`](./shape-factory.md#build).
+All built-in shapes support the common build parameters documented in [`ShapeFactory.build()`](../models/shape-factory.md#build).
 And Some shapes accept additional parameters or have specific behavior, as described [below](#parameterized-shapes).
 
 ## Available shapes

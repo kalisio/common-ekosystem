@@ -7,9 +7,20 @@ description: Utility functions for validating, comparing, and generating colors.
 
 Utility functions for validating, comparing, and generating colors using chroma.js.
 
+## CSS_COLORS
+
+An immutable object mapping standard CSS color names provided by chroma.js to their hexadecimal values. Pass it to [Palette](../models/palette.md) to create a mutable collection of named colors.
+
+```js
+import { CSS_COLORS } from '@kalisio/common-graphics'
+
+CSS_COLORS.rebeccapurple
+// '#663399'
+```
+
 ## COLORS
 
-An immutable array containing the names of all HTML/CSS colors supported by chroma.js.
+An immutable array containing the keys of `CSS_COLORS` in the same order.
 
 ```js
 import { COLORS } from '@kalisio/common-graphics'
@@ -65,6 +76,40 @@ color.is('not-a-color')
 
 color.is(null)
 // false
+```
+
+## hex
+
+### Signature
+
+```js
+color.hex(value)
+```
+
+### Description
+
+Normalizes a color supported by chroma.js to lowercase hexadecimal. Opaque colors use `#rrggbb`. Colors with an alpha byte below full opacity use `#rrggbbaa`. Invalid colors throw an error.
+
+### Parameters
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `value` | `any` | yes | A color representation supported by chroma.js |
+
+### Returns
+
+| Type | Description |
+|------|-------------|
+| `string` | The normalized hexadecimal color |
+
+### Examples
+
+```js
+color.hex('#ABC')
+// '#aabbcc'
+
+color.hex('rgba(255, 0, 0, 0.5)')
+// '#ff000080'
 ```
 
 ## contrast
@@ -128,14 +173,14 @@ APCA is experimental and does not guarantee WCAG 2.2 compliance. With either met
 ### Signature
 
 ```js
-color.nearest (value, colors = COLORS)
+color.nearest(value, colors = COLORS, options = {})
 ```
 
 ### Description
 
 Returns the color from `colors` that is perceptually closest to `value`.
 
-Uses the Euclidean distance in CIELAB color space (Delta E 1976), as implemented by `chroma.distance`.
+Uses the Euclidean distance implemented by `chroma.distance`. The default is CIELAB (Delta E 1976). Use `options.mode` to select RGB or OKLab. These comparisons use color channels and ignore alpha.
 
 When `colors` is omitted, the search is performed across the HTML/CSS named colors defined by `COLORS`.
 
@@ -149,6 +194,7 @@ Throws if `value` is not a valid color or `colors` is not a non-empty array.
 |------|------|----------|-------------|
 | `value` | `string` | yes | The reference color |
 | `colors` | `string[]` | no | The candidate colors. Defaults to `COLORS` |
+| `options.mode` | `string` | no | Color space for distance measurement. Supports `'lab'` (default), `'rgb'`, and `'oklab'` |
 
 ### Returns
 
@@ -175,14 +221,14 @@ color.nearest('#ff0000')
 ### Signature
 
 ```js
-color.farthest (value, colors = COLORS)
+color.farthest(value, colors = COLORS, options = {})
 ```
 
 ### Description
 
 Returns the color from `colors` that is perceptually farthest from `value`.
 
-Uses the Euclidean distance in CIELAB color space (Delta E 1976), as implemented by `chroma.distance`.
+Uses the same distance measurement and color-space options as [`color.nearest()`](#nearest).
 
 This function maximizes perceptual color difference, not the WCAG contrast ratio. Use `contrast` when selecting a foreground color for readability.
 
@@ -198,6 +244,7 @@ Throws if `value` is not a valid color or `colors` is not a non-empty array.
 |------|------|----------|-------------|
 | `value` | `string` | yes | The reference color |
 | `colors` | `string[]` | no | The candidate colors. Defaults to `COLORS` |
+| `options.mode` | `string` | no | Color space for distance measurement. Supports `'lab'` (default), `'rgb'`, and `'oklab'` |
 
 ### Returns
 

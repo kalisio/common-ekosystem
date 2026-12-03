@@ -11,9 +11,11 @@ _Graphics utilities for the Kalisio ekosystem_
 
 **common-graphics** is a lightweight library that provides graphics utilities that work in both **browsers** and **Node.js**.
 
-It is organized around two modules:
-- [utilities](./utilities/color.md) — general purpose utility functions
-- [shapes](./shapes/shape-factory.md) — build marker shapes and render them as SVG or PNG
+It is organized into three groups.
+
+- Models for managing named colors with [Palette](./models/palette.md) and building shapes with [ShapeFactory](./models/shape-factory.md)
+- [Utilities](./utilities/color.md) for working with colors and images
+- [Built-in shapes](./shapes/builtin-shapes.md) for markers that can render as SVG or PNG
 
 ## Installation
 
@@ -35,14 +37,6 @@ yarn add @kalisio/common-graphics
 
 :::
 
-Or use it directly from a CDN:
-
-```html
-<script type="module">
-  import { shapes } from 'https://unpkg.com/@kalisio/common-graphics/dist/index.mjs'
-</script>
-```
-
 ## Usage
 
 ### Imports
@@ -50,24 +44,36 @@ Or use it directly from a CDN:
 The package can be imported from its root entry point:
 
 ```js
-import { image, ShapeFactory } from '@kalisio/common-graphics'
+import { color, COLORS, CSS_COLORS, image, Palette, ShapeFactory } from '@kalisio/common-graphics'
 ```
 
-For more explicit imports, each module is also exposed as a dedicated subpath:
+Utilities and shape helpers are also available through their existing subpaths.
 
 ```js
 import { image } from '@kalisio/common-graphics/utilities'
-import { ShapeFactory } from '@kalisio/common-graphics/shapes'
+import { computeStandardSize } from '@kalisio/common-graphics/shapes'
 ```
 
 ### Examples
 
 See the module documentation for detailed usage examples of all available functions.
 
+#### Composing a palette
+
+```js
+import { CSS_COLORS, Palette } from '@kalisio/common-graphics'
+
+const palette = new Palette(CSS_COLORS)
+palette.add({ primary: '#0082ff', red: '#f44336' })
+
+palette.resolve('red') // '#f44336'
+palette.nearest('#0083ff') // 'primary'
+```
+
 #### Rendering shapes
 
 ```js
-import { ShapeFactory } from '@kalisio/common-graphics/shapes'
+import { ShapeFactory } from '@kalisio/common-graphics'
 
 const factory = new ShapeFactory()
 

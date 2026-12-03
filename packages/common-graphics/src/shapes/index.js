@@ -1,2 +1,4 @@
 export * from './helpers.js'
-export * from './shape-factory.js'
+
+// Preserve the existing shapes subpath import.
+export { ShapeFactory } from '../models/shape-factory.js'

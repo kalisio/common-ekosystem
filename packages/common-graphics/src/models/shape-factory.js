@@ -1,8 +1,8 @@
 import { assert, is, has } from '@kalisio/common-core/predicates'
 import { string } from '@kalisio/common-core/utilities'
 import { Factory, Cache } from '@kalisio/common-core/structures'
-import * as BUILTIN_SHAPES from './builtin-shapes/index.js'
-import { toSVG, toPNG } from './renderers/index.js'
+import * as BUILTIN_SHAPES from '../shapes/builtin-shapes/index.js'
+import { toSVG, toPNG } from '../shapes/renderers/index.js'
 
 export class ShapeFactory {
   constructor (options) {
