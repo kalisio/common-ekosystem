@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { xml } from '@kalisio/common-core/io/xml'
 import { wfs } from '../../../src/connectors/index.js'
 
@@ -9,8 +8,7 @@ vi.mock('@kalisio/common-core/io/xml', async (importOriginal) => {
   return { xml: { ...xml, read: vi.fn() } }
 })
 
-const here = dirname(fileURLToPath(import.meta.url))
-const parse = (name) => xml.parse(readFileSync(join(here, '../fixtures', name), 'utf-8'), { output: 'dom' })
+const parse = (name) => xml.parse(readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf-8'), { output: 'dom' })
 const query = (requestUrl) => Object.fromEntries(new URL(requestUrl).searchParams)
 const GEOSERVER = 'https://example.com/geoserver/wfs'
 const MAPSERVER = 'https://example.com/cgi-bin/mapserv?map=demo'

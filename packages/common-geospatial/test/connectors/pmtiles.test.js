@@ -1,16 +1,14 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { EtagMismatch, PMTiles } from 'pmtiles'
 import { request } from '@kalisio/common-core/operators/request'
 import { pmtiles } from '../../src/connectors/index.js'
 
 vi.mock('@kalisio/common-core/operators/request', () => ({ request: vi.fn() }))
 
-const here = dirname(fileURLToPath(import.meta.url))
 // Small archive: two MVT tiles, zooms 0-1, bounds [-5, 42, 8, 51], center
 // [1.5, 46.5] at zoom 0, a name, description and attribution, two layers.
-const archive = readFileSync(join(here, 'fixtures/roads.pmtiles'))
+const archive = readFileSync(join(import.meta.dirname, 'fixtures/roads.pmtiles'))
 const bytes = (offset, length) => archive.buffer.slice(archive.byteOffset + offset, archive.byteOffset + offset + length)
 const URL = 'https://example.com/roads.pmtiles'
 const source = { getKey: () => 'local', getBytes: async (offset, length) => ({ data: bytes(offset, length) }) }

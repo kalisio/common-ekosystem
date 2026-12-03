@@ -1,14 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { MongoClient } from 'mongodb'
 import { truncateGeoJson, validateGeoJson, fixGeoJson } from '../../src/index.js'
 import { isClosedRing, sphericalRingArea } from '../../src/foundation/index.js'
 
 const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const FIXTURE = path.join(__dirname, 'data', 'hole-intersects-shell.geojson')
+const FIXTURE = path.join(import.meta.dirname, 'data', 'hole-intersects-shell.geojson')
 
 // Net area of a (Multi)Polygon: sum of exteriors minus their holes, built on the
 // foundation's spherical ring area (signed, hence Math.abs). Robust to fix

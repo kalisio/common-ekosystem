@@ -279,7 +279,7 @@ describe('simplify', () => {
     let rawGeojsonPath
 
     it('loads geoJson path file', () => {
-      const filePath = path.resolve(__dirname, './data/path.geojson')
+      const filePath = path.resolve(import.meta.dirname, './data/path.geojson')
       rawGeojsonPath = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
       expect(rawGeojsonPath.geometry.type).toBe('LineString')
       expect(rawGeojsonPath.geometry.coordinates.length).toBe(495)

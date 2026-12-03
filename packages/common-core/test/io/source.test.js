@@ -1,10 +1,9 @@
 import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { source } from '../../src/io/source.js'
 
-const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
+const fixturesDir = join(import.meta.dirname, 'fixtures')
 
 afterEach(() => {
   vi.unstubAllGlobals()

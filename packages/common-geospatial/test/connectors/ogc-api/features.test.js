@@ -1,14 +1,12 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { json } from '@kalisio/common-core/io/json'
 import { ogcApiFeatures } from '../../../src/connectors/index.js'
 import { CONFORMANCE } from '../../../src/connectors/ogc-api/features.js'
 
 vi.mock('@kalisio/common-core/io/json', () => ({ json: { read: vi.fn() } }))
 
-const here = dirname(fileURLToPath(import.meta.url))
-const fixture = (name) => JSON.parse(readFileSync(join(here, '../fixtures', name), 'utf-8'))
+const fixture = (name) => JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf-8'))
 const ROOT = 'https://example.com/api'
 const LANDING = {
   ...fixture('landing.json'),

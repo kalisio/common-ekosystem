@@ -163,7 +163,7 @@ describe('validateGeoJson', () => {
 
   describe('file-based fixtures', () => {
     it('should reject polygon.geojson (clockwise exterior ring)', () => {
-      const filePath = path.resolve(__dirname, '../data/polygon.geojson')
+      const filePath = path.resolve(import.meta.dirname, '../data/polygon.geojson')
       const geojson = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
       const result = validateGeoJson(geojson)
       expect(result.valid).toBe(false)
@@ -173,7 +173,7 @@ describe('validateGeoJson', () => {
       expect(windingErrors[0].params).toEqual({ expected: 'counter-clockwise', actual: 'clockwise' })
     })
     it('should reject collection.geojson (all exterior rings clockwise)', () => {
-      const filePath = path.resolve(__dirname, '../data/collection.geojson')
+      const filePath = path.resolve(import.meta.dirname, '../data/collection.geojson')
       const geojson = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
       const result = validateGeoJson(geojson)
       expect(result.valid).toBe(false)

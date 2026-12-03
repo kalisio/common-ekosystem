@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { json } from '@kalisio/common-core/io/json'
 import {
   getLandingPage,
@@ -13,8 +12,7 @@ import {
 
 vi.mock('@kalisio/common-core/io/json', () => ({ json: { read: vi.fn() } }))
 
-const here = dirname(fileURLToPath(import.meta.url))
-const fixture = (name) => JSON.parse(readFileSync(join(here, '../fixtures', name), 'utf-8'))
+const fixture = (name) => JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf-8'))
 const landingPage = fixture('landing.json')
 const conformance = fixture('conformance.json')
 const ROOT = 'https://example.com/api'

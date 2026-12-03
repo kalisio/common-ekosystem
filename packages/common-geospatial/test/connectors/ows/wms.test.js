@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { xml } from '@kalisio/common-core/io/xml'
 import { wms } from '../../../src/connectors/index.js'
 import { reprojectPosition } from '../../../src/foundation/index.js'
@@ -10,8 +9,7 @@ vi.mock('@kalisio/common-core/io/xml', async (importOriginal) => {
   return { xml: { ...xml, read: vi.fn() } }
 })
 
-const here = dirname(fileURLToPath(import.meta.url))
-const fixture = (name) => readFileSync(join(here, '../fixtures', name), 'utf-8')
+const fixture = (name) => readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf-8')
 const parse = (name) => xml.parse(fixture(name), { output: 'dom' })
 
 describe('wms.discover', () => {
