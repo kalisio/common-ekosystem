@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { xml } from '../../src/io/xml.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
 const hasDomParser = await (async () => {
   if (typeof globalThis.DOMParser !== 'undefined') return true

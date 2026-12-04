@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readGeoJson } from '../../src/io/geojson.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
 describe('readGeoJson', () => {
   it('reads a valid GeoJSON file', async () => {

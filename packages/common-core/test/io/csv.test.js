@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { csv } from '../../src/io/csv.js'
 
 const runtime = vi.hoisted(() => ({ locales: undefined }))
@@ -9,7 +9,7 @@ vi.mock('../../src/runtime/locales.js', async importOriginal => ({
   getLocales: () => runtime.locales
 }))
 
-const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 const text = (name) => readFile(fixture(name), 'utf8')
 
 describe('csv.parse', () => {

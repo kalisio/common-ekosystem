@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readKml } from '../../src/io/kml.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
 describe('readKml', () => {
   it('reads a valid KML file', async () => {

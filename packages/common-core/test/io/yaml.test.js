@@ -1,11 +1,9 @@
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { FAILSAFE_SCHEMA } from 'js-yaml'
 import { yaml } from '../../src/io/yaml.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
 describe('yaml.parse', () => {
   it('parses YAML into an object', () => {

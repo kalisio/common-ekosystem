@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readGpx } from '../../src/io/gpx.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
 describe('readGpx', () => {
   it('reads a valid GPX file', async () => {

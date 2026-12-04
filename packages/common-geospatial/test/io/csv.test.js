@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readCsv } from '../../src/io/csv.js'
 
-const fixture = (name) => fileURLToPath(
-  new URL(`./fixtures/${name}`, import.meta.url)
-)
+const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 const blob = (content) => new Blob([content], { type: 'text/csv' })
 
 describe('readCsv', () => {
