@@ -1,4 +1,5 @@
 import { object } from '../../src/utilities/index.js'
+import { AssertionError } from '../../src/predicates/index.js'
 
 describe('object.clone', () => {
   it('should throw if obj is undefined', () => {
@@ -657,6 +658,548 @@ describe('lookup', () => {
   })
   it('throws when path is empty', () => {
     expect(() => object.lookup(value, '')).toThrow()
+  })
+})
+
+// Wraps nested objects on access and records writes, as reactive proxies do
+function observe (raw, changes, prefix = '') {
+  return new Proxy(raw, {
+    get (obj, key) {
+      const value = Reflect.get(obj, key)
+      return value !== null && typeof value === 'object' ? observe(value, changes, `${prefix}${String(key)}.`) : value
+    },
+    set (obj, key, value) {
+      changes.push(['set', `${prefix}${String(key)}`])
+      return Reflect.set(obj, key, value)
+    },
+    deleteProperty (obj, key) {
+      changes.push(['delete', `${prefix}${String(key)}`])
+      return Reflect.deleteProperty(obj, key)
+    }
+  })
+}
+
+class Point {
+  constructor (x) { this.x = x }
+}
+
+// Temporarily defines inherited properties, as an extended or polluted environment would
+function withPrototypeProperties (definitions, callback) {
+  for (const [prototype, key, descriptor] of definitions) Object.defineProperty(prototype, key, { ...descriptor, configurable: true })
+  try {
+    return callback()
+  } finally {
+    for (const [prototype, key] of definitions) delete prototype[key]
+  }
+}
+
+describe('object.get', () => {
+  const source = {
+    properties: { items: [{ name: 'first' }, { name: 'second' }], 'a.b': 1, falsy: false, zero: 0, nil: null, empty: '', none: undefined },
+    point: new Point(1),
+    date: new Date(0),
+    text: 'text'
+  }
+  it('reads nested values with every path representation', () => {
+    expect(object.get(source, 'properties.items[1].name')).toBe('second')
+    expect(object.get(source, '/properties/items/1/name')).toBe('second')
+    expect(object.get(source, ['properties', 'items', '1', 'name'])).toBe('second')
+    expect(object.get(source, "properties['a.b']")).toBe(1)
+  })
+  it('returns the source for the root path', () => {
+    expect(object.get(source, '')).toBe(source)
+    expect(object.get(source, [])).toBe(source)
+    expect(object.get(null, '')).toBeNull()
+  })
+  it('preserves falsy values', () => {
+    expect(object.get(source, 'properties.falsy')).toBe(false)
+    expect(object.get(source, 'properties.zero')).toBe(0)
+    expect(object.get(source, 'properties.nil')).toBeNull()
+    expect(object.get(source, 'properties.empty')).toBe('')
+  })
+  it('returns undefined for missing paths', () => {
+    expect(object.get(source, 'properties.unknown')).toBeUndefined()
+    expect(object.get(source, 'unknown.name')).toBeUndefined()
+    expect(object.get(source, 'properties.nil.name')).toBeUndefined()
+    expect(object.get(source, 'properties.items[2].name')).toBeUndefined()
+    expect(object.get(undefined, 'name')).toBeUndefined()
+  })
+  it('only reads own properties', () => {
+    expect(object.get(source, 'toString')).toBeUndefined()
+    expect(object.get(source, '__proto__')).toBeUndefined()
+    expect(object.get(source, 'constructor.prototype')).toBeUndefined()
+    expect(object.get(source, 'properties.items.length')).toBeUndefined()
+    expect(object.get(source, 'properties.items.map')).toBeUndefined()
+  })
+  it('reads array elements through canonical indices only', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    const list = ['a', , 'c']
+    expect(object.get(list, '0')).toBe('a')
+    expect(object.get(list, '1')).toBeUndefined()
+    expect(object.get(list, "['00']")).toBeUndefined()
+  })
+  it('does not traverse values that are not plain objects or arrays', () => {
+    expect(object.get(source, 'point.x')).toBeUndefined()
+    expect(object.get(source, 'date.getTime')).toBeUndefined()
+    expect(object.get(source, 'text.length')).toBeUndefined()
+    expect(object.get(source, 'point')).toBe(source.point)
+  })
+  it('checks missing keys through the source without reading them', () => {
+    const traps = []
+    const proxy = new Proxy({ name: 'Paris' }, {
+      has (obj, key) {
+        traps.push(['has', key])
+        return Reflect.has(obj, key)
+      },
+      get (obj, key) {
+        traps.push(['get', key])
+        return Reflect.get(obj, key)
+      }
+    })
+    object.get(proxy, 'missing')
+    object.get(proxy, 'name')
+    expect(traps).toEqual([['has', 'missing'], ['has', 'name'], ['get', 'name']])
+  })
+  it('does not invoke inherited getters', () => {
+    const getter = vi.fn(() => 'inherited')
+    const results = withPrototypeProperties([
+      [Object.prototype, 'probe', { get: getter }],
+      [Array.prototype, '5', { get: getter }]
+    ], () => [object.get({}, 'probe'), object.get({ a: {} }, 'a.probe'), object.get(['a'], '5')])
+    expect(results).toEqual([undefined, undefined, undefined])
+    expect(getter).not.toHaveBeenCalled()
+  })
+  it('rejects malformed paths', () => {
+    expect(() => object.get(source, 'properties..items')).toThrow(TypeError)
+    expect(() => object.get(source, 1)).toThrow(AssertionError)
+  })
+})
+
+describe('object.has', () => {
+  const source = { a: { b: [1, undefined] }, none: undefined, nil: null, point: new Point(1) }
+  it('checks nested paths with every path representation', () => {
+    expect(object.has(source, 'a.b[1]')).toBe(true)
+    expect(object.has(source, '/a/b/1')).toBe(true)
+    expect(object.has(source, ['a', 'b', '1'])).toBe(true)
+    expect(object.has(source, 'a.b[2]')).toBe(false)
+  })
+  it('considers the root path as existing', () => {
+    expect(object.has(source, '')).toBe(true)
+    expect(object.has(source, [])).toBe(true)
+  })
+  it('distinguishes missing properties from undefined values', () => {
+    expect(object.has(source, 'none')).toBe(true)
+    expect(object.has(source, 'missing')).toBe(false)
+    // eslint-disable-next-line no-sparse-arrays
+    expect(object.has([, undefined], '0')).toBe(false)
+    // eslint-disable-next-line no-sparse-arrays
+    expect(object.has([, undefined], '1')).toBe(true)
+  })
+  it('only considers own properties', () => {
+    expect(object.has(source, 'toString')).toBe(false)
+    expect(object.has(source, 'constructor')).toBe(false)
+    expect(object.has(source, '__proto__')).toBe(false)
+    expect(object.has(source, 'a.b.length')).toBe(false)
+    expect(object.has(JSON.parse('{ "__proto__": 1 }'), '__proto__')).toBe(true)
+  })
+  it('does not traverse values that are not plain objects or arrays', () => {
+    expect(object.has(source, 'nil.a')).toBe(false)
+    expect(object.has(source, 'point.x')).toBe(false)
+    expect(object.has(source, 'point')).toBe(true)
+  })
+  it('checks the last property without reading it', () => {
+    const getter = vi.fn(() => ({ c: 1 }))
+    const source = { a: Object.defineProperty({}, 'b', { get: getter, enumerable: true }) }
+    expect(object.has(source, 'a.b')).toBe(true)
+    expect(getter).not.toHaveBeenCalled()
+    expect(object.has(source, 'a.b.c')).toBe(true)
+    expect(getter).toHaveBeenCalledTimes(1)
+  })
+  it('checks keys through the source without reading them', () => {
+    const traps = []
+    const proxy = new Proxy({ name: 'Paris' }, {
+      has (obj, key) {
+        traps.push(['has', key])
+        return Reflect.has(obj, key)
+      },
+      get (obj, key) {
+        traps.push(['get', key])
+        return Reflect.get(obj, key)
+      }
+    })
+    expect(object.has(proxy, 'name')).toBe(true)
+    expect(object.has(proxy, 'missing')).toBe(false)
+    expect(traps).toEqual([['has', 'name'], ['has', 'missing']])
+  })
+  it('does not invoke inherited getters', () => {
+    const getter = vi.fn()
+    const result = withPrototypeProperties([[Object.prototype, 'probe', { get: getter }]], () => object.has({ a: {} }, 'a.probe'))
+    expect(result).toBe(false)
+    expect(getter).not.toHaveBeenCalled()
+  })
+  it('rejects malformed paths', () => {
+    expect(() => object.has(source, 'a[')).toThrow(TypeError)
+  })
+})
+
+describe('object.set', () => {
+  it('sets nested values in place with every path representation', () => {
+    const target = { properties: { items: [{ name: 'first' }] } }
+    expect(object.set(target, 'properties.items[0].name', 'a')).toBe(target)
+    object.set(target, '/properties/items/0/label', 'b')
+    object.set(target, ['properties', 'a.b'], 'c')
+    expect(target).toEqual({ properties: { items: [{ name: 'a', label: 'b' }], 'a.b': 'c' } })
+  })
+  it('creates missing intermediate objects and arrays', () => {
+    expect(object.set({}, 'items[0].name', 'a')).toEqual({ items: [{ name: 'a' }] })
+    expect(object.set({}, '/a/b', 1)).toEqual({ a: { b: 1 } })
+    expect(object.set({}, "a['01']", 1)).toEqual({ a: { '01': 1 } })
+    expect(object.set([], '0.0', 1)).toEqual([[1]])
+  })
+  it('replaces null and undefined intermediate values', () => {
+    expect(object.set({ a: null }, 'a.b', 1)).toEqual({ a: { b: 1 } })
+    expect(object.set({ a: undefined }, 'a[0]', 1)).toEqual({ a: [1] })
+  })
+  it('keeps existing intermediate containers', () => {
+    const nested = { b: 1 }
+    const target = { a: nested }
+    object.set(target, 'a.c', 2)
+    expect(target.a).toBe(nested)
+    expect(nested).toEqual({ b: 1, c: 2 })
+  })
+  it('assigns undefined as a value', () => {
+    const target = object.set({ a: 1 }, 'a', undefined)
+    expect(Object.hasOwn(target, 'a')).toBe(true)
+    expect(target.a).toBeUndefined()
+  })
+  it('sets array elements without shifting the others', () => {
+    const target = { list: ['a', 'b'] }
+    object.set(target, 'list[0]', 'c')
+    object.set(target, 'list[3]', 'd')
+    expect(target.list).toHaveLength(4)
+    expect(target.list[0]).toBe('c')
+    expect(Object.hasOwn(target.list, '2')).toBe(false)
+  })
+  it('rejects the root path', () => {
+    expect(() => object.set({}, '', 1)).toThrow(new TypeError('Cannot replace the root value'))
+    expect(() => object.set({}, [], 1)).toThrow(new TypeError('Cannot replace the root value'))
+  })
+  it.each([
+    ['__proto__.polluted'],
+    ['a.__proto__.polluted'],
+    ['/__proto__'],
+    [['a', '__proto__']]
+  ])('rejects the unsafe path %j', path => {
+    const target = {}
+    expect(() => object.set(target, path, true)).toThrow('Unsafe property path')
+    expect(target).toEqual({})
+    expect({}.polluted).toBeUndefined()
+  })
+  it('does not reach prototypes through constructor', () => {
+    const target = {}
+    object.set(target, 'constructor.prototype.polluted', true)
+    expect({}.polluted).toBeUndefined()
+    expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false)
+    expect(target).toEqual({ constructor: { prototype: { polluted: true } } })
+  })
+  it('creates own properties instead of invoking inherited setters', () => {
+    const setter = vi.fn()
+    const target = withPrototypeProperties([
+      [Object.prototype, 'probe', { get: () => 'inherited', set: setter }],
+      [Object.prototype, 'readonly', { value: 'inherited', writable: false }],
+      [Array.prototype, '5', { get: () => 'inherited', set: setter }]
+    ], () => {
+      const target = { list: [] }
+      object.set(target, 'probe', 1)
+      object.set(target, 'readonly.nested', 2)
+      object.set(target, 'list[5]', 3)
+      return target
+    })
+    expect(setter).not.toHaveBeenCalled()
+    expect(Object.keys(target)).toEqual(['list', 'probe', 'readonly'])
+    expect(target.probe).toBe(1)
+    expect(target.readonly).toEqual({ nested: 2 })
+    expect(target.list).toHaveLength(6)
+    expect(Object.hasOwn(target.list, '5') && target.list[5]).toBe(3)
+  })
+  it('assigns inherited writable names as own properties', () => {
+    const target = object.set({}, 'toString', 'text')
+    expect(Object.hasOwn(target, 'toString')).toBe(true)
+    expect(target.toString).toBe('text')
+  })
+  it('rejects array properties that are not indices', () => {
+    const target = { list: [1] }
+    expect(() => object.set(target, 'list.length', 0)).toThrow(new TypeError('Cannot set /list/length: length is not an array index'))
+    expect(() => object.set(target, "list['01']", 0)).toThrow(TypeError)
+    expect(() => object.set(target, 'list.foo.bar', 0)).toThrow(TypeError)
+    expect(target.list).toEqual([1])
+  })
+  it('rejects paths through values that are not plain objects or arrays', () => {
+    expect(() => object.set({ a: { b: 'text' } }, 'a.b.c', 1)).toThrow(new TypeError('Cannot set /a/b/c: /a/b is not an object or an array'))
+    expect(() => object.set({ date: new Date(0) }, 'date.x', 1)).toThrow(TypeError)
+    expect(() => object.set({ point: new Point(1) }, 'point.x', 2)).toThrow(TypeError)
+  })
+  it.each([
+    [null],
+    ['text'],
+    [new Date(0)],
+    [new Point(1)],
+    [() => {}],
+    [Object.create(null)]
+  ])('rejects the invalid target %j', target => {
+    expect(() => object.set(target, 'a', 1)).toThrow(new AssertionError('target must be a plain object or an array'))
+  })
+  it('rejects malformed paths', () => {
+    expect(() => object.set({}, 'a.', 1)).toThrow(TypeError)
+  })
+  it('writes through reactive-like proxies at every level', () => {
+    const changes = []
+    const raw = {}
+    object.set(observe(raw, changes), 'a.b[0]', 1)
+    expect(changes).toEqual([['set', 'a'], ['set', 'a.b'], ['set', 'a.b.0']])
+    expect(raw).toEqual({ a: { b: [1] } })
+  })
+})
+
+describe('object.unset', () => {
+  it('removes nested properties with every path representation', () => {
+    const target = { a: { b: 1, c: 2, d: 3 } }
+    expect(object.unset(target, 'a.b')).toBe(target)
+    object.unset(target, '/a/c')
+    object.unset(target, ['a', 'd'])
+    expect(target).toEqual({ a: {} })
+  })
+  it('does not create intermediate structures', () => {
+    const target = { a: null, text: 'text' }
+    object.unset(target, 'missing.b.c')
+    object.unset(target, 'a.b')
+    object.unset(target, 'text.length')
+    expect(target).toEqual({ a: null, text: 'text' })
+  })
+  it('leaves a hole in arrays without shifting elements', () => {
+    const target = { list: ['a', 'b', 'c'] }
+    object.unset(target, 'list[1]')
+    expect(target.list).toHaveLength(3)
+    expect(Object.hasOwn(target.list, '1')).toBe(false)
+    expect(target.list[2]).toBe('c')
+  })
+  it('ignores array properties that are not indices', () => {
+    const target = { list: ['a'] }
+    object.unset(target, 'list.length')
+    expect(target.list).toEqual(['a'])
+  })
+  it('only removes own properties', () => {
+    const target = { a: {} }
+    object.unset(target, 'toString')
+    object.unset(target, 'a.constructor.prototype.toString')
+    object.unset(target, '__proto__')
+    expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
+    expect(typeof Object.prototype.toString).toBe('function')
+    const parsed = JSON.parse('{ "__proto__": 1, "a": 2 }')
+    object.unset(parsed, '__proto__')
+    expect(Object.hasOwn(parsed, '__proto__')).toBe(false)
+    expect(Object.getPrototypeOf(parsed)).toBe(Object.prototype)
+  })
+  it('does not invoke inherited getters', () => {
+    const getter = vi.fn(() => ({ x: 1 }))
+    withPrototypeProperties([[Object.prototype, 'probe', { get: getter }]], () => object.unset({}, 'probe.x'))
+    expect(getter).not.toHaveBeenCalled()
+  })
+  it('rejects the root path', () => {
+    expect(() => object.unset({}, '')).toThrow(new TypeError('Cannot remove the root value'))
+  })
+  it('rejects invalid targets and malformed paths', () => {
+    expect(() => object.unset(null, 'a')).toThrow(new AssertionError('target must be a plain object or an array'))
+    expect(() => object.unset({}, 'a..b')).toThrow(TypeError)
+  })
+  it('deletes through reactive-like proxies', () => {
+    const changes = []
+    const raw = { a: { b: 1 } }
+    object.unset(observe(raw, changes), 'a.b')
+    expect(changes).toEqual([['delete', 'a.b']])
+    expect(raw).toEqual({ a: {} })
+  })
+})
+
+describe('object path safeguards in production', () => {
+  it('rejects unsafe mutations with assertions disabled', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.resetModules()
+    try {
+      const { assert, is } = await import('../../src/predicates/index.js')
+      const { object } = await import('../../src/utilities/object.js')
+      expect(() => assert.that(null, is.string)).not.toThrow()
+      const target = { undefined: 'keep', list: [1], date: new Date(0) }
+      const original = object.clone(target)
+      expect(() => object.set(target, '', 1)).toThrow('Cannot replace the root value')
+      expect(() => object.unset(target, [])).toThrow('Cannot remove the root value')
+      expect(() => object.set(target, 'list.length', 0)).toThrow('length is not an array index')
+      expect(() => object.set(target, '/list/4294967295', 0)).toThrow('4294967295 is not an array index')
+      expect(() => object.set(target, 'date.value', 1)).toThrow('is not an object or an array')
+      expect(() => object.set(target, 'new[', 1)).toThrow('unclosed bracket')
+      expect(() => object.unset(target, '/list/~2')).toThrow('Invalid JSON Pointer')
+      expect(() => object.set(target, ['new', Object('__proto__')], 1)).toThrow('path segments must be strings')
+      expect(() => object.set(target, 'new["__proto__"].polluted', true)).toThrow('Unsafe property path')
+      expect(target).toEqual(original)
+      object.set(target, 'constructor.prototype.polluted', true)
+      object.unset(target, 'constructor.prototype.toString')
+      expect(target.constructor).toEqual({ prototype: { polluted: true } })
+      expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false)
+      expect(typeof Object.prototype.toString).toBe('function')
+    } finally {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    }
+  })
+})
+
+describe('object.isEqual', () => {
+  it.each([
+    ['text', 'text'],
+    [1, 1],
+    [true, true],
+    [null, null],
+    [undefined, undefined],
+    [10n, 10n],
+    [Number.NaN, Number.NaN],
+    [0, -0]
+  ])('considers the primitives %s and %s equal', (a, b) => {
+    expect(object.isEqual(a, b)).toBe(true)
+  })
+  it.each([
+    [0, '0'],
+    [null, undefined],
+    [1, Object(1)],
+    [Symbol('a'), Symbol('a')]
+  ])('considers the values %s and %s different', (a, b) => {
+    expect(object.isEqual(a, b)).toBe(false)
+  })
+  it('compares plain objects regardless of key order', () => {
+    expect(object.isEqual({ a: 1, b: { c: [1] } }, { b: { c: [1] }, a: 1 })).toBe(true)
+    expect(object.isEqual({ a: 1 }, { a: 2 })).toBe(false)
+    expect(object.isEqual({ a: 1 }, { b: 1 })).toBe(false)
+  })
+  it('distinguishes missing properties from undefined values', () => {
+    expect(object.isEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false)
+    expect(object.isEqual({ a: 1, b: undefined }, { a: 1, b: undefined })).toBe(true)
+  })
+  it('compares own enumerable keys only, symbols included', () => {
+    const key = Symbol('key')
+    expect(object.isEqual({ [key]: 1 }, { [key]: 1 })).toBe(true)
+    expect(object.isEqual({ [key]: 1 }, { [key]: 2 })).toBe(false)
+    expect(object.isEqual({ [key]: 1 }, {})).toBe(false)
+    expect(object.isEqual(Object.defineProperty({}, 'hidden', { value: 1 }), {})).toBe(true)
+    expect(object.isEqual(Object.defineProperty({ a: 1 }, 'b', { value: 1 }), { a: 1, b: 1 })).toBe(false)
+    expect(object.isEqual(JSON.parse('{ "__proto__": 1 }'), {})).toBe(false)
+    expect(object.isEqual(JSON.parse('{ "__proto__": 1 }'), JSON.parse('{ "__proto__": 1 }'))).toBe(true)
+  })
+  it('compares arrays in order', () => {
+    expect(object.isEqual([1, [2, { a: 3 }]], [1, [2, { a: 3 }]])).toBe(true)
+    expect(object.isEqual([1, 2], [2, 1])).toBe(false)
+    expect(object.isEqual([1], [1, 2])).toBe(false)
+    expect(object.isEqual([1], { 0: 1 })).toBe(false)
+  })
+  it('distinguishes holes from undefined elements', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    expect(object.isEqual([, 1], [undefined, 1])).toBe(false)
+    // eslint-disable-next-line no-sparse-arrays
+    expect(object.isEqual([, 1], [, 1])).toBe(true)
+  })
+  it('compares dates and regular expressions', () => {
+    expect(object.isEqual(new Date(0), new Date(0))).toBe(true)
+    expect(object.isEqual(new Date(0), new Date(1))).toBe(false)
+    expect(object.isEqual(new Date('invalid'), new Date('invalid'))).toBe(true)
+    expect(object.isEqual(new Date(0), 0)).toBe(false)
+    expect(object.isEqual(/a/g, /a/g)).toBe(true)
+    expect(object.isEqual(/a/g, /a/i)).toBe(false)
+    expect(object.isEqual(/a/, /b/)).toBe(false)
+  })
+  it('compares maps regardless of insertion order, with keys matched as by the map', () => {
+    expect(object.isEqual(new Map([['a', { b: 1 }], ['c', 2]]), new Map([['c', 2], ['a', { b: 1 }]]))).toBe(true)
+    expect(object.isEqual(new Map([['a', 1]]), new Map([['a', 2]]))).toBe(false)
+    expect(object.isEqual(new Map([['a', 1]]), new Map([['b', 1]]))).toBe(false)
+    expect(object.isEqual(new Map([['a', 1]]), new Map([['a', 1], ['b', 2]]))).toBe(false)
+    const key = {}
+    expect(object.isEqual(new Map([[key, 1]]), new Map([[key, 1]]))).toBe(true)
+    expect(object.isEqual(new Map([[{}, 1]]), new Map([[{}, 1]]))).toBe(false)
+  })
+  it('compares sets regardless of order, matching members one to one', () => {
+    expect(object.isEqual(new Set([1, 'a']), new Set(['a', 1]))).toBe(true)
+    expect(object.isEqual(new Set([{ a: 1 }, 2]), new Set([2, { a: 1 }]))).toBe(true)
+    expect(object.isEqual(new Set([{ a: 1 }, { a: 1 }]), new Set([{ a: 1 }, { a: 2 }]))).toBe(false)
+    expect(object.isEqual(new Set([1]), new Set([2]))).toBe(false)
+    expect(object.isEqual(new Set([1]), new Set([1, 2]))).toBe(false)
+  })
+  it('compares binary data', () => {
+    expect(object.isEqual(new Uint8Array([1, 2]).buffer, new Uint8Array([1, 2]).buffer)).toBe(true)
+    expect(object.isEqual(new Uint8Array([1, 2]).buffer, new Uint8Array([1, 3]).buffer)).toBe(false)
+    const buffer = new Uint8Array([0, 1, 2, 3]).buffer
+    expect(object.isEqual(new DataView(buffer, 1, 2), new DataView(new Uint8Array([1, 2]).buffer))).toBe(true)
+    expect(object.isEqual(new DataView(buffer, 0, 2), new DataView(new Uint8Array([1, 2]).buffer))).toBe(false)
+    expect(object.isEqual(new Float64Array([1, Number.NaN]), new Float64Array([1, Number.NaN]))).toBe(true)
+    expect(object.isEqual(new Float64Array([1]), new Float64Array([1, 2]))).toBe(false)
+    expect(object.isEqual(new Uint8Array([1]), new Int8Array([1]))).toBe(false)
+  })
+  it('compares class instances by prototype and own properties', () => {
+    expect(object.isEqual(new Point(1), new Point(1))).toBe(true)
+    expect(object.isEqual(new Point(1), new Point(2))).toBe(false)
+    expect(object.isEqual(new Point(1), { x: 1 })).toBe(false)
+    class Other {
+      constructor (x) { this.x = x }
+    }
+    expect(object.isEqual(new Point(1), new Other(1))).toBe(false)
+    expect(object.isEqual(Object.assign(Object.create(null), { a: 1 }), Object.assign(Object.create(null), { a: 1 }))).toBe(true)
+  })
+  it('compares functions and other objects by reference', () => {
+    const callback = () => true
+    expect(object.isEqual({ callback }, { callback })).toBe(true)
+    expect(object.isEqual(() => true, () => true)).toBe(false)
+    const weak = new WeakMap()
+    expect(object.isEqual(weak, weak)).toBe(true)
+    expect(object.isEqual(new WeakMap(), new WeakMap())).toBe(false)
+    expect(object.isEqual(Promise.resolve(1), Promise.resolve(1))).toBe(false)
+  })
+  it.skipIf(typeof globalThis.Blob !== 'function')('compares blobs by reference', () => {
+    const blob = new globalThis.Blob(['a'])
+    expect(object.isEqual(blob, blob)).toBe(true)
+    expect(object.isEqual({ blob }, { blob })).toBe(true)
+    expect(object.isEqual(new globalThis.Blob(['a']), new globalThis.Blob(['a']))).toBe(false)
+  })
+  it.skipIf(typeof globalThis.File !== 'function')('compares files by reference', () => {
+    const file = new globalThis.File(['a'], 'a.txt')
+    expect(object.isEqual(file, file)).toBe(true)
+    expect(object.isEqual(new globalThis.File(['a'], 'a.txt'), new globalThis.File(['a'], 'a.txt'))).toBe(false)
+    expect(object.isEqual({ file }, object.clone({ file }))).toBe(true)
+  })
+  it('considers a value equal to its clone', () => {
+    const key = Symbol('key')
+    const value = {
+      text: 'a',
+      list: [1, { b: [2] }],
+      date: new Date(0),
+      pattern: /a/gi,
+      map: new Map([['k', { c: 3 }]]),
+      set: new Set([{ d: 4 }, 5]),
+      bytes: new Uint16Array([1, 2]),
+      buffer: new Uint8Array([3]).buffer,
+      view: new DataView(new Uint8Array([4, 5]).buffer),
+      point: new Point(1),
+      none: undefined,
+      [key]: 'symbol'
+    }
+    expect(object.isEqual(value, object.clone(value))).toBe(true)
+    expect(object.isEqual(value, object.clone(value, { plain: true }))).toBe(true)
+  })
+  it('differs from the clone of values that clone does not preserve', () => {
+    const parsed = JSON.parse('{ "__proto__": 1 }')
+    expect(object.isEqual(parsed, object.clone(parsed))).toBe(false)
+    class Dictionary extends Map {}
+    const dictionary = new Dictionary([['a', 1]])
+    expect(object.isEqual(dictionary, object.clone(dictionary))).toBe(false)
+  })
+  it('compares reactive-like proxies with their target', () => {
+    const raw = { a: { b: [1] } }
+    expect(object.isEqual(observe(raw, []), structuredClone(raw))).toBe(true)
   })
 })
 

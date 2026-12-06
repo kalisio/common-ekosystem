@@ -1,4 +1,5 @@
 import { path } from '../../src/utilities/index.js'
+import { AssertionError } from '../../src/predicates/index.js'
 
 describe('path.parse', () => {
   it('normalizes the three supported formats into the same segments', () => {
@@ -31,10 +32,14 @@ describe('path.parse', () => {
     [null],
     [1],
     [{}],
-    [Object('a')],
+    [Object('a')]
+  ])('asserts the path argument type for %j', value => {
+    expect(() => path.parse(value)).toThrow(AssertionError)
+  })
+  it.each([
     [['a', 1]],
     [['a', null]]
-  ])('rejects the invalid path %j', value => {
+  ])('rejects non-string segments in %j', value => {
     expect(() => path.parse(value)).toThrow(TypeError)
   })
   it('rejects arrays with holes', () => {
@@ -182,7 +187,7 @@ describe('path.isWithin', () => {
   })
   it('rejects malformed paths', () => {
     expect(() => path.isWithin('/a', 'a.')).toThrow(TypeError)
-    expect(() => path.isWithin(1, '')).toThrow(TypeError)
+    expect(() => path.isWithin(1, '')).toThrow(AssertionError)
   })
 })
 

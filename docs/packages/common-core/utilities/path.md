@@ -54,7 +54,8 @@ A syntactically valid path can contain any property name, including `__proto__`,
 reject them, since they only describe paths: `path.parse('__proto__.polluted')` returns 
 `['__proto__', 'polluted']`.
 
-Code that uses a path to access an object must check the segments for that purpose:
+Code that uses a path to access an object must check the segments for that purpose.
+[`object.get()`, `object.has()`, `object.set()` and `object.unset()`](./object.md#path-based-access) apply the following rules:
 
 - Before assigning a property, reject at least `__proto__`, whose assignment replaces the prototype 
 instead of creating a property.
@@ -96,9 +97,9 @@ A new array is always returned: the supplied array is copied and never modified.
 
 ### Throws
 
-A `TypeError`, in production too, if `value` is neither a string nor an array of strings, 
-if an array has holes, or if the path is malformed. The message gives the position of the 
-error in dot and bracket notation.
+An `AssertionError` when assertions are enabled if `value` is neither a string nor an array.
+A `TypeError` in all environments if an array contains non-string segments or holes, or if a
+string path is malformed. Syntax errors in dot and bracket notation include the error position.
 
 ### Examples
 

@@ -1,5 +1,12 @@
-import { assert, is, conform, optional } from '../predicates/index.js'
+import { assert, ensure, is, conform, optional } from '../predicates/index.js'
+import { path as paths } from './path.js'
 import { string } from './string.js'
+
+// RFC 6901 array index, also bounded by the maximum array length of 2^32 - 1
+const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/
+const MAX_ARRAY_LENGTH = 2 ** 32 - 1
+// Marks a path that cannot be resolved, as opposed to an undefined value
+const MISSING = Symbol('missing')
 
 const CLONE_OPTIONS_SCHEMA = {
   plain: optional(is.boolean)
@@ -50,6 +57,135 @@ function cloneValue (value, plain) {
   }
   // primitives, functions and any other object are returned as is
   return value
+}
+
+// Plain objects and arrays are the only containers that path-based methods traverse
+function isContainer (value) {
+  return is.plainObject(value) || is.array(value)
+}
+
+function isArrayIndex (segment) {
+  return ARRAY_INDEX.test(segment) && Number(segment) < MAX_ARRAY_LENGTH
+}
+
+// Array elements are only reachable through their index, so that array properties
+// such as length are never considered as children
+function hasChild (container, segment) {
+  if (is.array(container)) return isArrayIndex(segment) && Object.hasOwn(container, segment)
+  return is.plainObject(container) && Object.hasOwn(container, segment)
+}
+
+// Checks a child without reading it. Reflect.has lets reactive proxies track a missing key
+// without invoking an inherited getter.
+function isChild (container, segment) {
+  return isContainer(container) && Reflect.has(container, segment) && hasChild(container, segment)
+}
+
+function getChild (container, segment) {
+  return isChild(container, segment) ? container[segment] : MISSING
+}
+
+// Whether assigning a missing property would not create an own data property, because the
+// prototype chain defines an accessor or a read-only property with that name
+function isShadowed (container, segment) {
+  for (let prototype = Object.getPrototypeOf(container); prototype; prototype = Object.getPrototypeOf(prototype)) {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, segment)
+    if (descriptor) return !Object.hasOwn(descriptor, 'value') || !descriptor.writable
+  }
+  return false
+}
+
+function assign (container, segment, value) {
+  // Assignment keeps reactive proxies informed, so the property is only defined when needed
+  if (Object.hasOwn(container, segment) || !isShadowed(container, segment)) container[segment] = value
+  else Object.defineProperty(container, segment, { value, writable: true, enumerable: true, configurable: true })
+}
+
+// Follows own properties along the segments, or returns MISSING at the first missing one
+function resolve (source, segments) {
+  let current = source
+  for (const segment of segments) {
+    current = getChild(current, segment)
+    if (current === MISSING) break
+  }
+  return current
+}
+
+function checkSegment (container, segment, pointer) {
+  ensure.that(segment, v => !is.array(container) || isArrayIndex(v), `Cannot set ${pointer}: ${segment} is not an array index`)
+}
+
+function sameValueZero (a, b) {
+  return a === b || (Number.isNaN(a) && Number.isNaN(b))
+}
+
+// Own enumerable keys, symbols included. Unlike ownKeys, __proto__ is kept since it is only read.
+function enumerableKeys (obj) {
+  return Reflect.ownKeys(obj).filter(key => Object.prototype.propertyIsEnumerable.call(obj, key))
+}
+
+function isEqualProperties (a, b) {
+  const keys = enumerableKeys(a)
+  if (keys.length !== enumerableKeys(b).length) return false
+  return keys.every(key => Object.prototype.propertyIsEnumerable.call(b, key) && isEqualValue(a[key], b[key]))
+}
+
+function isEqualArray (a, b) {
+  if (a.length !== b.length) return false
+  for (let index = 0; index < a.length; index++) {
+    // A hole differs from an undefined element, as a missing property differs from an undefined value
+    const own = Object.hasOwn(a, index)
+    if (own !== Object.hasOwn(b, index) || (own && !isEqualValue(a[index], b[index]))) return false
+  }
+  return true
+}
+
+function isEqualMap (a, b) {
+  if (a.size !== b.size) return false
+  for (const [key, value] of a) {
+    // Keys are matched as by the map itself, like object.clone() which keeps them
+    if (!b.has(key) || !isEqualValue(value, b.get(key))) return false
+  }
+  return true
+}
+
+function isEqualSet (a, b) {
+  if (a.size !== b.size) return false
+  // Members found in both sets match themselves, the others must match one to one
+  const candidates = [...b].filter(item => !a.has(item))
+  for (const item of a) {
+    if (b.has(item)) continue
+    const index = candidates.findIndex(candidate => isEqualValue(item, candidate))
+    if (index === -1) return false
+    candidates.splice(index, 1)
+  }
+  return true
+}
+
+function isEqualItems (a, b) {
+  return a.length === b.length && Array.prototype.every.call(a, (item, index) => sameValueZero(item, b[index]))
+}
+
+function getBytes (view) {
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+}
+
+// Compares the same kinds of values as cloneValue() copies
+function isEqualValue (a, b) {
+  if (sameValueZero(a, b)) return true
+  if (!is.object(a) || !is.object(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false
+  if (is.array(a)) return isEqualArray(a, b)
+  if (is.plainObject(a)) return isEqualProperties(a, b)
+  if (a instanceof Date) return sameValueZero(a.getTime(), b.getTime())
+  if (is.regularExpression(a)) return a.source === b.source && a.flags === b.flags
+  if (is.map(a)) return isEqualMap(a, b)
+  if (is.set(a)) return isEqualSet(a, b)
+  if (a instanceof ArrayBuffer) return isEqualItems(new Uint8Array(a), new Uint8Array(b))
+  if (a instanceof DataView) return isEqualItems(getBytes(a), getBytes(b))
+  if (ArrayBuffer.isView(a)) return isEqualItems(a, b)
+  if (is.classInstance(a)) return isEqualProperties(a, b)
+  // Any other object, such as a promise or a weak map, is only equal to itself
+  return false
 }
 
 function normalizeObject (obj, options = {}) {
@@ -169,6 +305,60 @@ export const object = {
       { value: path, validator: is.nonEmptyString, message: 'path must be a non empty string' }
     ])
     return path.split('.').reduce((value, key) => value?.[key], obj)
+  },
+
+  get (source, path) {
+    const value = resolve(source, paths.parse(path))
+    return value === MISSING ? undefined : value
+  },
+
+  has (source, path) {
+    const segments = paths.parse(path)
+    // The last property is only checked, so that its getter is not invoked
+    return segments.length === 0 || isChild(resolve(source, segments.slice(0, -1)), segments.at(-1))
+  },
+
+  set (target, path, value) {
+    assert.that(target, isContainer, 'target must be a plain object or an array')
+    const segments = paths.parse(path)
+    const pointer = paths.toPointer(segments)
+    ensure.all([
+      { value: segments, validator: is.nonEmptyArray, message: 'Cannot replace the root value' },
+      // Reject unsafe segments before creating any intermediate containers
+      { value: segments, validator: v => !v.includes('__proto__'), message: `Unsafe property path: ${pointer}` }
+    ])
+    let container = target
+    for (const [index, segment] of segments.slice(0, -1).entries()) {
+      checkSegment(container, segment, pointer)
+      let child = getChild(container, segment)
+      if (child === MISSING || is.nil(child)) {
+        assign(container, segment, isArrayIndex(segments[index + 1]) ? [] : {})
+        // Read back so that reactive proxies return the wrapped container
+        child = container[segment]
+      } else {
+        ensure.that(child, isContainer, `Cannot set ${pointer}: ${paths.toPointer(segments.slice(0, index + 1))} is not an object or an array`)
+      }
+      container = child
+    }
+    const last = segments.at(-1)
+    checkSegment(container, last, pointer)
+    assign(container, last, value)
+    return target
+  },
+
+  unset (target, path) {
+    assert.that(target, isContainer, 'target must be a plain object or an array')
+    const segments = paths.parse(path)
+    ensure.that(segments, is.nonEmptyArray, 'Cannot remove the root value')
+    const parent = resolve(target, segments.slice(0, -1))
+    const last = segments.at(-1)
+    // Only own properties are removed, so that a path never reaches a prototype
+    if (hasChild(parent, last)) delete parent[last]
+    return target
+  },
+
+  isEqual (a, b) {
+    return isEqualValue(a, b)
   },
 
   dotify (obj) {

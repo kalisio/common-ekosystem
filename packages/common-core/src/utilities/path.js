@@ -1,4 +1,4 @@
-import { ensure, is } from '../predicates/index.js'
+import { assert, ensure, is } from '../predicates/index.js'
 
 // RFC 6901 array index: no sign and no leading zero, as in schema.get()
 const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/
@@ -72,12 +72,12 @@ function parseNotation (value) {
 
 function toSegments (value) {
   if (is.array(value)) {
-    // Copied first so that holes are checked and the supplied array is never shared
+    // Copy first to check holes and keep property keys from being coerced during traversal
     const segments = Array.from(value)
-    ensure.that(segments, v => v.every(is.string), 'path segments must be strings')
+    ensure.that(segments, v => is.arrayOf(v, is.string), 'path segments must be strings')
     return segments
   }
-  ensure.that(value, is.string, 'path must be a string or an array of strings')
+  assert.that(value, is.string, 'path must be a string or an array of strings')
   if (value === '') return []
   return value.startsWith('/') ? parsePointer(value) : parseNotation(value)
 }
