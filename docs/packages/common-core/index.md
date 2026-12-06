@@ -90,20 +90,6 @@ Runtime features include an event bus, locale management, logging, event subscri
 
 See [EventBus](./runtime/event-bus.md), [Locales](./runtime/locales.md), [logger](./runtime/logger.md), [event-listeners](./runtime/event-listeners.md), and [requester](./runtime/requester.md).
 
-### Application setup
-
-```js
-import { setup } from '@kalisio/common-core/setup'
-import { EventBus, getLocales } from '@kalisio/common-core/runtime'
-
-const bus = new EventBus()
-setup({ locales: { default: 'en', fallback: 'en', bus } })
-getLocales().register('fr', { label: 'Français' })
-```
-
-`setup()` may also receive a logger factory. Initialize `common-core` before setting up other packages that use these shared services.
-
-See [setup](./setup.md).
 
 ### IO
 
@@ -139,9 +125,23 @@ Some operators use optional peer dependencies:
 
 | Operator | Package |
 |---|---|
-| [`compare`](./operators/compare.md) | `lodash-es` |
 | [`sanitize`](./operators/sanitize.md) | `sanitize-html` |
 | [`transform`](./operators/transform.md) | `lodash-es`, `mathjs`, `moment`, `sift` |
 | [`validate`](./operators/validate.md) | `ajv`, `ajv-formats`, `ajv-keywords`, `ajv-i18n` |
 
 See each operator's page for signatures, options, and examples.
+
+### Application setup
+
+```js
+import { setup } from '@kalisio/common-core/setup'
+import { EventBus, getLocales } from '@kalisio/common-core/runtime'
+
+const bus = new EventBus()
+setup({ locales: { default: 'en', fallback: 'en', bus } })
+getLocales().register('fr', { label: 'Français' })
+```
+
+`setup()` may also receive a logger factory. Initialize `common-core` before setting up other packages that use these shared services.
+
+See [setup](./setup.md).
