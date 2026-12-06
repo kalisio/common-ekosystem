@@ -1,5 +1,7 @@
 import { assert, ensure, is } from '../predicates/index.js'
 import { cast } from './cast.js'
+import { object } from './object.js'
+import { path } from './path.js'
 
 const REFERENCES = new Set(['$ref', '$dynamicRef', '$recursiveRef'])
 const RELATIONAL_KEYWORDS = new Set([
@@ -68,11 +70,10 @@ function inferValue (value) {
   return { type: Number.isInteger(value) ? 'integer' : typeof value }
 }
 
-function parsePointer (path) {
-  ensure.that(path, is.string, 'Schema paths must be JSON Pointer strings')
-  if (path === '') return []
-  ensure.that(path, v => v.startsWith('/') && !/~(?![01])/.test(v), `Invalid JSON Pointer: ${path}`)
-  return path.slice(1).split('/').map(segment => segment.replace(/~1/g, '/').replace(/~0/g, '~'))
+function parsePointer (pointer) {
+  ensure.that(pointer, is.string, 'Schema paths must be JSON Pointer strings')
+  ensure.that(pointer, v => v === '' || v.startsWith('/'), `Invalid JSON Pointer: ${pointer}`)
+  return path.parse(pointer)
 }
 
 function propertySchema (source, key) {
@@ -99,7 +100,7 @@ function applyDefaults (source, value) {
   if (!is.plainObject(properties) || (current !== undefined && !is.plainObject(current))) return current
   const result = current ?? {}
   for (const [key, subschema] of Object.entries(properties)) {
-    const previous = ownValue(result, key)
+    const previous = object.get(result, [key])
     const next = applyDefaults(subschema, previous)
     if (previous === next) continue
     Object.defineProperty(result, key, {
@@ -190,11 +191,6 @@ function projectProperties (source, selection, pick, root = false) {
   return result
 }
 
-function referenceTarget (source, segments) {
-  return segments.reduce((node, key) =>
-    is.plainObject(node) || is.array(node) ? ownValue(node, key) : undefined, source)
-}
-
 function decodeFragment (reference) {
   try {
     return decodeURIComponent(reference.slice(1))
@@ -223,8 +219,8 @@ function checkReference (keyword, value, original, projected, base) {
   ensure.that(value, v => keyword === '$ref' && is.string(v) && (v === '#' || v.startsWith('#/')),
     `Unsupported JSON Schema reference for projection: ${keyword} ${value}`)
   const segments = parsePointer(decodeFragment(value))
-  const target = referenceTarget(original, segments)
-  ensure.that(target, v => isSchema(v) && v === referenceTarget(projected, segments),
+  const target = object.get(original, segments)
+  ensure.that(target, v => isSchema(v) && v === object.get(projected, segments),
     `JSON Schema $ref target changed during projection: ${value}`)
   return target
 }
