@@ -15,7 +15,11 @@ compare (obj1, obj2, options = {})
 
 Deeply compares two objects or arrays after normalizing them. Returns whether they are equal and a detailed diff of their differences. Differences are reported using dot notation for object keys (`a.b.c`) and bracket notation for array indices (`[0]`, `[1][2].key`).
 
-Equality after normalization follows Lodash's `isEqual`. It compares sparse array slots as `undefined` and compares object keys in Maps structurally. See [`object.isEqual`](../utilities/object.md#isequal) for the utility's equality rules.
+Equality and difference detection use the same [structural equality rules](../utilities/object.md#isequal) as `object.isEqual`. Normalization sorts arrays it visits and leaves Maps and Sets intact. Map entries match one to one by key and value, and Set members match one to one by value. Insertion order is irrelevant in either collection. Arrays inside those collections retain their original order.
+
+A hole and an explicit `undefined` at the same normalized array index produce a missing or extra path. A difference in array length also produces missing or extra indices, including trailing holes. Changes inside Maps and Sets are reported as updates at the path of the containing value. An update to the root, such as a change from an array to a plain object, uses the empty string as its path.
+
+Structural comparison requires matching prototypes and compares boxed primitives and errors by reference. DataViews compare by their visible bytes. Circular references are unsupported.
 
 ## Parameters
 

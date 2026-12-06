@@ -1114,14 +1114,38 @@ describe('object.isEqual', () => {
     expect(object.isEqual(/a/g, /a/i)).toBe(false)
     expect(object.isEqual(/a/, /b/)).toBe(false)
   })
-  it('compares maps regardless of insertion order, with keys matched as by the map', () => {
+  it('compares maps by structural keys and values regardless of insertion order', () => {
     expect(object.isEqual(new Map([['a', { b: 1 }], ['c', 2]]), new Map([['c', 2], ['a', { b: 1 }]]))).toBe(true)
     expect(object.isEqual(new Map([['a', 1]]), new Map([['a', 2]]))).toBe(false)
     expect(object.isEqual(new Map([['a', 1]]), new Map([['b', 1]]))).toBe(false)
     expect(object.isEqual(new Map([['a', 1]]), new Map([['a', 1], ['b', 2]]))).toBe(false)
     const key = {}
     expect(object.isEqual(new Map([[key, 1]]), new Map([[key, 1]]))).toBe(true)
-    expect(object.isEqual(new Map([[{}, 1]]), new Map([[{}, 1]]))).toBe(false)
+    expect(object.isEqual(new Map([[{ id: 1 }, 'Paris']]), new Map([[{ id: 1 }, 'Paris']]))).toBe(true)
+    expect(object.isEqual(new Map([[{ id: 1 }, 'Paris']]), new Map([[{ id: 1 }, 'Rome']]))).toBe(false)
+    expect(object.isEqual(new Map([[{ id: 1 }, 'Paris']]), new Map([[{ id: 2 }, 'Paris']]))).toBe(false)
+    expect(object.isEqual(new Map([[1, 2]]), new Map([[2, 1]]))).toBe(false)
+  })
+  it('matches entries with structurally equal keys one to one', () => {
+    const key = { id: 1 }
+    const first = new Map([[key, 'Paris'], [{ id: 1 }, 'Rome']])
+    const reordered = new Map([[{ id: 1 }, 'Rome'], [{ id: 1 }, 'Paris']])
+    const swapped = new Map([[key, 'Rome'], [{ id: 1 }, 'Paris']])
+    const repeated = new Map([[{ id: 1 }, 'Paris'], [{ id: 1 }, 'Paris']])
+    expect(object.isEqual(first, reordered)).toBe(true)
+    expect(object.isEqual(first, swapped)).toBe(true)
+    expect(object.isEqual(first, repeated)).toBe(false)
+    expect(object.isEqual(repeated, first)).toBe(false)
+    expect(object.isEqual(repeated, new Map([[{ id: 1 }, 'Paris'], [{ id: 1 }, 'Paris']]))).toBe(true)
+  })
+  it('compares nested maps and sets with ordered, sparse arrays', () => {
+    const nested = list => new Map([[new Set([{ id: 1 }, 2]), new Set([new Map([['list', list]])])]])
+    const sparse = [1, 2, undefined]
+    delete sparse[2]
+    expect(object.isEqual(nested(sparse), nested(sparse.slice()))).toBe(true)
+    expect(object.isEqual(nested(sparse), nested([1, 2, undefined]))).toBe(false)
+    expect(object.isEqual(nested([1, 2]), nested([2, 1]))).toBe(false)
+    expect(object.isEqual(nested(sparse), object.clone(nested(sparse)))).toBe(true)
   })
   it('compares sets regardless of order, matching members one to one', () => {
     expect(object.isEqual(new Set([1, 'a']), new Set(['a', 1]))).toBe(true)

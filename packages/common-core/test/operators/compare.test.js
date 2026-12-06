@@ -1,4 +1,5 @@
 import { compare } from '../../src/operators'
+import { object } from '../../src/utilities'
 
 describe('compare', () => {
   describe('validation', () => {
@@ -163,19 +164,58 @@ describe('compare', () => {
     })
   })
 
-  it('compares sparse array slots as undefined after normalization', () => {
-    const result = compare({ items: new Array(1) }, { items: [undefined] })
-    expect(result).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
+  it('reports sparse slots and explicit undefined as missing or extra after normalization', () => {
+    const sparse = { items: new Array(1) }
+    const explicit = { items: [undefined] }
+    expect(compare(sparse, explicit)).toEqual({ isEqual: false, differences: { missing: [], extra: ['items[0]'], updated: [] } })
+    expect(compare(explicit, sparse)).toEqual({ isEqual: false, differences: { missing: ['items[0]'], extra: [], updated: [] } })
+    expect(compare(sparse, { items: new Array(1) })).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
+    expect(compare({ items: [] }, sparse)).toEqual({ isEqual: false, differences: { missing: [], extra: ['items[0]'], updated: [] } })
   })
-  it('compares object keys in nested maps structurally', () => {
-    const first = { items: new Map([[{ id: 1 }, 'value']]) }
-    const second = { items: new Map([[{ id: 1 }, 'value']]) }
+  it('reports missing properties with undefined values', () => {
+    expect(compare({ items: [{ value: undefined }] }, { items: [{}] })).toEqual({
+      isEqual: false,
+      differences: { missing: ['items[0].value'], extra: [], updated: [] }
+    })
+  })
+  it('compares object keys and set members in nested maps structurally', () => {
+    const first = { items: new Map([[{ id: 1 }, new Set([1, { value: 2 }])], ['other', 3]]) }
+    const second = { items: new Map([['other', 3], [{ id: 1 }, new Set([{ value: 2 }, 1])]]) }
     expect(compare(first, second)).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
   })
-  it('should throw if obj1 and obj2 are not of the same type', () => {
-    let result = compare([], {})
+  it.each([
+    [new Map([[{ id: 1 }, new Set([new Array(1)])]]), new Map([[{ id: 1 }, new Set([[undefined]])]])],
+    [new Set([new Map([['list', [1, 2]]])]), new Set([new Map([['list', [2, 1]]])])],
+    [new Map([[1, 2]]), new Map([[2, 1]])],
+    [new Map([[{ id: 1 }, 'Paris'], [{ id: 1 }, 'Rome']]), new Map([[{ id: 1 }, 'Paris'], [{ id: 1 }, 'Paris']])],
+    [Object(1), Object(1)],
+    [new Error('same'), new Error('same')]
+  ])('reports structurally unequal values as updates at their containing path', (oldValue, newValue) => {
+    const first = { items: [{ value: oldValue }] }
+    const second = { items: [{ value: newValue }] }
+    const result = compare(first, second)
+    expect(result.isEqual).toBe(object.isEqual(object.normalize(first), object.normalize(second)))
     expect(result.isEqual).toBe(false)
-    result = compare({}, [])
+    expect(result.differences.missing).toEqual([])
+    expect(result.differences.extra).toEqual([])
+    expect(result.differences.updated).toHaveLength(1)
+    expect(result.differences.updated[0].path).toBe('items[0].value')
+    expect(result.differences.updated[0].oldValue).toBe(oldValue)
+    expect(result.differences.updated[0].newValue).toBe(newValue)
+  })
+  it('compares data views by their visible bytes', () => {
+    const first = { view: new DataView(Uint8Array.of(0, 1, 2).buffer, 1, 1) }
+    const second = { view: new DataView(Uint8Array.of(1).buffer) }
+    expect(compare(first, second)).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
+  })
+  it('reports different root container types as an update', () => {
+    expect(compare([], {})).toEqual({ isEqual: false, differences: { missing: [], extra: [], updated: [{ path: '', oldValue: [], newValue: {} }] } })
+    expect(compare({}, []).isEqual).toBe(false)
+  })
+  it('reports arrays with different prototypes as updates', () => {
+    class List extends Array {}
+    const result = compare({ items: new List(1, 2) }, { items: [1, 2] })
     expect(result.isEqual).toBe(false)
+    expect(result.differences.updated.map(update => update.path)).toEqual(['items'])
   })
 })

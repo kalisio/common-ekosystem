@@ -782,23 +782,14 @@ The comparison follows these rules:
 - Plain objects, class instances and objects without prototype are equal if they have the same prototype and the same own enumerable properties, symbol keys included, with equal values. Key order does not matter. A missing property differs from a property whose value is `undefined`.
 - Arrays are equal if they have the same length and equal elements in the same order. A hole differs from an `undefined` element.
 - Dates are compared by time value, regular expressions by source and flags.
-- Maps are equal if they have the same keys, matched as the map does, that is by reference for objects, with equal values. Insertion order does not matter.
-- Sets are equal if their members can be matched one to one, regardless of order, with object members compared structurally.
+- Maps are equal if they have the same size and their entries match one to one by structurally equal keys and values. Insertion order is irrelevant, and distinct keys with the same structure each require their own matching entry.
+- Sets are equal if they have the same size and their members match one to one by structural equality, regardless of order.
 - `ArrayBuffer`, `DataView` and typed arrays are compared by content, typed arrays of different types being different.
 - Any other value, such as a function, a promise, a `File`, a `Blob`, an error or a boxed primitive, is only equal to itself.
 
 Circular references are not supported. Private class fields are not compared.
 
-Unlike the [`compare`](../operators/compare.md) operator, `isEqual` does not normalize values: array order and string case matter.
-
-`isEqual` is not interchangeable with Lodash's `isEqual`, which the `compare` operator currently relies on. The two functions differ on purpose for the following values, where `object.isEqual` returns `false` and Lodash returns `true`:
-
-| Values | `object.isEqual` | Lodash `isEqual` |
-|--------|------------------|------------------|
-| `new Map([[{ id: 1 }, 'Paris']])` and `new Map([[{ id: 1 }, 'Paris']])` | Map keys are matched by reference, as `clone` keeps them | Map keys are compared structurally |
-| `[, 1]` and `[undefined, 1]` | A hole differs from an `undefined` element | Elements are compared by value |
-| `Object(1)` and `Object(1)` | Boxed primitives are only equal to themselves | Boxed primitives are compared by value |
-| `new Error('a')` and `new Error('a')` | Errors are only equal to themselves | Errors are compared by name and message |
+The [`compare`](../operators/compare.md) operator applies these equality rules after normalizing its inputs. Calls to `object.isEqual` compare values directly, so array order and string case matter.
 
 ### Parameters
 
@@ -822,6 +813,7 @@ object.isEqual({ a: 1 }, { a: 1, b: undefined })                // false
 object.isEqual(NaN, NaN)                                        // true
 object.isEqual(new Date(0), new Date(0))                        // true
 object.isEqual(new Set([{ a: 1 }, 2]), new Set([2, { a: 1 }]))  // true
+object.isEqual(new Map([[{ id: 1 }, 'Paris']]), new Map([[{ id: 1 }, 'Paris']])) // true
 object.isEqual(/a/g, /a/i)                                      // false
 
 const value = { date: new Date(0), map: new Map([['k', { a: 1 }]]) }

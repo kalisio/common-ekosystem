@@ -140,26 +140,27 @@ function isEqualArray (a, b) {
   return true
 }
 
-function isEqualMap (a, b) {
-  if (a.size !== b.size) return false
-  for (const [key, value] of a) {
-    // Keys are matched as by the map itself, like object.clone() which keeps them
-    if (!b.has(key) || !isEqualValue(value, b.get(key))) return false
+function matchUnordered (items, candidates, matches) {
+  for (const item of items) {
+    const index = candidates.findIndex(candidate => matches(item, candidate))
+    if (index === -1) return false
+    // Each candidate belongs to one pair. Its position is irrelevant.
+    candidates[index] = candidates.at(-1)
+    candidates.pop()
   }
   return true
 }
 
+function isEqualMap (a, b) {
+  return a.size === b.size && matchUnordered(a, [...b], ([key, value], [otherKey, otherValue]) =>
+    isEqualValue(key, otherKey) && isEqualValue(value, otherValue)
+  )
+}
+
 function isEqualSet (a, b) {
   if (a.size !== b.size) return false
-  // Members found in both sets match themselves, the others must match one to one
-  const candidates = [...b].filter(item => !a.has(item))
-  for (const item of a) {
-    if (b.has(item)) continue
-    const index = candidates.findIndex(candidate => isEqualValue(item, candidate))
-    if (index === -1) return false
-    candidates.splice(index, 1)
-  }
-  return true
+  // Members found in both sets match themselves.
+  return matchUnordered([...a].filter(item => !b.has(item)), [...b].filter(item => !a.has(item)), isEqualValue)
 }
 
 function isEqualItems (a, b) {
