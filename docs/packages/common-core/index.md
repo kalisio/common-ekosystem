@@ -57,11 +57,12 @@ See [predicates](./predicates/is.md).
 ### Utilities
 
 ```js
-import { url, string, object, promise, schedule, schema } from '@kalisio/common-core/utilities'
+import { url, string, object, path, promise, schedule, schema } from '@kalisio/common-core/utilities'
 ```
 
 See [URL utilities](./utilities/url.md) and [promise utilities](./utilities/promise.md), including the [synchronous result check](./utilities/promise.md#checknotthenable).
 Use [schema utilities](./utilities/schema.md) to infer schemas, project properties, look up subschemas, and apply declared defaults.
+Use [path utilities](./utilities/path.md) to parse, convert and compare property paths written as JSON Pointers, dot and bracket notation or arrays of segments.
 
 ### Structures
 
