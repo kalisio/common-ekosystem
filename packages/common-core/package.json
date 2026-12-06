@@ -29,6 +29,11 @@
       "import": "./dist/operators/compare.mjs",
       "require": "./dist/operators/compare.cjs"
     },
+    "./operators/execute": {
+      "development": "./src/operators/execute.js",
+      "import": "./dist/operators/execute.mjs",
+      "require": "./dist/operators/execute.cjs"
+    },
     "./operators/quantify": {
       "development": "./src/operators/quantify.js",
       "import": "./dist/operators/quantify.mjs",
@@ -211,6 +216,10 @@
       "./operators/compare": {
         "import": "./dist/operators/compare.mjs",
         "require": "./dist/operators/compare.cjs"
+      },
+      "./operators/execute": {
+        "import": "./dist/operators/execute.mjs",
+        "require": "./dist/operators/execute.cjs"
       },
       "./operators/quantify": {
         "import": "./dist/operators/quantify.mjs",

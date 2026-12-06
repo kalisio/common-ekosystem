@@ -11,6 +11,7 @@ export default mergeConfig(baseConfig, defineConfig({
         'structures/index': 'src/structures/index.js',
         'runtime/index': 'src/runtime/index.js',
         'operators/compare': 'src/operators/compare.js',
+        'operators/execute': 'src/operators/execute.js',
         'operators/quantify': 'src/operators/quantify.js',
         'operators/request': 'src/operators/request.js',
         'operators/sanitize': 'src/operators/sanitize.js',

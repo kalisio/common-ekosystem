@@ -67,12 +67,14 @@ Use [path utilities](./utilities/path.md) to parse, convert and compare property
 ### Structures
 
 ```js
-import { Registry, Factory, Cache } from '@kalisio/common-core/structures'
+import { Registry, Factory, Cache, Queue } from '@kalisio/common-core/structures'
 ```
 
 `Registry` stores named entries, `Factory` registers creator functions, and `Cache` adds LRU eviction and optional TTL expiration.
 
-See [Registry](./structures/registry.md), [Factory](./structures/factory.md), and [Cache](./structures/cache.md).
+`Queue` stores values in first-in, first-out order.
+
+See [Registry](./structures/registry.md), [Factory](./structures/factory.md), [Cache](./structures/cache.md), and [Queue](./structures/queue.md).
 
 ### Runtime
 
@@ -114,6 +116,7 @@ Install the dependencies needed by the formats you use.
 
 ```js
 import { compare } from '@kalisio/common-core/operators/compare'
+import { execute } from '@kalisio/common-core/operators/execute'
 import { quantify } from '@kalisio/common-core/operators/quantify'
 import { request } from '@kalisio/common-core/operators/request'
 import { sanitize } from '@kalisio/common-core/operators/sanitize'
