@@ -223,6 +223,12 @@ describe('transform', () => {
     it('sets the empty value when path is missing', () => {
       expect(transform({ other: 1 }, { unitMapping: { missing: { asNumber: true, empty: 0 } } })).toHaveProperty('missing', 0)
     })
+    it('sets an explicitly undefined empty value but skips an absent empty option', () => {
+      const result = transform({}, { unitMapping: { explicit: { empty: undefined }, absent: {} } })
+      expect(Object.hasOwn(result, 'explicit')).toBe(true)
+      expect(result.explicit).toBeUndefined()
+      expect(Object.hasOwn(result, 'absent')).toBe(false)
+    })
     it('throws when a units bag is null', () => {
       expect(() => transform({ temp: 20 }, { unitMapping: { temp: null } })).toThrow()
     })

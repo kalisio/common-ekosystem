@@ -93,7 +93,7 @@ function unitMapping (array, unitMapping) {
           else if (typeof value[units.asCase] === 'function') value = value[units.asCase]()
         }
         set(obj, inputPath, value)
-      } else if (has(units, 'empty')) {
+      } else if (object.has(units, ['empty'])) {
         set(obj, inputPath, units.empty)
       }
     }

@@ -137,6 +137,7 @@ options.unitMapping = {
 | `empty`    | `*`                 | Value to set when the path does not exist                              |
 
 If no conversion option is provided, the original value is preserved before applying `asCase`.
+The fallback is applied when the input path is missing and the descriptor has its own `empty` property. An explicit `empty: undefined` creates the output property with an undefined value.
 
 ### Case transformations
 

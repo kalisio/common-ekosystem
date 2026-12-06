@@ -17,8 +17,9 @@ extractGeoJsonNode (geoJson, path)
 
 ### Description
 
-Extracts the node reachable through a dot-separated path within a GeoJSON object. 
-The path can traverse both object properties and array indexes.
+Extracts a node from a GeoJSON object. Paths can traverse own object properties and array elements.
+Use dot or bracket notation, a JSON Pointer, or an array of string segments.
+Use quoted brackets, an escaped JSON Pointer, or string segments for literal keys containing path punctuation.
 
 Returns `undefined` if the path cannot be resolved.
 
@@ -27,7 +28,7 @@ Returns `undefined` if the path cannot be resolved.
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `geoJson` | `object` | yes | Any valid GeoJSON object |
-| `path` | `string` | yes | Dot-separated path to the node |
+| `path` | `string \| string[]` | yes | Non-empty path in a format supported by [`path.parse()`](../../common-core/utilities/path.md#parse) |
 
 ### Returns
 
@@ -39,7 +40,7 @@ Returns `undefined` if the path cannot be resolved.
 
 Throws if `geoJson` is not a valid GeoJSON object.
 
-Throws if `path` is not a non-empty string.
+Throws on invalid path syntax. In development, assertions also reject empty paths and invalid argument types.
 
 ### Examples
 
@@ -72,6 +73,13 @@ extractGeoJsonNode({
   coordinates: [2.349, 48.864]
 }, 'coordinates.1')
 // 48.864
+```
+
+```js
+const point = { type: 'Point', coordinates: [2.349, 48.864] }
+extractGeoJsonNode(point, 'coordinates[1]')     // 48.864
+extractGeoJsonNode(point, '/coordinates/1')     // 48.864
+extractGeoJsonNode(point, ['coordinates', '1']) // 48.864
 ```
 
 ```js

@@ -163,6 +163,15 @@ describe('compare', () => {
     })
   })
 
+  it('compares sparse array slots as undefined after normalization', () => {
+    const result = compare({ items: new Array(1) }, { items: [undefined] })
+    expect(result).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
+  })
+  it('compares object keys in nested maps structurally', () => {
+    const first = { items: new Map([[{ id: 1 }, 'value']]) }
+    const second = { items: new Map([[{ id: 1 }, 'value']]) }
+    expect(compare(first, second)).toEqual({ isEqual: true, differences: { missing: [], extra: [], updated: [] } })
+  })
   it('should throw if obj1 and obj2 are not of the same type', () => {
     let result = compare([], {})
     expect(result.isEqual).toBe(false)

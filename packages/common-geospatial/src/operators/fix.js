@@ -1,5 +1,6 @@
 import buffer from '@turf/buffer'
 import { is, assert, conform, optional } from '@kalisio/common-core/predicates'
+import { path } from '@kalisio/common-core/utilities'
 import {
   deduplicatePositions,
   isClockwiseRing,
@@ -243,7 +244,7 @@ export function fixGeoJson (geoJson, options) {
   if (geoJson.type === FEATURE_TYPES.FEATURE_COLLECTION) {
     const corrections = []
     geoJson.features.forEach((feature, index) => {
-      const featurePath = `/features/${index}/geometry`
+      const featurePath = path.toPointer(['features', String(index), 'geometry'])
       const relevant = issuesAt(fixableIssues, featurePath)
       if (relevant.length === 0) return
       const result = fixGeometryIssues(feature.geometry, relevant, featurePath, options)

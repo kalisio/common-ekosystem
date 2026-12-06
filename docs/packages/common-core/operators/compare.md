@@ -15,6 +15,8 @@ compare (obj1, obj2, options = {})
 
 Deeply compares two objects or arrays after normalizing them. Returns whether they are equal and a detailed diff of their differences. Differences are reported using dot notation for object keys (`a.b.c`) and bracket notation for array indices (`[0]`, `[1][2].key`).
 
+Equality after normalization follows Lodash's `isEqual`. It compares sparse array slots as `undefined` and compares object keys in Maps structurally. See [`object.isEqual`](../utilities/object.md#isequal) for the utility's equality rules.
+
 ## Parameters
 
 | Name | Type | Required | Description |
