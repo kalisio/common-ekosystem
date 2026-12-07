@@ -55,6 +55,47 @@ async function compareWithFixture (shape, name) {
 }
 
 describe('built-in shapes', () => {
+  it.each([
+    ['rect', 12, 21.6],
+    ['triangle', 12, 21.6],
+    ['star', 12, 12 * 2.1],
+    ['diamond', 12, 12 * 2.2],
+    ['circle', 12.125, 24.25]
+  ])('renders %s with fractional dimensions from radius %s', async (type, radius, dimension) => {
+    const shape = factory.build({ shape: type, radius })
+    expect(shape.width).toBe(dimension)
+    expect(shape.height).toBe(dimension)
+    expect(shape.toSVG()).toContain(`width="${dimension}" height="${dimension}"`)
+    const png = await shape.toPNG()
+    expect(png).toMatch(/^data:image\/png;base64,/)
+    const buffer = await image.resolve(png)
+    expect(() => PNG.sync.read(buffer)).not.toThrow()
+  })
+  it('preserves subpixel dimensions computed from a fractional radius in SVG', () => {
+    const shape = factory.build({ shape: 'circle', radius: 0.125 })
+    expect(shape.width).toBe(0.25)
+    expect(shape.height).toBe(0.25)
+    expect(shape.toSVG()).toContain('width="0.25" height="0.25"')
+  })
+  it('preserves explicit fractional dimensions in SVG and renders a PNG', async () => {
+    const shape = factory.build({ shape: 'rect', size: [10.25, 5.25], key: 'fractional-rect' })
+    const svg = shape.toSVG()
+    expect(svg).toContain('width="10.25" height="5.25"')
+    const png = await shape.toPNG()
+    expect(png).toMatch(/^data:image\/png;base64,/)
+    const buffer = await image.resolve(png)
+    expect(() => PNG.sync.read(buffer)).not.toThrow()
+    expect(shape.toSVG()).toBe(svg)
+  })
+  it.each([0, -1, NaN, Infinity, '12'])('rejects invalid built-in sizes and radii (%s)', (value) => {
+    expect(() => factory.build({ shape: 'rect', size: [value, 12] })).toThrow('width must be a positive number')
+    expect(() => factory.build({ shape: 'rect', size: [12, value] })).toThrow('height must be a positive number')
+    expect(() => factory.build({ shape: 'rect', radius: value })).toThrow('radius must be a positive number')
+    expect(() => factory.build({ shape: 'circle', radius: value })).toThrow('radius must be a positive number')
+  })
+  it('rejects a radius that would overflow the computed dimensions', () => {
+    expect(() => factory.build({ shape: 'circle', radius: Number.MAX_VALUE })).toThrow('radius must produce a positive finite dimension')
+  })
   it('escapes donut slice labels and rasterizes the center fill', async () => {
     const shape = factory.build({
       shape: 'donut',

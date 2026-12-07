@@ -1,11 +1,9 @@
 import { svg } from '../../../utilities/svg.js'
 import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
-import { setupStandardShape } from '../helpers.js'
+import { computeShapeSize, setupStandardShape } from '../helpers.js'
 
 function computeRectSize (params) {
-  if (params.size) return { width: params.size[0], height: params.size[1] }
-  if (params.radius) return { width: params.radius * 1.8, height: params.radius * 1.8 }
-  return { width: 50, height: 50 }
+  return computeShapeSize(params, 1.8)
 }
 
 export function rect (params) {

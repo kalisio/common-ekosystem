@@ -42,8 +42,8 @@ export class ShapeFactory {
     assert.that(params, (v) => is.object(v) && has.key(v, 'shape'), 'params must be an object with the property shape')
     const shape = { ...params, ...this.registry.create(params.shape, params) }
     assert.all([
-      { value: shape.width, validator: is.positiveInteger, message: 'shape.width must be a positive integer' },
-      { value: shape.height, validator: is.positiveInteger, message: 'shape.height must be a positive integer' },
+      { value: shape.width, validator: is.positive, message: 'shape.width must be a positive number' },
+      { value: shape.height, validator: is.positive, message: 'shape.height must be a positive number' },
       { value: shape.margin, validator: is.nonNegativeInteger, message: 'shape.margin must be a non negative integer' }
     ])
     return {

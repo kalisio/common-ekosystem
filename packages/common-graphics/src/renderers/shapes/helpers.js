@@ -1,20 +1,27 @@
+import { assert, is } from '@kalisio/common-core/predicates'
+
 export function computeStandardSize (params) {
-  if (params.size) {
-    return {
-      width: params.size[0],
-      height: params.size[1]
-    }
+  return computeShapeSize(params, 2)
+}
+
+export function computeShapeSize (params, radiusFactor) {
+  const { size, radius } = params
+  if (size !== undefined) {
+    const width = size?.[0]
+    const height = size?.[1]
+    assert.all([
+      { value: width, validator: is.positive, message: 'width must be a positive number' },
+      { value: height, validator: is.positive, message: 'height must be a positive number' }
+    ])
+    return { width, height }
   }
-  if (params.radius) {
-    return {
-      width: params.radius * 2,
-      height: params.radius * 2
-    }
+  if (radius !== undefined) {
+    assert.that(radius, is.positive, 'radius must be a positive number')
+    const dimension = radius * radiusFactor
+    assert.that(dimension, is.positive, 'radius must produce a positive finite dimension')
+    return { width: dimension, height: dimension }
   }
-  return {
-    width: 50,
-    height: 50
-  }
+  return { width: 50, height: 50 }
 }
 
 export function setupStandardShape (params, shape, computeSize = computeStandardSize) {

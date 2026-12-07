@@ -13,7 +13,8 @@ export async function toPNG (params, context) {
       return cached
     }
   }
-  const png = await image.toDataURL(await image.fromSVG(toSVG(params, context)))
+  const svg = toSVG(params, context)
+  const png = await image.toDataURL(await image.fromSVG(svg))
   if (params.key) {
     pngCache.set(params.key, png)
     logger.debug('PNG {key} cached', { key: params.key })

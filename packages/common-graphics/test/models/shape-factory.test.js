@@ -176,17 +176,17 @@ describe('ShapeFactory', () => {
     it('throws when shape type is not registered', () => {
       expect(() => factory.build({ shape: 'mesh' })).toThrow('[shapes] unknown key: mesh')
     })
-    it('throws when buildFn returns a non positive width', () => {
-      factory.register('bad', vi.fn(() => ({ width: -1, height: 32, margin: 4 })))
-      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.width must be a positive integer')
+    it('preserves fractional dimensions returned by a registered builder', () => {
+      factory.register('custom', () => ({ width: 32.5, height: 10.25, margin: 0 }))
+      const shape = factory.build({ shape: 'custom' })
+      expect(shape.width).toBe(32.5)
+      expect(shape.height).toBe(10.25)
     })
-    it('throws when buildFn returns a non integer width', () => {
-      factory.register('bad', vi.fn(() => ({ width: 32.5, height: 32, margin: 4 })))
-      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.width must be a positive integer')
-    })
-    it('throws when buildFn returns a non positive height', () => {
-      factory.register('bad', vi.fn(() => ({ width: 32, height: 0, margin: 4 })))
-      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.height must be a positive integer')
+    it.each([0, -1, NaN, Infinity, '32'])('rejects invalid builder dimensions (%s)', (value) => {
+      for (const dimension of ['width', 'height']) {
+        factory.register('bad', () => ({ width: 32, height: 32, margin: 4, [dimension]: value }))
+        expect(() => factory.build({ shape: 'bad' })).toThrow(`shape.${dimension} must be a positive number`)
+      }
     })
     it('throws when buildFn returns a negative margin', () => {
       factory.register('bad', vi.fn(() => ({ width: 32, height: 32, margin: -2 })))

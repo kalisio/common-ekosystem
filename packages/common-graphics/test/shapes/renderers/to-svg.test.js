@@ -32,6 +32,10 @@ describe('SVG', () => {
       expect(svg).toContain('width="100" height="100"')
       expect(svg).toContain(mockParams.shape)
     })
+    it('preserves explicit fractional dimensions', () => {
+      const markup = toSVG({ ...mockParams, width: 32.125, height: 20.25 }, { svgCache })
+      expect(markup).toContain('width="32.125" height="20.25"')
+    })
     it('should apply margin to viewBox', () => {
       const svg = toSVG(mockParams, { svgCache })
       expect(svg).toContain('viewBox="-10 -10 120 120"')

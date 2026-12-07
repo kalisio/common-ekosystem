@@ -123,6 +123,8 @@ svg.create(attributes = {}, content = '')
 
 Creates an SVG document with a root `svg` element. It automatically declares `xmlns="http://www.w3.org/2000/svg"` and replaces any supplied default namespace. Attribute and content handling follow [`svg.element()`](#element).
 
+Numeric attributes such as `width` and `height` retain their fractional values in the generated SVG. Shape renderers accept finite, strictly positive viewport dimensions.
+
 ### Parameters
 
 | Name | Type | Required | Description |

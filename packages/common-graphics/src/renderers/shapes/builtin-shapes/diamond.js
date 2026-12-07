@@ -1,11 +1,9 @@
 import { svg } from '../../../utilities/svg.js'
 import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
-import { setupStandardShape } from '../helpers.js'
+import { computeShapeSize, setupStandardShape } from '../helpers.js'
 
 function computeDiamondSize (params) {
-  if (params.size) return { width: params.size[0], height: params.size[1] }
-  if (params.radius) return { width: params.radius * 2.2, height: params.radius * 2.2 }
-  return { width: 50, height: 50 }
+  return computeShapeSize(params, 2.2)
 }
 
 export function diamond (params) {

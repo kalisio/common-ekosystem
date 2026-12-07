@@ -148,8 +148,8 @@ The resulting shape definition must provide:
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `width` | `number` | Positive integer width |
-| `height` | `number` | Positive integer height |
+| `width` | `number` | Finite, strictly positive width |
+| `height` | `number` | Finite, strictly positive height |
 | `margin` | `number` | Non-negative integer margin |
 | `shape` | `string` | SVG markup for the geometry |
 
@@ -189,8 +189,8 @@ The builder receives the parameters and returns a definition that is merged with
 
 The result includes two rendering methods:
 
-- `toSVG()` returns the generated SVG markup as a string.
-- `toPNG()` asynchronously returns a PNG data URL.
+- `toSVG()` returns the generated SVG markup with the original dimensions, including fractional values.
+- `toPNG()` asynchronously returns a PNG data URL by passing the generated SVG to `image.fromSVG()`. Rasterizer size limits apply.
 
 Rendering results are cached when a `key` is provided.
 
@@ -200,7 +200,7 @@ Throws if:
 
 - The requested shape type is unknown.
 
-- The resulting `width` or `height` is not a positive integer.
+- The resulting `width` or `height` is zero, negative, non-finite, or non-numeric.
 
 - The resulting `margin` is not a non-negative integer.
 
@@ -211,8 +211,8 @@ Throws if:
 | `params` | `object` | yes | Shape configuration |
 | `params.shape` | `string` | yes | Registered shape type |
 | `params.key` | `string` | no | Cache key for reusing SVG and PNG rendering results |
-| `params.size` | `number[]` | no | Dimensions as `[width, height]`. Standard shapes default to `[50, 50]` |
-| `params.radius` | `number` | no | Alternative sizing parameter. Its interpretation depends on the builder |
+| `params.size` | `number[]` | no | Dimensions as finite, strictly positive numbers `[width, height]`. Standard shapes default to `[50, 50]` |
+| `params.radius` | `number` | no | Finite, strictly positive sizing radius used by built-in shapes when `size` is omitted. Its interpretation depends on the builder |
 | `params.color` | `string` | no | Fill color. SVG defaults to black |
 | `params.opacity` | `number` | no | Fill opacity between `0` and `1`. Defaults to `1` |
 | `params.stroke` | `object` | no | Outline configuration. See [stroke sub-object](#stroke-sub-object) |

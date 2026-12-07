@@ -15,7 +15,9 @@ const shape = factory.build({
 ```
 
 All built-in shapes support the common build parameters documented in [`ShapeFactory.build()`](../models/shape-factory.md#build).
-And Some shapes accept additional parameters or have specific behavior, as described [below](#parameterized-shapes).
+Both dimensions in `size: [width, height]` and the alternative sizing parameter `radius` accept finite, strictly positive numbers, including fractions. When both are supplied, `size` takes precedence. Radius-based dimensions use a shape-specific multiplier and retain their fractional values in SVG.
+
+Some shapes accept additional parameters or have specific behavior, as described [below](#parameterized-shapes).
 
 ## Available shapes
 

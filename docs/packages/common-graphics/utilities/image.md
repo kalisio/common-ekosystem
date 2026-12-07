@@ -229,6 +229,8 @@ image.fromSVG(svg, options = {})
 
 Converts SVG markup to a raster image. In the browser, the SVG is loaded into an `Image` and rendered to an `OffscreenCanvas`. In Node.js, conversion is performed by `sharp`.
 
+Raster outputs use whole pixels and are subject to the backend’s size limits.
+
 ### Parameters
 
 | Name | Type | Required | Description |
