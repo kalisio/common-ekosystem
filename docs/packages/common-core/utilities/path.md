@@ -54,8 +54,8 @@ A syntactically valid path can contain any property name, including `__proto__`,
 reject them, since they only describe paths: `path.parse('__proto__.polluted')` returns 
 `['__proto__', 'polluted']`.
 
-Code that uses a path to access an object must check the segments for that purpose.
-[`object.get()`, `object.has()`, `object.set()` and `object.unset()`](./object.md#path-based-access) apply the following rules:
+The [object utilities](./object.md) document how they handle property access and mutation.
+When implementing your own property access, apply the following rules:
 
 - Before assigning a property, reject at least `__proto__`, whose assignment replaces the prototype 
 instead of creating a property.

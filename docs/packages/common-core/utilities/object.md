@@ -7,6 +7,14 @@ description: Utility functions for cloning, comparing, accessing by path, normal
 
 Utility functions for cloning, comparing, accessing by path, normalizing, sorting, and reordering plain objects and arrays.
 
+::: tip
+
+`get`, `has`, `set` and `unset` accept all property path formats supported by [`path.parse()`](./path.md#parse).
+They traverse only own properties of plain objects and arrays. Array segments must be valid indices written
+without a sign or leading zeros.
+
+:::
+
 ## clone
 
 ### Signature
@@ -550,17 +558,6 @@ object.lookup({ a: {} }, 'a.b')
 // undefined
 ```
 
-## Path-based access
-
-`get`, `has`, `set` and `unset` share the following rules:
-
-- Paths are parsed with [`path.parse()`](./path.md#parse), so they can be written as JSON Pointers, in dot and bracket notation or as arrays of segments: `'properties.items[0].name'`, `'/properties/items/0/name'` and `['properties', 'items', '0', 'name']` are equivalent. Malformed paths raise a `TypeError`, in production too.
-- Only plain objects and arrays are traversed. Any other value, such as a string, a `Date`, a `Map`, a class instance or an object without prototype, has no children.
-- Only own properties are followed, so a path never resolves to an inherited value and never reaches a prototype: `toString`, `constructor` or `__proto__` only designate own properties.
-- Inherited getters and setters are never invoked. A property is only read once it is known to be own, and its presence is first checked with `Reflect.has()`, so that reactive proxies can track missing keys.
-- Array elements are designated by an index without sign or leading zero, as in JSON Pointer. Other array properties, such as `length`, are not children.
-- Writes and deletions go through the containers themselves, so reactive proxies observe them. The only exception is described in [`set`](#set).
-
 ## get
 
 ### Signature
@@ -573,7 +570,8 @@ object.get(source, path)
 
 Returns the value at a path, or `undefined` if the path does not exist. The root path returns the source itself.
 
-Unlike [`lookup`](#lookup), only own properties of plain objects and arrays are followed.
+`get` and [`has`](#has) check whether a property is present before reading its value. This lets reactive proxies
+track missing keys while avoiding inherited getters.
 
 ### Parameters
 
@@ -616,7 +614,7 @@ object.has(source, path)
 
 ### Description
 
-Returns whether a path exists, that is whether each of its segments designates an own property. A property whose value is `undefined` exists, while an array hole does not. The root path always exists.
+Returns whether a path exists. A property whose value is `undefined` exists, while an array hole does not. The root path always exists.
 
 The last property of the path is only checked, never read, so its getter is not invoked. The intermediate values are read to traverse the path.
 
@@ -666,7 +664,7 @@ Assigns a value at a path in place and returns the target.
 
 To prevent prototype pollution, paths containing a `__proto__` segment are rejected before any writes. Other names such as `constructor` or `prototype` are created as own properties, because only own properties are followed.
 
-A missing property is created by assignment, unless the prototype chain defines an accessor or a read-only property with the same name, for instance in an environment that extends `Object.prototype`. Assigning it would then invoke the inherited setter or fail, so the property is defined as an own data property with `Object.defineProperty()` instead. Reactive proxies that do not intercept `defineProperty`, such as Vue reactive objects, do not observe this rare case.
+Writes use assignment so reactive proxies can observe them. If an inherited accessor or read-only property shadows a missing property, `set` uses `Object.defineProperty()` to create an own data property without invoking an inherited setter. Reactive proxies that do not intercept `defineProperty`, such as Vue reactive objects, do not observe this case.
 
 ### Parameters
 
@@ -727,7 +725,8 @@ Removes the property at a path in place and returns the target.
 
 - Nothing happens if the path does not exist: no intermediate value is created.
 - An array element is deleted without shifting the others, which leaves a hole, as with Lodash.
-- Only own properties are removed, so that a path never reaches a prototype. An own `__proto__` property, such as one created by `JSON.parse()`, can be removed.
+- Deletions go through the containing object or array, so reactive proxies can observe them.
+- An own `__proto__` property, such as one created by `JSON.parse()`, can be removed.
 
 ### Parameters
 
