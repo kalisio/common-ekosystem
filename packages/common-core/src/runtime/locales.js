@@ -1,5 +1,6 @@
 import { assert, is } from '../predicates/index.js'
 import { Registry } from '../structures/registry.js'
+import { locale } from '../utilities/locale.js'
 import { EventBus } from './event-bus.js'
 
 class Locales {
@@ -13,8 +14,8 @@ class Locales {
   constructor ({ default: defaultCode = 'en', fallback = 'en', bus } = {}) {
     assert.that(bus, value => value === undefined || is.instanceOf(value, EventBus), 'bus must be an instance of EventBus')
     this.#bus = bus
-    this.#default = Locales.#normalize(defaultCode)
-    this.#fallback = Locales.#normalize(fallback)
+    this.#default = locale.normalize(defaultCode)
+    this.#fallback = locale.normalize(fallback)
     this.#current = this.#default
 
     this.#locales.register(this.#default, {})
@@ -23,40 +24,9 @@ class Locales {
     }
   }
 
-  static #normalize (code) {
-    assert.that(code, is.nonEmptyString, 'locale must be a non-empty string')
-    const normalized = Intl.getCanonicalLocales(code)[0]
-    if (!normalized) throw new RangeError(`Invalid locale: ${String(code)}`)
-    return normalized
-  }
-
-  static #candidates (requested, fallback, { skipInvalid = false } = {}) {
-    const codes = new Set()
-    const add = (code) => {
-      const parts = Locales.#normalize(code).split('-')
-      while (parts.length > 0) {
-        codes.add(parts.join('-'))
-        parts.pop()
-      }
-    }
-    for (const code of requested) {
-      if (skipInvalid) {
-        try {
-          add(code)
-        } catch {
-          // Ignore invalid locale preferences.
-        }
-      } else {
-        add(code)
-      }
-    }
-    add(fallback)
-    return [...codes]
-  }
-
   register (code, metadata = {}) {
     assert.that(metadata, is.plainObject, 'metadata must be a plain object')
-    return this.#locales.register(Locales.#normalize(code), metadata)
+    return this.#locales.register(locale.normalize(code), metadata)
   }
 
   list () {
@@ -68,12 +38,12 @@ class Locales {
   }
 
   setCurrent (code) {
-    const locale = Locales.#normalize(code)
-    if (!this.#locales.has(locale)) throw new RangeError(`Unknown locale: ${locale}`)
-    if (locale === this.#current) return
+    const normalized = locale.normalize(code)
+    if (!this.#locales.has(normalized)) throw new RangeError(`Unknown locale: ${normalized}`)
+    if (normalized === this.#current) return
     const previous = this.#current
-    this.#current = locale
-    this.#bus?.emit('locale:changed', { locale, previous })
+    this.#current = normalized
+    this.#bus?.emit('locale:changed', { locale: normalized, previous })
   }
 
   getFallback () {
@@ -82,7 +52,7 @@ class Locales {
 
   resolve (...codes) {
     const requested = codes.length > 0 ? codes : [this.#current]
-    for (const candidate of Locales.#candidates(requested, this.#fallback, { skipInvalid: true })) {
+    for (const candidate of locale.candidates(requested, this.#fallback, { skipInvalid: true })) {
       if (this.#locales.has(candidate)) return candidate
     }
   }
@@ -94,10 +64,10 @@ class Locales {
     ])
     const contribution = new Map()
     for (const [code, resource] of Object.entries(resources)) {
-      const locale = Locales.#normalize(code)
+      const normalized = locale.normalize(code)
       assert.that(resource, is.defined, 'resource must be defined')
-      if (contribution.has(locale)) throw new Error(`Duplicate resource locale: ${locale}`)
-      contribution.set(locale, resource)
+      if (contribution.has(normalized)) throw new Error(`Duplicate resource locale: ${normalized}`)
+      contribution.set(normalized, resource)
     }
     const existing = this.#resources.get(namespace)
     const updated = [...(existing ?? []), contribution]
@@ -111,10 +81,10 @@ class Locales {
     assert.that(namespace, is.nonEmptyString, 'namespace must be a non-empty string')
     const contributions = this.#resources.get(namespace) ?? []
     const result = []
-    for (const locale of Locales.#candidates([code], this.#fallback)) {
+    for (const candidate of locale.candidates([code], this.#fallback)) {
       for (let i = contributions.length - 1; i >= 0; i--) {
-        if (contributions[i].has(locale)) {
-          result.push({ locale, resource: contributions[i].get(locale) })
+        if (contributions[i].has(candidate)) {
+          result.push({ locale: candidate, resource: contributions[i].get(candidate) })
         }
       }
     }
