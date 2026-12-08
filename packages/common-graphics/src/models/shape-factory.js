@@ -2,6 +2,7 @@ import { assert, is, has } from '@kalisio/common-core/predicates'
 import { string } from '@kalisio/common-core/utilities'
 import { Factory, Cache } from '@kalisio/common-core/structures'
 import * as BUILTIN_SHAPES from '../renderers/shapes/builtin-shapes/index.js'
+import { renderCacheKey } from '../renderers/shapes/helpers.js'
 import { toPNG } from '../renderers/shapes/to-png.js'
 import { toSVG } from '../renderers/shapes/to-svg.js'
 
@@ -13,8 +14,9 @@ export class ShapeFactory {
     for (const [name, shape] of Object.entries(BUILTIN_SHAPES)) {
       this.registry.register(string.kebabCase(name), shape)
     }
-    // Alias for compatibility
-    this.registry.register('star', BUILTIN_SHAPES.star5)
+    for (const name of ['star3', 'star4', 'star5', 'star6', 'star8']) {
+      this.registry.register(name, BUILTIN_SHAPES[name])
+    }
   }
 
   list () {
@@ -40,16 +42,18 @@ export class ShapeFactory {
 
   build (params) {
     assert.that(params, (v) => is.object(v) && has.key(v, 'shape'), 'params must be an object with the property shape')
-    const shape = { ...params, ...this.registry.create(params.shape, params) }
+    const { [renderCacheKey]: cacheKey, ...built } = this.registry.create(params.shape, params) ?? {}
+    const shape = { ...params, ...built }
     assert.all([
       { value: shape.width, validator: is.positive, message: 'shape.width must be a positive number' },
       { value: shape.height, validator: is.positive, message: 'shape.height must be a positive number' },
       { value: shape.margin, validator: is.nonNegativeInteger, message: 'shape.margin must be a non negative integer' }
     ])
+    const renderParams = cacheKey ? { ...shape, key: cacheKey } : shape
     return {
       ...shape,
-      toSVG: () => toSVG(shape, { pngCache: this.pngCache, svgCache: this.svgCache }),
-      toPNG: () => toPNG(shape, { pngCache: this.pngCache, svgCache: this.svgCache })
+      toSVG: () => toSVG(renderParams, { pngCache: this.pngCache, svgCache: this.svgCache }),
+      toPNG: () => toPNG(renderParams, { pngCache: this.pngCache, svgCache: this.svgCache })
     }
   }
 }

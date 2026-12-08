@@ -54,6 +54,16 @@ async function compareWithFixture (shape, name) {
   expect(diff).toBe(0)
 }
 
+async function compareWithSVGFixture (shape, name) {
+  const actual = shape.toSVG() + '\n'
+  const fixtureUrl = new URL(`./fixtures/${name}.svg`, import.meta.url)
+  if (UPDATE_FIXTURES) {
+    await writeFile(fixtureUrl, actual)
+    return
+  }
+  expect(actual).toBe(await readFile(fixtureUrl, 'utf8'))
+}
+
 describe('built-in shapes', () => {
   it.each([
     ['rect', 12, 21.6],
@@ -124,8 +134,56 @@ describe('built-in shapes', () => {
       })
       expect(shape).toBeDefined()
       await compareWithFixture(shape, name)
+      if (name.startsWith('star')) await compareWithSVGFixture(shape, name)
     })
   }
+  describe('star', () => {
+    it('defaults to five branches and an inner radius ratio of 0.4', () => {
+      const defaults = factory.build({ shape: 'star' })
+      const explicit = factory.build({ shape: 'star', branches: 5, innerRadiusRatio: 0.4 })
+      expect(defaults.toSVG()).toBe(explicit.toSVG())
+    })
+    it('preserves star styling, transforms and title escaping', () => {
+      const shape = factory.build({ shape: 'star', color: 'red', transform: { rotate: 45 }, label: 'A & B' })
+      expect(shape.toSVG()).toContain('fill="red" transform="rotate(45)"')
+      expect(shape.toSVG()).toContain('<title>A &amp; B</title></path>')
+    })
+    it.each([
+      [3, 0.2],
+      [4, 0.4],
+      [5, 0.6],
+      [6, 0.8],
+      [8, 0.2],
+      [10, 0.6]
+    ])('renders a star with %s branches and an inner radius ratio of %s', async (branches, innerRadiusRatio) => {
+      const shape = factory.build({ shape: 'star', branches, innerRadiusRatio, color: 'red' })
+      const path = shape.shape.match(/ d="([^"]+)"/)[1]
+      const vertices = [...path.matchAll(/[ML]([\d.]+) ([\d.]+)/g)]
+      expect(path).toMatch(/^M50 0 .* Z$/)
+      expect(vertices).toHaveLength(branches * 2)
+      for (const [index, [, x, y]] of vertices.entries()) {
+        expect(Math.hypot(Number(x) - 50, Number(y) - 50)).toBeCloseTo(index % 2 === 0 ? 50 : 50 * innerRadiusRatio, 5)
+      }
+      const name = `star-branches-${branches}-ratio-${innerRadiusRatio}`
+      await compareWithSVGFixture(shape, name)
+      await compareWithFixture(shape, name)
+    })
+    it.each([-1, 0, 2, 3.5, '5', null, NaN, Infinity])('rejects invalid branches (%s)', (branches) => {
+      expect(() => factory.build({ shape: 'star', branches })).toThrow('branches must be an integer greater than or equal to 3')
+    })
+    it.each([-0.1, 0, 1, 1.1, '0.4', null, NaN, Infinity])('rejects an invalid inner radius ratio (%s)', (innerRadiusRatio) => {
+      expect(() => factory.build({ shape: 'star', innerRadiusRatio })).toThrow('innerRadiusRatio must be a number strictly between 0 and 1')
+    })
+    it.each([[3, 0.4], [4, 0.4], [5, 0.4], [6, 0.4], [8, 0.5]])('enforces %s branches and uses its default ratio of %s', (branches, innerRadiusRatio) => {
+      const variant = factory.build({ shape: `star${branches}`, branches: 10 })
+      expect(variant.toSVG()).toBe(factory.build({ shape: 'star', branches, innerRadiusRatio }).toSVG())
+    })
+    it.each([3, 4, 5, 6, 8])('allows overriding the inner radius ratio for star%s', (branches) => {
+      const innerRadiusRatio = 0.75
+      const variant = factory.build({ shape: `star${branches}`, innerRadiusRatio })
+      expect(variant.toSVG()).toBe(factory.build({ shape: 'star', branches, innerRadiusRatio }).toSVG())
+    })
+  })
   describe('windBarb', () => {
     describe('windBarb', () => {
       for (let speed = 0; speed <= 150; speed += 5) {

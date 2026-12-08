@@ -55,8 +55,8 @@ describe('ShapeFactory', () => {
         expect(factory.has(string.kebabCase(name))).toBe(true)
       }
     })
-    it('registers star as an alias of star5', () => {
-      expect(factory.registry.get('star')).toBe(BUILTIN_SHAPES.star5)
+    it('registers the generic star builder', () => {
+      expect(factory.registry.get('star')).toBe(BUILTIN_SHAPES.star)
     })
     it('creates independent registries and caches per instance', () => {
       const other = new ShapeFactory()
@@ -110,8 +110,8 @@ describe('ShapeFactory', () => {
   })
 
   describe('list', () => {
-    it('includes builtin shapes and the star alias', () => {
-      expect(factory.list()).toEqual(expect.arrayContaining(['circle', 'star']))
+    it('includes the generic star and both spellings of the predefined variants', () => {
+      expect(factory.list()).toEqual(expect.arrayContaining(['star', 'star3', 'star4', 'star5', 'star6', 'star8', 'star-3', 'star-4', 'star-5', 'star-6', 'star-8']))
     })
     it('returns all registered type keys', () => {
       factory.register('custom', makeCircleFn())
@@ -222,6 +222,26 @@ describe('ShapeFactory', () => {
     it('returns the cached PNG for a known key', async () => {
       factory.pngCache.set('my-dot', 'data:image/png;base64,cached')
       await expect(factory.build({ shape: 'dot', key: 'my-dot' }).toPNG()).resolves.toBe('data:image/png;base64,cached')
+    })
+    it('caches SVG and PNG separately for each star configuration sharing a key', async () => {
+      const params = { shape: 'star', key: 'shared-star' }
+      const shapes = [
+        factory.build(params),
+        factory.build({ ...params, branches: 6 }),
+        factory.build({ ...params, innerRadiusRatio: 0.6 })
+      ]
+      const svgs = shapes.map(shape => shape.toSVG())
+      const pngs = await Promise.all(shapes.map(shape => shape.toPNG()))
+      expect(new Set(svgs).size).toBe(3)
+      expect(new Set(pngs).size).toBe(3)
+      expect(factory.svgCache.size).toBe(3)
+      expect(factory.pngCache.size).toBe(3)
+      const sameStar = factory.build({ ...params, shape: 'star5', branches: 10, innerRadiusRatio: 0.4 })
+      expect(sameStar.key).toBe(params.key)
+      expect(sameStar.toSVG()).toBe(svgs[0])
+      await expect(sameStar.toPNG()).resolves.toBe(pngs[0])
+      expect(factory.svgCache.size).toBe(3)
+      expect(factory.pngCache.size).toBe(3)
     })
     it.each(new ShapeFactory().list())('renders the builtin shape %s', (type) => {
       expect(factory.build({ shape: type }).toSVG()).toMatch(/^<svg /)

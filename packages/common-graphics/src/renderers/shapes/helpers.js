@@ -1,5 +1,7 @@
 import { assert, is } from '@kalisio/common-core/predicates'
 
+export const renderCacheKey = Symbol('renderCacheKey')
+
 export function computeStandardSize (params) {
   return computeShapeSize(params, 2)
 }
