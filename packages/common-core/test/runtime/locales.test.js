@@ -113,6 +113,21 @@ describe('Locales', () => {
     })
   })
 
+  describe('getFallback', () => {
+    it('returns en when no fallback is configured', () => {
+      const locales = setup([], { default: 'fr' })
+      expect(locales.getFallback()).toBe('en')
+    })
+    it('returns the configured fallback locale', () => {
+      const locales = setup([], { fallback: 'fr' })
+      expect(locales.getFallback()).toBe('fr')
+    })
+    it('returns the normalized fallback locale', () => {
+      const locales = setup([], { fallback: 'FR-ca' })
+      expect(locales.getFallback()).toBe('fr-CA')
+    })
+  })
+
   describe('resolve', () => {
     it('resolves the current locale without arguments', () => {
       const locales = setup(['fr'])

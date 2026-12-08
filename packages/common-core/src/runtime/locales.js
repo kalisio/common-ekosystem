@@ -76,6 +76,10 @@ class Locales {
     this.#bus?.emit('locale:changed', { locale, previous })
   }
 
+  getFallback () {
+    return this.#fallback
+  }
+
   resolve (...codes) {
     const requested = codes.length > 0 ? codes : [this.#current]
     for (const candidate of Locales.#candidates(requested, this.#fallback, { skipInvalid: true })) {

@@ -75,13 +75,21 @@ Selects a previously registered locale. Throws `RangeError` for an unknown local
 
 When a bus is configured for this manager, a successful change emits `locale:changed` with data `{ locale, previous }`. Listeners receive the standard event envelope `{ type, timestamp, data }`. Without a bus, the locale changes without emitting an event.
 
+### getFallback
+
+```js
+locales.getFallback()
+```
+
+Returns the normalized fallback locale code configured at initialization. The default fallback is `'en'`.
+
 ### resolve
 
 ```js
 locales.resolve(...codes)
 ```
 
-Resolves the first supported locale from the requested preferences, trying progressively less specific language tags before the configured fallback. Invalid preferences are skipped. Without arguments, starts with the current locale.
+Resolves the first supported locale by trying each requested preference and its parent tags in order, followed by the configured fallback. Invalid preferences are skipped. Without arguments, starts with the current locale.
 
 ### Example
 
@@ -92,6 +100,7 @@ locales.resolve('de') // 'en'
 
 locales.setCurrent('fr')
 locales.getCurrent() // 'fr'
+locales.getFallback() // 'en'
 ```
 
 ## Resource contributions
@@ -102,7 +111,7 @@ locales.getCurrent() // 'fr'
 locales.registerResources(namespace, resources)
 ```
 
-Registers a contribution under a non-empty namespace. `resources` must be a plain object whose keys are BCP 47 locale identifiers and whose values are defined resources. A namespace can receive multiple contributions, including application overrides. The corresponding locale does not need to be registered as a selectable locale.
+Registers a contribution under a non-empty namespace. `resources` must be a plain object whose keys are BCP 47 locale identifiers and whose values are defined resources. Locale keys within a contribution must be unique after normalization. A namespace can receive multiple contributions, including application overrides. The corresponding locale does not need to be registered as a selectable locale.
 
 ### getResources
 
@@ -110,7 +119,7 @@ Registers a contribution under a non-empty namespace. `resources` must be a plai
 locales.getResources(namespace, code = locales.getCurrent())
 ```
 
-Returns an array of `{ locale, resource }` contributions, ordered first by locale specificity (requested locale, parent tags, fallback), then by contribution recency (newest first). No merging or loading is performed.
+Returns an array of `{ locale, resource }` contributions for the requested locale and its parent tags, followed by the fallback locale and its parent tags. Each locale appears once in the lookup order, with its contributions returned newest first. An unknown namespace returns an empty array.
 
 ### Example
 
