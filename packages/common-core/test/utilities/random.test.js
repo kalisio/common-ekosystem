@@ -1,23 +1,30 @@
 import { random } from '../../src/utilities/index.js'
 
-const LETTER = /^[a-zA-Z]$/
-const DIGIT = /^[0-9]$/
-const SPECIAL = /^[^a-zA-Z0-9]$/
+const CATEGORIES = {
+  lowercase: /[a-z]/,
+  uppercase: /[A-Z]/,
+  digits: /[0-9]/,
+  symbols: /[^a-zA-Z0-9]/
+}
 
-function expectPassword (password, length, digits, specials) {
-  expect(typeof password).toBe('string')
-  expect(password).toHaveLength(length)
-  expect(password).toMatch(/^[!-~]+$/)
-  const chars = [...password]
-  expect(chars.filter(char => LETTER.test(char))).toHaveLength(length - digits - specials)
-  expect(chars.filter(char => DIGIT.test(char))).toHaveLength(digits)
-  expect(chars.filter(char => SPECIAL.test(char))).toHaveLength(specials)
+function onlyCategory (category) {
+  return Object.fromEntries(Object.keys(CATEGORIES).map(key => [key, key === category]))
+}
+
+function mockRandomValues (...values) {
+  return vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
+    expect(buffer).toBeInstanceOf(Uint32Array)
+    expect(buffer).toHaveLength(1)
+    if (!values.length) throw new Error('Unexpected random draw')
+    buffer[0] = values.shift()
+    return buffer
+  })
 }
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
-
 describe('random.integer', () => {
   it('maps Math.random 0 to min and near-1 to max (inclusive bounds)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -44,7 +51,6 @@ describe('random.integer', () => {
     expect(() => random.integer(10, 1)).toThrow('max must be greater than or equal to min')
   })
 })
-
 describe('random.number', () => {
   it('maps Math.random 0 to min', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -68,7 +74,6 @@ describe('random.number', () => {
     expect(() => random.number(10, 1)).toThrow('max must be greater than or equal to min')
   })
 })
-
 describe('random.choice', () => {
   it('returns the element at the computed index', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -86,7 +91,6 @@ describe('random.choice', () => {
     expect(() => random.choice([])).toThrow()
   })
 })
-
 describe('random.sample', () => {
   it('calls the generator exactly count times', () => {
     const generator = vi.fn(() => 1)
@@ -111,7 +115,6 @@ describe('random.sample', () => {
     expect(() => random.sample(() => 1, -1)).toThrow()
   })
 })
-
 describe('random.shuffle', () => {
   it('returns a permutation with the same elements', () => {
     const input = [1, 2, 3, 4, 5]
@@ -134,278 +137,90 @@ describe('random.shuffle', () => {
     expect(() => random.shuffle('abc')).toThrow()
   })
 })
-
+describe('random.uuid', () => {
+  it('generates a UUID with the v4 version and variant bits', () => {
+    const spy = vi.spyOn(globalThis.crypto, 'randomUUID')
+    expect(random.uuid()).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i)
+    expect(spy).toHaveBeenCalledOnce()
+  })
+  it.each([undefined, {}])('throws when crypto.randomUUID is unavailable (%j)', (crypto) => {
+    vi.stubGlobal('crypto', crypto)
+    expect(() => random.uuid()).toThrow('crypto.randomUUID is unavailable')
+  })
+})
 describe('random.password', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
+  it.each([undefined, {}, { length: undefined, digits: undefined }, { length: 24 }, { length: 1024 }])('uses the requested length and includes all default categories (%j)', (options) => {
+    const password = random.password(options)
+    expect(password).toHaveLength(options?.length ?? 20)
+    expect(password).toMatch(/^[!-~]+$/)
+    for (const pattern of Object.values(CATEGORIES)) expect(password).toMatch(pattern)
   })
-
-  describe('generation', () => {
-    it('rejects null length', () => {
-      expect(() => random.password({ length: null })).toThrow('invalid password options')
-    })
-    it('rejects null digits', () => {
-      expect(() => random.password({ digits: null })).toThrow('invalid password options')
-    })
-    it('rejects null specials', () => {
-      expect(() => random.password({ specials: null })).toThrow('invalid password options')
-    })
-    it('rejects null options', () => {
-      expect(() => random.password({
-        length: null,
-        digits: undefined,
-        specials: null
-      })).toThrow('invalid password options')
-    })
-    it('generates a password with default options', () => {
-      expectPassword(random.password(), 12, 1, 1)
-    })
-    it('generates a password with empty options', () => {
-      expectPassword(random.password({}), 12, 1, 1)
-    })
-    it('generates a password with custom options', () => {
-      expectPassword(random.password({ length: 20, digits: 4, specials: 3 }), 20, 4, 3)
-    })
-    it('supports a custom length only', () => {
-      expectPassword(random.password({ length: 24 }), 24, 1, 1)
-    })
-    it('supports a custom digit count only', () => {
-      expectPassword(random.password({ digits: 4 }), 12, 4, 1)
-    })
-    it('supports a custom special count only', () => {
-      expectPassword(random.password({ specials: 4 }), 12, 1, 4)
-    })
-    it('uses defaults for explicitly undefined options', () => {
-      expectPassword(random.password({
-        length: undefined,
-        digits: undefined,
-        specials: undefined
-      }), 12, 1, 1)
-    })
-    it('generates a password containing letters only', () => {
-      expectPassword(random.password({ length: 16, digits: 0, specials: 0 }), 16, 0, 0)
-    })
-    it('generates a password containing digits only', () => {
-      expectPassword(random.password({ length: 16, digits: 16, specials: 0 }), 16, 16, 0)
-    })
-    it('generates a password containing specials only', () => {
-      expectPassword(random.password({ length: 16, digits: 0, specials: 16 }), 16, 0, 16)
-    })
-    it('generates a password without letters', () => {
-      expectPassword(random.password({ length: 12, digits: 6, specials: 6 }), 12, 6, 6)
-    })
-    it('supports the minimum password length', () => {
-      expectPassword(random.password({ length: 1, digits: 0, specials: 0 }), 1, 0, 0)
-    })
-    it('supports a single digit', () => {
-      expectPassword(random.password({ length: 1, digits: 1, specials: 0 }), 1, 1, 0)
-    })
-    it('supports a single special character', () => {
-      expectPassword(random.password({ length: 1, digits: 0, specials: 1 }), 1, 0, 1)
-    })
-    it('supports a password with no remaining letters', () => {
-      expectPassword(random.password({ length: 2, digits: 1, specials: 1 }), 2, 1, 1)
-    })
-    it('supports large passwords', () => {
-      expectPassword(random.password({ length: 1024, digits: 256, specials: 256 }), 1024, 256, 256)
-    })
-    it('does not mutate the supplied options', () => {
-      const options = Object.freeze({ length: 16, digits: 3, specials: 2 })
-      expectPassword(random.password(options), 16, 3, 2)
-      expect(options).toEqual({ length: 16, digits: 3, specials: 2 })
-    })
-    it('ignores unknown options', () => {
-      expectPassword(random.password({
-        length: 16,
-        digits: 2,
-        specials: 2,
-        unknown: true
-      }), 16, 2, 2)
-    })
+  it.each(Object.keys(CATEGORIES))('can use only %s', (category) => {
+    const password = random.password({ length: 24, ...onlyCategory(category) })
+    expect(password).toHaveLength(24)
+    expect(password).toMatch(/^[!-~]+$/)
+    expect([...password].every(char => CATEGORIES[category].test(char))).toBe(true)
   })
-
-  describe('validation', () => {
-    it.each([
-      ['null', null],
-      ['number', 42],
-      ['string', 'password'],
-      ['array', []],
-      ['date', new Date()],
-      ['function', () => {}]
-    ])('rejects %s options', (name, options) => {
-      expect(() => random.password(options)).toThrow()
-    })
-    it.each([
-      0,
-      -1,
-      1.5,
-      '12',
-      true,
-      NaN,
-      Infinity,
-      -Infinity
-    ])('rejects invalid length %s', (length) => {
-      expect(() => random.password({ length })).toThrow()
-    })
-    it.each([
-      -1,
-      1.5,
-      '2',
-      false,
-      NaN,
-      Infinity,
-      -Infinity
-    ])('rejects invalid digits %s', (digits) => {
-      expect(() => random.password({ digits })).toThrow()
-    })
-    it.each([
-      -1,
-      1.5,
-      '2',
-      false,
-      NaN,
-      Infinity,
-      -Infinity
-    ])('rejects invalid specials %s', (specials) => {
-      expect(() => random.password({ specials })).toThrow()
-    })
-    it('rejects a length smaller than the default required characters', () => {
-      expect(() => random.password({ length: 1 })).toThrow()
-    })
-    it('rejects a length smaller than digits plus specials', () => {
-      expect(() => random.password({ length: 4, digits: 3, specials: 2 })).toThrow()
-    })
-    it('rejects a digit count greater than the length', () => {
-      expect(() => random.password({ length: 8, digits: 9, specials: 0 })).toThrow()
-    })
-    it('rejects a special count greater than the length', () => {
-      expect(() => random.password({ length: 8, digits: 0, specials: 9 })).toThrow()
-    })
-    it('accepts a length equal to digits plus specials', () => {
-      expectPassword(random.password({ length: 8, digits: 4, specials: 4 }), 8, 4, 4)
-    })
+  it('includes exactly one character per category at the minimum length', () => {
+    const password = random.password(Object.freeze({ length: 4 }))
+    for (const pattern of Object.values(CATEGORIES)) {
+      expect([...password].filter(char => pattern.test(char))).toHaveLength(1)
+    }
   })
-
-  describe('character sets', () => {
-    it('only generates printable ASCII characters excluding space', () => {
-      const password = random.password({ length: 256, digits: 64, specials: 64 })
-      expect(password).toMatch(/^[\x21-\x7E]+$/)
-      expect(password).not.toContain(' ')
-    })
-    it('only generates ASCII letters when digits and specials are disabled', () => {
-      const password = random.password({ length: 128, digits: 0, specials: 0 })
-      expect(password).toMatch(/^[a-zA-Z]+$/)
-    })
-    it('only generates ASCII digits when letters and specials are disabled', () => {
-      const password = random.password({ length: 128, digits: 128, specials: 0 })
-      expect(password).toMatch(/^[0-9]+$/)
-    })
-    it('only generates ASCII specials when letters and digits are disabled', () => {
-      const password = random.password({ length: 128, digits: 0, specials: 128 })
-      expect(password).toMatch(/^[\x21-\x7E]+$/)
-      expect(password).not.toMatch(/[a-zA-Z0-9]/)
-    })
-    it('supports all 32 ASCII special characters', () => {
-      const values = Array.from({ length: 32 }, (_, index) => index)
-      vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        buffer[0] = values.shift() ?? 0
-        return buffer
-      })
-      const password = random.password({ length: 32, digits: 0, specials: 32 })
-      const expected = Array.from({ length: 94 }, (_, index) => String.fromCharCode(index + 33))
-        .filter(char => SPECIAL.test(char))
-      expect(new Set(password)).toEqual(new Set(expected))
-      expect(new Set(password).size).toBe(32)
-    })
-    it('allows repeated characters', () => {
-      vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        buffer[0] = 0
-        return buffer
-      })
-      expect(random.password({ length: 8, digits: 0, specials: 0 })).toBe('AAAAAAAA')
-    })
+  it('ignores unknown options', () => {
+    expect(random.password({ unknown: true })).toHaveLength(20)
   })
-
-  describe('cryptographic randomness', () => {
-    it('uses crypto.getRandomValues instead of Math.random', () => {
-      const cryptoSpy = vi.spyOn(globalThis.crypto, 'getRandomValues')
-      const mathSpy = vi.spyOn(Math, 'random').mockImplementation(() => {
-        throw new Error('Math.random must not be used')
-      })
-      expectPassword(random.password({ length: 16, digits: 2, specials: 2 }), 16, 2, 2)
-      expect(cryptoSpy).toHaveBeenCalled()
-      expect(mathSpy).not.toHaveBeenCalled()
+  it.each([null, 42, 'password', [], new Date(), () => {}].map(options => [options]))('rejects non-plain options (%j)', (options) => {
+    expect(() => random.password(options)).toThrow('value must be an object')
+  })
+  it.each([null, 0, -1, 1.5, '20', true, NaN, Infinity])('rejects invalid length %s', (length) => {
+    expect(() => random.password({ length })).toThrow('invalid password options')
+  })
+  it.each([
+    { lowercase: 1 },
+    { uppercase: 'true' },
+    { digits: 0 },
+    { symbols: null }
+  ])('rejects non-boolean category options (%j)', (options) => {
+    expect(() => random.password(options)).toThrow('invalid password options')
+  })
+  it('requires an enabled category', () => {
+    expect(() => random.password(onlyCategory())).toThrow('at least one character category must be enabled')
+  })
+  it('requires enough characters to include each enabled category', () => {
+    expect(() => random.password({ length: 3 })).toThrow('length must be at least the number of enabled character categories')
+  })
+  it.each([undefined, {}])('throws when crypto.getRandomValues is unavailable (%j)', (crypto) => {
+    vi.stubGlobal('crypto', crypto)
+    expect(() => random.password()).toThrow('crypto.getRandomValues is unavailable')
+  })
+  it('draws remaining characters from the combined alphabet and securely shuffles the result', () => {
+    const cryptoSpy = mockRandomValues(0, 0, 0, 0, 93, 0, 0, 0, 0)
+    const mathSpy = vi.spyOn(Math, 'random').mockImplementation(() => {
+      throw new Error('Math.random must not be used')
     })
-    it('requests 32-bit unsigned random values', () => {
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        expect(buffer).toBeInstanceOf(Uint32Array)
-        expect(buffer).toHaveLength(1)
-        buffer[0] = 0
-        return buffer
-      })
-      expect(random.password({ length: 1, digits: 1, specials: 0 })).toBe('0')
-      expect(spy).toHaveBeenCalledTimes(1)
-    })
-    it.each([
-      ['first digit', { length: 1, digits: 1, specials: 0 }, 0, '0'],
-      ['last digit', { length: 1, digits: 1, specials: 0 }, 9, '9'],
-      ['first letter', { length: 1, digits: 0, specials: 0 }, 0, 'A'],
-      ['last letter', { length: 1, digits: 0, specials: 0 }, 51, 'z'],
-      ['first special', { length: 1, digits: 0, specials: 1 }, 0, '!'],
-      ['last special', { length: 1, digits: 0, specials: 1 }, 31, '~']
-    ])('selects the %s correctly', (name, options, index, expected) => {
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        buffer[0] = index
-        return buffer
-      })
-      expect(random.password(options)).toBe(expected)
-      expect(spy).toHaveBeenCalledTimes(1)
-    })
-    it('rejects out-of-range random values to avoid modulo bias', () => {
-      const values = [0xFFFFFFFF, 7]
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        buffer[0] = values.shift()
-        return buffer
-      })
-      expect(random.password({ length: 1, digits: 1, specials: 0 })).toBe('7')
-      expect(spy).toHaveBeenCalledTimes(2)
-      expect(values).toEqual([])
-    })
-    it('accepts the maximum unsigned 32-bit value when the charset size divides 2^32', () => {
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        buffer[0] = 0xFFFFFFFF
-        return buffer
-      })
-      // The special charset contains 32 characters
-      expect(random.password({ length: 1, digits: 0, specials: 1 })).toBe('~')
-      expect(spy).toHaveBeenCalledTimes(1)
-    })
-    it('uses secure Fisher-Yates shuffle', () => {
-      const values = [0, 9, 1, 0, 51, 0, 0, 0, 0]
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        if (!values.length) throw new Error('Unexpected random draw')
-        buffer[0] = values.shift()
-        return buffer
-      })
-      // Initial characters: 0, 9, ", A, z
-      // Shuffling with index 0 at each step produces: 9, ", A, z, 0
-      expect(random.password({ length: 5, digits: 2, specials: 1 })).toBe('9"Az0')
-      // 5 character draws + 4 Fisher-Yates draws
-      expect(spy).toHaveBeenCalledTimes(9)
-      expect(values).toEqual([])
-    })
-    it('applies rejection sampling during the shuffle', () => {
-      const values = [0, 1, 2, 0xFFFFFFFF, 0, 0]
-      const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((buffer) => {
-        if (!values.length) throw new Error('Unexpected random draw')
-        buffer[0] = values.shift()
-        return buffer
-      })
-      // Initial characters: A, B, C
-      // The first shuffle draw is rejected for size 3
-      expect(random.password({ length: 3, digits: 0, specials: 0 })).toBe('BCA')
-      expect(spy).toHaveBeenCalledTimes(6)
-      expect(values).toEqual([])
-    })
+    expect(random.password({ length: 5 })).toBe('A0!~a')
+    expect(cryptoSpy).toHaveBeenCalledTimes(9)
+    expect(mathSpy).not.toHaveBeenCalled()
+  })
+  it.each([
+    [0, '0', 1],
+    [4294967289, '9', 1],
+    [4294967290, '7', 2],
+    [0xFFFFFFFF, '7', 2]
+  ])('handles the rejection boundary for a digit draw of %s', (value, character, draws) => {
+    const spy = mockRandomValues(value, 7)
+    expect(random.password({ length: 1, ...onlyCategory('digits') })).toBe(character)
+    expect(spy).toHaveBeenCalledTimes(draws)
+  })
+  it('accepts the largest unsigned 32-bit value for the 32-symbol alphabet', () => {
+    const spy = mockRandomValues(0xFFFFFFFF)
+    expect(random.password({ length: 1, ...onlyCategory('symbols') })).toBe('~')
+    expect(spy).toHaveBeenCalledOnce()
+  })
+  it('rejects values outside complete groups during the shuffle', () => {
+    const spy = mockRandomValues(0, 1, 2, 0xFFFFFFFF, 0, 0)
+    expect(random.password({ length: 3, ...onlyCategory('lowercase') })).toBe('bca')
+    expect(spy).toHaveBeenCalledTimes(6)
   })
 })

@@ -1,22 +1,19 @@
 ---
 
 title: random
-description: Utility functions for generating random numbers, selecting values, sampling generators, and shuffling arrays.
+description: Utilities for generating random values, shuffling arrays, and creating cryptographically secure UUIDs and passwords.
 ---
 
 # random
 
-Utility functions for generating random numbers, selecting values, sampling generators, and shuffling arrays.
+Utilities for generating random values, shuffling arrays, and creating cryptographically secure UUIDs and passwords.
 
 
 ::: warning Security considerations
 
-Most functions in this utility rely on `Math.random()` and are intended for non-security-sensitive use cases such as
-data sampling, array shuffling, and test fixtures. They must not be used to generate tokens, keys, secrets, session
-identifiers, or other values requiring cryptographic unpredictability.
+`random.integer()`, `random.number()`, `random.choice()`, and `random.shuffle()` use `Math.random()` and are suitable for tasks such as data sampling and test fixtures. `random.sample()` uses the caller's generator.
 
-The `random.password()` function is an exception. It uses `crypto.getRandomValues()` with rejection sampling and a
-secure Fisher-Yates shuffle to generate cryptographically secure passwords.
+`random.uuid()` and `random.password()` use native Web Crypto for cryptographically secure generation. Both throw if their required API is unavailable.
 
 :::
 
@@ -165,9 +162,21 @@ const result = random.shuffle(source)
 ```
 
 
+## uuid
+
+Returns a cryptographically secure version 4 UUID as a 36-character string using `globalThis.crypto.randomUUID()`.
+
+Browsers require a secure context, such as a page served over HTTPS. [MDN reference for randomUUID](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID)
+
+### Example
+
+```js
+const id = random.uuid()
+```
+
 ## password
 
-Generates a cryptographically secure random password with a configurable length and character composition.
+Returns a cryptographically secure password string using `globalThis.crypto.getRandomValues()`. This browser API is available in both secure and insecure contexts. [MDN reference for getRandomValues](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)
 
 ### Signature
 
@@ -179,78 +188,22 @@ random.password(options = {})
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `length` | Integer | `12` | Total number of characters |
-| `digits` | Integer | `1` | Exact number of digits |
-| `specials` | Integer | `1` | Exact number of special characters |
+| `length` | Integer | `20` | Total number of characters |
+| `lowercase` | Boolean | `true` | Enable ASCII lowercase letters (`a-z`) |
+| `uppercase` | Boolean | `true` | Enable ASCII uppercase letters (`A-Z`) |
+| `digits` | Boolean | `true` | Enable ASCII digits (`0-9`) |
+| `symbols` | Boolean | `true` | Enable the 32 printable ASCII punctuation characters |
 
-The remaining characters are ASCII letters (`a-z`, `A-Z`).
-
-### Returns
-
-A randomly generated password as a string.
-
-The password contains exactly the requested number of digits and special characters, with the remaining positions filled by letters.
-
-All characters are selected from printable ASCII characters (codes 33 to 126), excluding spaces.
+The password includes at least one character from each enabled category. Remaining characters are drawn from the combined enabled character sets. Rejection sampling avoids modulo bias, and a secure Fisher-Yates shuffle randomizes character positions.
 
 ### Examples
 
-Generate a password with default options:
-
 ```js
 random.password()
-// 12 characters: 10 letters, 1 digit, 1 special
-```
-
-Generate a longer password:
-
-```js
-random.password({ length: 20 })
-// 20 characters: 18 letters, 1 digit, 1 special
-```
-
-Customize the character composition:
-
-```js
-random.password({ length: 16, digits: 4, specials: 3 })
-// 16 characters: 9 letters, 4 digits, 3 specials
-```
-
-Generate a password containing letters only:
-
-```js
-random.password({ length: 16, digits: 0, specials: 0 })
-// 16 letters
-```
-
-Generate a numeric password:
-
-```js
-random.password({ length: 8, digits: 8, specials: 0 })
-// 8 digits
-```
-
-Generate a password without letters:
-
-```js
-random.password({ length: 12, digits: 6, specials: 6 })
-// 6 digits and 6 special characters
+random.password({ length: 24 })
+random.password({ length: 8, lowercase: false, uppercase: false, symbols: false })
 ```
 
 ### Validation
 
-- `options` must be a plain object.
-- `length` must be a positive integer.
-- `digits` and `specials` must be non-negative integers.
-- `length` must be greater than or equal to `digits + specials`.
-
-Invalid options throw an error.
-
-```js
-random.password({ length: 0 })
-// Throws: length must be a positive integer
-
-random.password({ length: 4, digits: 3, specials: 2 })
-// Throws: length must be greater than or equal to digits plus specials
-```
-
+The optional argument must be a plain object. The length must be a positive integer and category options must be booleans. At least one category must be enabled, and the length must be at least the number of enabled categories.
