@@ -43,10 +43,12 @@ The following shapes are registered by default:
 | `polyline` | Polyline symbol |
 | `rect` | Rectangle |
 | `rounded-rect` | Rectangle with rounded corners |
-| `star-4` | Four-branch star |
-| `star-5` | Five-branch star |
-| `star-6` | Six-branch star |
-| `star` | Alias for `star-5` |
+| `star` | Star with a configurable branch count and inner radius ratio |
+| `star3`, `star-3` | Three-branch star |
+| `star4`, `star-4` | Four-branch star |
+| `star5`, `star-5` | Five-branch star |
+| `star6`, `star-6` | Six-branch star |
+| `star8`, `star-8` | Eight-branch star |
 | `target` | Target symbol |
 | `triangle` | Upward-pointing triangle |
 | `triangle-down` | Downward-pointing triangle |
@@ -70,8 +72,8 @@ Creates a donut chart from a collection of slices.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `slices` | `object[]` | yes | Slices composing the donut |
-| `slices[].value` | `number` | yes | Value of the slice. Slice angles are computed relative to the sum of all values |
+| `slices` | `object[]` | no | Slices composing the donut. Defaults to an empty array |
+| `slices[].value` | `number` | yes | Positive, finite value of the slice. Slice angles are computed relative to the sum of the included values |
 | `slices[].color` | `string` | no | Fill color of the slice |
 | `slices[].opacity` | `number` | no | Opacity of the slice |
 | `slices[].label` | `string \| number` | no | Plain text for the slice's SVG title |
@@ -81,7 +83,7 @@ Creates a donut chart from a collection of slices.
 
 The stroke defined on the shape is applied to each slice.
 
-The sum of the slice values must be greater than zero.
+The builder skips slices without a positive, finite value. Include at least one such slice to draw the chart.
 
 #### Example
 
@@ -119,6 +121,41 @@ const shape = factory.build({
 })
 ```
 
+### star
+
+Creates a closed star outline with evenly spaced outer tips, starting at the top. Each pair of adjacent tips has an inner vertex halfway between them in angle.
+
+#### Additional parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `branches` | integer | `5` | Number of branches, greater than or equal to 3. |
+| `innerRadiusRatio` | number | `0.4` | Ratio between the inner and outer radii, strictly between 0 and 1. |
+
+Increasing `branches` adds more tips and decreases the angle between neighboring tips. The inner radius is the outer radius multiplied by `innerRadiusRatio`. Smaller ratios pull the inner vertices toward the center, creating deeper gaps between the tips. Larger ratios move the inner vertices toward the outer tips' radius, making the outline fuller.
+
+The predefined variants `star3`, `star4`, `star5`, `star6`, and `star8` each use the branch count in their name, even if a different `branches` value is supplied. All accept a custom `innerRadiusRatio`. **`star8` defaults to `0.5`**. The other predefined variants default to `0.4`.
+
+#### Examples
+
+```js
+const shape = factory.build({
+  shape: 'star',
+  branches: 6,
+  innerRadiusRatio: 0.8,
+  color: 'red'
+})
+```
+
+| Branches | Inner radius ratio | Preview |
+| ---: | ---: | --- |
+| 3 | `0.2` | ![Three-branch star with an inner radius ratio of 0.2](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-3-ratio-0.2.svg) |
+| 4 | `0.4` | ![Four-branch star with an inner radius ratio of 0.4](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-4-ratio-0.4.svg) |
+| 5 | `0.6` | ![Five-branch star with an inner radius ratio of 0.6](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-5-ratio-0.6.svg) |
+| 6 | `0.8` | ![Six-branch star with an inner radius ratio of 0.8](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-6-ratio-0.8.svg) |
+| 8 | `0.2` | ![Eight-branch star with an inner radius ratio of 0.2](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-8-ratio-0.2.svg) |
+| 10 | `0.6` | ![Ten-branch star with an inner radius ratio of 0.6](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-10-ratio-0.6.svg) |
+
 ### wind-barb
 
 Creates a meteorological wind barb representing wind speed.
@@ -128,7 +165,7 @@ Creates a meteorological wind barb representing wind speed.
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `speed` | `number` | no | Wind speed in knots. Defaults to `0` |
-| `direction` | `number` | no | Wind direction in degrees, indicating the direction from which the wind is coming. Defaults to `0` |
+| `direction` | `number` | no | Direction the wind comes from, measured clockwise in degrees from the upward-pointing shaft. Defaults to `0` |
 | `anchorRadius` | `number` | no | Radius of the anchor circle. Defaults to `8`. Set to `0` to omit the circle. |
 
 The speed is clamped to zero for negative values and rounded to the nearest multiple of `5` knots.
