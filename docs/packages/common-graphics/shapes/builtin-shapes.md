@@ -43,12 +43,7 @@ The following shapes are registered by default:
 | `polyline` | Polyline symbol |
 | `rect` | Rectangle |
 | `rounded-rect` | Rectangle with rounded corners |
-| `star` | Star with a configurable branch count and inner radius ratio |
-| `star3`, `star-3` | Three-branch star |
-| `star4`, `star-4` | Four-branch star |
-| `star5`, `star-5` | Five-branch star |
-| `star6`, `star-6` | Six-branch star |
-| `star8`, `star-8` | Eight-branch star |
+| `star` | Star with a configurable branch count and inner radius ratio, plus [predefined variants](#star-variants) |
 | `target` | Target symbol |
 | `triangle` | Upward-pointing triangle |
 | `triangle-down` | Downward-pointing triangle |
@@ -102,6 +97,13 @@ const shape = factory.build({
 })
 ```
 
+| Slice values (red, blue) | `innerRadius` | Appearance | Preview |
+| --- | --- | --- | --- |
+| `[30, 70]` | `20` (default) | Default slice opacity and transparent center | ![Donut with 30% and 70% slices at the default inner radius](../../../../packages/common-graphics/test/shapes/fixtures/donut-default-radius.svg) |
+| `[50, 50]` | `20` (default) | Default slice opacity and transparent center | ![Donut with two equal slices](../../../../packages/common-graphics/test/shapes/fixtures/donut-equal-slices.svg) |
+| `[30, 70]` | `35` | Default slice opacity and transparent center | ![Donut with an inner radius of 35](../../../../packages/common-graphics/test/shapes/fixtures/donut-custom-radius.svg) |
+| `[30, 70]` | `35` | Red slice opacity `0.4`, center color `gold`, slice labels `First slice` and `Second slice` | ![Donut with a translucent red slice and gold center](../../../../packages/common-graphics/test/shapes/fixtures/donut-styled-slices.svg) |
+
 ### pie
 
 Creates a pie chart from a collection of slices.
@@ -121,6 +123,13 @@ const shape = factory.build({
 })
 ```
 
+| Slice values (red, blue) | `innerRadius` | Appearance | Preview |
+| --- | --- | --- | --- |
+| `[30, 70]` | `0` (default) | Default slice opacity and transparent center | ![Pie with 30% and 70% slices at the default inner radius](../../../../packages/common-graphics/test/shapes/fixtures/pie-default-radius.svg) |
+| `[50, 50]` | `0` (default) | Default slice opacity and transparent center | ![Pie with two equal slices](../../../../packages/common-graphics/test/shapes/fixtures/pie-equal-slices.svg) |
+| `[30, 70]` | `35` | Default slice opacity and transparent center | ![Pie with an inner radius of 35](../../../../packages/common-graphics/test/shapes/fixtures/pie-custom-radius.svg) |
+| `[30, 70]` | `35` | Red slice opacity `0.4`, center color `gold`, slice labels `First slice` and `Second slice` | ![Pie with a translucent red slice and gold center](../../../../packages/common-graphics/test/shapes/fixtures/pie-styled-slices.svg) |
+
 ### star
 
 Creates a closed star outline with evenly spaced outer tips, starting at the top. Each pair of adjacent tips has an inner vertex halfway between them in angle.
@@ -133,8 +142,6 @@ Creates a closed star outline with evenly spaced outer tips, starting at the top
 | `innerRadiusRatio` | number | `0.4` | Ratio between the inner and outer radii, strictly between 0 and 1. |
 
 Increasing `branches` adds more tips and decreases the angle between neighboring tips. The inner radius is the outer radius multiplied by `innerRadiusRatio`. Smaller ratios pull the inner vertices toward the center, creating deeper gaps between the tips. Larger ratios move the inner vertices toward the outer tips' radius, making the outline fuller.
-
-The predefined variants `star3`, `star4`, `star5`, `star6`, and `star8` each use the branch count in their name, even if a different `branches` value is supplied. All accept a custom `innerRadiusRatio`. **`star8` defaults to `0.5`**. The other predefined variants default to `0.4`.
 
 #### Examples
 
@@ -151,10 +158,23 @@ const shape = factory.build({
 | ---: | ---: | --- |
 | 3 | `0.2` | ![Three-branch star with an inner radius ratio of 0.2](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-3-ratio-0.2.svg) |
 | 4 | `0.4` | ![Four-branch star with an inner radius ratio of 0.4](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-4-ratio-0.4.svg) |
+| 5 (default) | `0.4` (default) | ![Default five-branch star with an inner radius ratio of 0.4](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-5-ratio-0.4.svg) |
 | 5 | `0.6` | ![Five-branch star with an inner radius ratio of 0.6](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-5-ratio-0.6.svg) |
 | 6 | `0.8` | ![Six-branch star with an inner radius ratio of 0.8](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-6-ratio-0.8.svg) |
 | 8 | `0.2` | ![Eight-branch star with an inner radius ratio of 0.2](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-8-ratio-0.2.svg) |
 | 10 | `0.6` | ![Ten-branch star with an inner radius ratio of 0.6](../../../../packages/common-graphics/test/shapes/fixtures/star-branches-10-ratio-0.6.svg) |
+
+#### Star variants
+
+The predefined variants use the branch count in their name, even if a different `branches` value is supplied. All accept a custom `innerRadiusRatio`. **`star8` defaults to `0.5`**. The other predefined variants default to `0.4`.
+
+| Shape | Description |
+|---|---|
+| `star3`, `star-3` | Three-branch star |
+| `star4`, `star-4` | Four-branch star |
+| `star5`, `star-5` | Five-branch star |
+| `star6`, `star-6` | Six-branch star |
+| `star8`, `star-8` | Eight-branch star |
 
 ### wind-barb
 
@@ -209,3 +229,14 @@ const shape = factory.build({
   }
 })
 ```
+
+| `speed` (knots) | `direction` (degrees) | `anchorRadius` | Preview |
+| ---: | ---: | ---: | --- |
+| 0 (default) | 0 (default) | 8 (default) | ![Calm wind with the default anchor circle](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-calm.svg) |
+| 5 | 0 | 8 | ![Five knots shown with a half barb](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-half-barb.svg) |
+| 10 | 0 | 8 | ![Ten knots shown with a full barb](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-full-barb.svg) |
+| 50 | 0 | 8 | ![Fifty knots shown with a pennant](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-pennant.svg) |
+| 65 | 0 | 8 | ![A pennant, a full barb and a half barb representing 65 knots](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-combined.svg) |
+| 65 | 225 | 8 | ![A 65-knot wind barb rotated 225 degrees clockwise](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-rotated.svg) |
+| 65 | 0 | 0 | ![A 65-knot wind barb with the anchor circle omitted](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-no-anchor.svg) |
+| 65 | 0 | 14 | ![A 65-knot wind barb with an anchor radius of 14](../../../../packages/common-graphics/test/shapes/fixtures/wind-barb-large-anchor.svg) |

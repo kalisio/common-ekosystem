@@ -1,0 +1,12 @@
+<svg width="50" height="50" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible" xmlns="http://www.w3.org/2000/svg"><style>
+  .graphiks-donut-slice { cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+  .graphiks-donut-slice:hover { opacity: 0.8; transform-origin: center; transform: scale(1.05); }
+</style><g><path d="M 50 0
+        A 50 50 0 0 1 50 100
+        L 50 70
+        A 20 20 0 0 0 50 30
+        Z" fill="red" class="graphiks-donut-slice"></path><path d="M 50 100
+        A 50 50 0 0 1 49.99999999999999 0
+        L 49.99999999999999 30
+        A 20 20 0 0 0 50 70
+        Z" fill="blue" class="graphiks-donut-slice"></path></g></svg>

@@ -137,6 +137,45 @@ describe('built-in shapes', () => {
       if (name.startsWith('star')) await compareWithSVGFixture(shape, name)
     })
   }
+  describe('documentation previews', () => {
+    const slices = [{ value: 30, color: 'red' }, { value: 70, color: 'blue' }]
+
+    describe.each(['donut', 'pie'])('%s', (shape) => {
+      it.each([
+        ['default-radius', { slices }],
+        ['equal-slices', { slices: slices.map((slice) => ({ ...slice, value: 50 })) }],
+        ['custom-radius', { slices, innerRadius: 35 }],
+        ['styled-slices', {
+          slices: [
+            { value: 30, color: 'red', opacity: 0.4, label: 'First slice' },
+            { value: 70, color: 'blue', label: 'Second slice' }
+          ],
+          innerRadius: 35,
+          center: { color: 'gold' }
+        }]
+      ])('renders the %s preview', async (name, params) => {
+        await compareWithSVGFixture(factory.build({ shape, ...params }), `${shape}-${name}`)
+      })
+    })
+
+    it('renders the default star preview', async () => {
+      await compareWithSVGFixture(factory.build({ shape: 'star', color: 'red' }), 'star-branches-5-ratio-0.4')
+    })
+
+    it.each([
+      ['calm', {}],
+      ['half-barb', { speed: 5 }],
+      ['full-barb', { speed: 10 }],
+      ['pennant', { speed: 50 }],
+      ['combined', { speed: 65 }],
+      ['rotated', { speed: 65, direction: 225 }],
+      ['no-anchor', { speed: 65, anchorRadius: 0 }],
+      ['large-anchor', { speed: 65, anchorRadius: 14 }]
+    ])('renders the %s wind barb preview', async (name, params) => {
+      const shape = factory.build({ shape: 'wind-barb', color: 'red', stroke: { color: 'red', width: 2 }, ...params })
+      await compareWithSVGFixture(shape, `wind-barb-${name}`)
+    })
+  })
   describe('star', () => {
     it('defaults to five branches and an inner radius ratio of 0.4', () => {
       const defaults = factory.build({ shape: 'star' })
