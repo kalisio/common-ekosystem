@@ -3,7 +3,6 @@
   "description": "shape-studio example",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@10.34.5",
   "standard": {
     "globals": [
       "Vue",
