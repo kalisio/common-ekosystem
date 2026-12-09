@@ -36,9 +36,17 @@ describe('SVG', () => {
       const markup = toSVG({ ...mockParams, width: 32.125, height: 20.25 }, { svgCache })
       expect(markup).toContain('width="32.125" height="20.25"')
     })
-    it('should apply margin to viewBox', () => {
+    it('should extend the viewBox so that the margin is expressed in pixels', () => {
       const svg = toSVG(mockParams, { svgCache })
-      expect(svg).toContain('viewBox="-10 -10 120 120"')
+      expect(svg).toContain('viewBox="-5.5556 -5.5556 111.1112 111.1112"')
+    })
+    it('should compute the viewBox margin on each axis for a non square shape', () => {
+      const svg = toSVG({ ...mockParams, width: 48, height: 24, margin: 2 }, { svgCache })
+      expect(svg).toContain('viewBox="-2.1739 -4.5455 104.3478 109.091"')
+    })
+    it('should support a fractional margin', () => {
+      const svg = toSVG({ ...mockParams, width: 24, height: 24, margin: 1.5 }, { svgCache })
+      expect(svg).toContain('viewBox="-3.3333 -3.3333 106.6666 106.6666"')
     })
     it('should default margin to 0', () => {
       delete mockParams.margin

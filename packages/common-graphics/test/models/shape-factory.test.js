@@ -190,15 +190,23 @@ describe('ShapeFactory', () => {
     })
     it('throws when buildFn returns a negative margin', () => {
       factory.register('bad', vi.fn(() => ({ width: 32, height: 32, margin: -2 })))
-      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.margin must be a non negative integer')
+      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.margin must be a non negative number')
     })
     it('throws when buildFn returns no margin', () => {
       factory.register('bad', vi.fn(() => ({ width: 32, height: 32 })))
-      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.margin must be a non negative integer')
+      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.margin must be a non negative number')
     })
     it('accepts a margin of 0', () => {
       factory.register('flat', vi.fn(() => ({ width: 32, height: 32, margin: 0 })))
       expect(() => factory.build({ shape: 'flat' })).not.toThrow()
+    })
+    it('accepts a fractional margin', () => {
+      factory.register('thin', vi.fn(() => ({ width: 32, height: 32, margin: 1.5 })))
+      expect(factory.build({ shape: 'thin' }).margin).toBe(1.5)
+    })
+    it.each([[32, 32, 32], [32, 16, 16], [16, 32, 20]])('throws when the margin is not lower than the dimensions (%s x %s, margin %s)', (width, height, margin) => {
+      factory.register('bad', vi.fn(() => ({ width, height, margin })))
+      expect(() => factory.build({ shape: 'bad' })).toThrow('shape.margin must be lower than shape.width and shape.height')
     })
   })
 

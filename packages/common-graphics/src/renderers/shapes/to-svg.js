@@ -1,6 +1,6 @@
 import { assert, is } from '@kalisio/common-core/predicates'
 import { getLogger } from '@kalisio/common-core/runtime'
-import { cast } from '@kalisio/common-core/utilities'
+import { cast, math } from '@kalisio/common-core/utilities'
 import { svg } from '../../utilities/svg.js'
 
 const logger = getLogger(['common-graphics', 'to-svg'])
@@ -9,6 +9,12 @@ const TRANSFORM_ORDER = ['rotate', 'translate', 'scale', 'skewX', 'skewY']
 function toClassNames (classes) {
   if (is.array(classes)) return classes.filter(is.nonEmptyString).join(' ')
   return is.nonEmptyString(classes) ? classes : ''
+}
+
+// The margin is the stroke width in pixels. The viewBox is extended so that the geometry (0..100) is drawn
+// in (size - margin) pixels, which leaves room for the half of the non-scaling stroke drawn outside it.
+function toViewBoxMargin (size, margin) {
+  return math.round(50 * margin / (size - margin), 4)
 }
 
 function toScale (height) {
@@ -31,11 +37,12 @@ export function toSVG (params, context) {
   }
 
   const margin = params.margin ?? 0
-  const extent = 100 + margin * 2
+  const marginX = toViewBoxMargin(params.width, margin)
+  const marginY = toViewBoxMargin(params.height, margin)
   const attributes = {
     width: params.width,
     height: params.height,
-    viewBox: `${-margin} ${-margin} ${extent} ${extent}`,
+    viewBox: `${-marginX} ${-marginY} ${math.round(100 + marginX * 2, 4)} ${math.round(100 + marginY * 2, 4)}`,
     preserveAspectRatio: 'none',
     overflow: 'visible'
   }

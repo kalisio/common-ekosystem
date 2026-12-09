@@ -47,7 +47,8 @@ export class ShapeFactory {
     assert.all([
       { value: shape.width, validator: is.positive, message: 'shape.width must be a positive number' },
       { value: shape.height, validator: is.positive, message: 'shape.height must be a positive number' },
-      { value: shape.margin, validator: is.nonNegativeInteger, message: 'shape.margin must be a non negative integer' }
+      { value: shape.margin, validator: is.nonNegative, message: 'shape.margin must be a non negative number' },
+      { value: shape.margin, validator: (v) => v < Math.min(shape.width, shape.height), message: 'shape.margin must be lower than shape.width and shape.height' }
     ])
     const renderParams = cacheKey ? { ...shape, key: cacheKey } : shape
     return {
