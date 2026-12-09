@@ -17,9 +17,22 @@ function toViewBoxMargin (size, margin) {
   return math.round(50 * margin / (size - margin), 4)
 }
 
-function toScale (height) {
+// Converts pixels into viewBox units along the Y axis, one unit being (height - margin) / 100 pixels (see toViewBoxMargin())
+function toScale (height, margin = 0) {
   assert.that(height, is.positive, 'height must be a positive number')
-  return 100 / height
+  return 100 / (height - margin)
+}
+
+// With preserveAspectRatio="none" a non square shape stretches the X axis differently from the Y axis,
+// overlays are scaled back along X by this factor so that a unit has the same length on both axes.
+function toAspectRatioCorrection ({ width, height, margin = 0 }) {
+  if (!is.positive(width) || !is.positive(height) || width === height) return 1
+  return math.round((height - margin) / (width - margin), 4)
+}
+
+// Frame centered on the overlay origin
+function toFrame (width, height) {
+  return { x: math.round(-width / 2, 4), y: math.round(-height / 2, 4), width: math.round(width, 4), height: math.round(height, 4) }
 }
 
 export function toSVG (params, context) {
@@ -62,9 +75,9 @@ export function toSVGStyleElement (params) {
 }
 
 export function toSVGTextElement (params) {
-  const { text, height } = params
+  const { text, height, margin } = params
   if (is.empty(text?.label)) return ''
-  const size = (text.size ?? 12) * toScale(height)
+  const size = math.round((text.size ?? 12) * toScale(height, margin), 4)
   const transform = getSVGTransform(text.transform)
   const attributes = {
     'text-anchor': 'middle',
@@ -80,24 +93,29 @@ export function toSVGTextElement (params) {
     // Preserve the text element's existing transform in addition to the overlay transform.
     transform
   }
-  return toSVGOverlayElement(svg.element('text', attributes, svg.escape(text.label)), text.origin, transform)
+  return toSVGOverlayElement(svg.element('text', attributes, svg.escape(text.label)), text.origin, transform, toAspectRatioCorrection(params))
 }
 
-function toSVGOverlayElement (element, origin, transform) {
+// The aspect ratio correction is applied before the overlay transform so that a rotation is not distorted
+function toSVGOverlayElement (element, origin, transform, correction = 1) {
   const content = transform ? svg.element('g', { transform }, element) : element
   const [x, y] = origin ?? [50, 50]
-  return svg.element('g', { transform: getSVGTransform({ translate: [x, y] }) }, content)
+  const scale = correction === 1 ? undefined : [correction, 1]
+  return svg.element('g', { transform: getSVGTransform({ translate: [x, y], scale }) }, content)
 }
 
 export function toSVGIconElement (params) {
-  const { icon, height } = params
+  const { icon, height, margin } = params
   if (!icon) return ''
   const classNames = toClassNames(icon.classes)
   if (!classNames && !icon.url && !icon.symbol) return ''
 
+  const correction = toAspectRatioCorrection(params)
+  // Width in overlay units covering the whole shape once scaled back along X
+  const fullWidth = 100 / correction
   let element
   if (classNames) {
-    const size = (icon.size ?? 12) * toScale(height)
+    const size = math.round((icon.size ?? 12) * toScale(height, margin), 4)
     const colorStyle = icon.color ? `color:${icon.color};` : ''
     const style = `font-size:${size}px;${colorStyle}`
     const iconElement = svg.element('i', { style, class: classNames }, '')
@@ -105,16 +123,17 @@ export function toSVGIconElement (params) {
       xmlns: 'http://www.w3.org/1999/xhtml',
       style: 'display:flex;align-items:center;justify-content:center;height:100%;width:100%;'
     }, iconElement)
-    element = svg.element('foreignObject', { x: -50, y: -50, width: 100, height: 100 }, div)
+    element = svg.element('foreignObject', toFrame(fullWidth, 100), div)
   } else {
-    const size = is.defined(icon.size) ? icon.size * toScale(height) : 100
-    const offset = -size / 2
-    const frame = { x: offset, y: offset, width: size, height: size }
+    // An unsized icon fills the whole shape, its aspect ratio being preserved by the 'meet' behavior
+    const frame = is.defined(icon.size)
+      ? toFrame(icon.size * toScale(height, margin), icon.size * toScale(height, margin))
+      : toFrame(fullWidth, 100)
     element = icon.symbol
       ? svg.element('svg', { ...frame, opacity: icon.opacity ?? 1, fill: icon.color ?? '#000000' }, svg.element('use', { href: icon.symbol }))
       : svg.element('image', { href: icon.url, ...frame, preserveAspectRatio: 'xMidYMid meet' })
   }
-  return toSVGOverlayElement(element, icon.origin, getSVGTransform(icon.transform))
+  return toSVGOverlayElement(element, icon.origin, getSVGTransform(icon.transform), correction)
 }
 
 export function toSVGTitleElement ({ label }) {

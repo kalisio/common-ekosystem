@@ -59,9 +59,6 @@ export default withMermaid(
       ssr: {
         noExternal: ['@kalisio/vitepress-theme']
       }
-    },
-    async buildEnd (siteConfig) {
-      await buildKnowledge(siteConfig)
     }
   })
 )

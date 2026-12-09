@@ -163,6 +163,26 @@ describe('SVG', () => {
       const result = toSVGTextElement({ text: { label: 'Test', size: 12 }, height: 50 })
       expect(result).toContain('font-size="24px"')
     })
+    it('should take the margin into account in the font size', () => {
+      const result = toSVGTextElement({ text: { label: 'Test', size: 12 }, height: 24, margin: 2 })
+      expect(result).toContain('font-size="54.5455px"')
+    })
+    it('should not scale back the text of a square shape', () => {
+      const result = toSVGTextElement({ text: { label: 'Test' }, width: 24, height: 24, margin: 2 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\)"><text /)
+    })
+    it('should scale back the text of a non square shape along X', () => {
+      const result = toSVGTextElement({ text: { label: 'Test' }, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)"><text /)
+    })
+    it('should take the margin into account in the aspect ratio correction', () => {
+      const result = toSVGTextElement({ text: { label: 'Test' }, width: 48, height: 24, margin: 2 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.4783 1\)"><text /)
+    })
+    it('should rotate the text of a non square shape after the aspect ratio correction', () => {
+      const result = toSVGTextElement({ text: { label: 'Test', transform: { rotate: [45] } }, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)"><g transform="rotate\(45\)"><text /)
+    })
     it('should apply text color', () => {
       const result = toSVGTextElement({ text: { label: 'Test', color: 'red' }, height: 100 })
       expect(result).toContain('fill="red"')
@@ -281,6 +301,33 @@ describe('SVG', () => {
     it('should apply icon size with scale', () => {
       const result = toSVGIconElement({ icon: { classes: 'fa fa-star', size: 16 }, height: 50 })
       expect(result).toContain('font-size:32px')
+    })
+    it('should take the margin into account in the icon size', () => {
+      const classes = toSVGIconElement({ icon: { classes: 'fa fa-star', size: 12 }, height: 24, margin: 2 })
+      expect(classes).toContain('font-size:54.5455px')
+      const url = toSVGIconElement({ icon: { url: 'icon.png', size: 11 }, height: 24, margin: 2 })
+      expect(url).toContain('x="-25" y="-25" width="50" height="50"')
+    })
+    it('should widen the classes icon frame of a non square shape so that it covers the whole shape', () => {
+      const result = toSVGIconElement({ icon: { classes: 'fa fa-star' }, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)"><foreignObject x="-100" y="-50" width="200" height="100">/)
+    })
+    it.each([
+      [{ url: 'icon.png' }, '<image href="icon.png" x="-100" y="-50" width="200" height="100"'],
+      [{ symbol: '#pin' }, '<svg x="-100" y="-50" width="200" height="100"']
+    ])('should make an unsized %j icon cover the whole non square shape', (icon, markup) => {
+      const result = toSVGIconElement({ icon, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)">/)
+      expect(result).toContain(markup)
+    })
+    it('should keep a sized icon square on a non square shape', () => {
+      const result = toSVGIconElement({ icon: { url: 'icon.png', size: 12 }, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)">/)
+      expect(result).toContain('x="-25" y="-25" width="50" height="50"')
+    })
+    it('should rotate an icon of a non square shape after the aspect ratio correction', () => {
+      const result = toSVGIconElement({ icon: { symbol: '#pin', transform: { rotate: [45] } }, width: 48, height: 24 })
+      expect(result).toMatch(/^<g transform="translate\(50 50\) scale\(0.5 1\)"><g transform="rotate\(45\)"><svg /)
     })
     it('should apply icon color', () => {
       const result = toSVGIconElement({ icon: { classes: 'fa fa-star', color: 'blue' }, height: 100 })
