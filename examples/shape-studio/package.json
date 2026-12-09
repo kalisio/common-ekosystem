@@ -27,7 +27,6 @@
     "@kalisio/common-graphics": "workspace:*"
   },
   "engines": {
-    "node": ">=20",
-    "pnpm": ">=10"
+    "node": ">=24"
   }
 }

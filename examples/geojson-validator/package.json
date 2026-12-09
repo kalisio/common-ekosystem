@@ -28,7 +28,6 @@
     "maplibre-gl": "catalog:"
   },
   "engines": {
-    "node": ">=20",
-    "pnpm": ">=10"
+    "node": ">=24"
   }
 }
