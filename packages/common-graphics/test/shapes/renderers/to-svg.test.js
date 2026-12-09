@@ -216,7 +216,7 @@ describe('SVG', () => {
     it('should apply transform relative to the center', () => {
       const result = toSVGTextElement({ text: { label: 'Test', transform: { translate: [0, 75] } }, height: 100 })
       expect(result).toMatch(/^<g transform="translate\(50 50\)"><g transform="translate\(0 75\)"><text [^>]*>Test<\/text><\/g><\/g>$/)
-      expect(result).toMatch(/<text [^>]*transform="translate\(0 75\)"/)
+      expect(result).not.toMatch(/<text [^>]*transform=/)
     })
     it('omits empty overlay transforms', () => {
       const result = toSVGTextElement({ text: { label: 'Test', transform: {} }, height: 100 })

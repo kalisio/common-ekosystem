@@ -89,9 +89,7 @@ export function toSVGTextElement (params) {
     'font-style': text.style || undefined,
     'font-weight': text.weight || undefined,
     'font-variant': text.variant || undefined,
-    cursor: text.cursor || undefined,
-    // Preserve the text element's existing transform in addition to the overlay transform.
-    transform
+    cursor: text.cursor || undefined
   }
   return toSVGOverlayElement(svg.element('text', attributes, svg.escape(text.label)), text.origin, transform, toAspectRatioCorrection(params))
 }
