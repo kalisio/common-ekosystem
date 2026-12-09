@@ -4,7 +4,7 @@ import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
 import { computeShapeSize, renderCacheKey, setupStandardShape } from '../helpers.js'
 
 function computeStarSize (params) {
-  return computeShapeSize(params, 2.1)
+  return computeShapeSize(params, 2.3)
 }
 
 export function star (params = {}) {

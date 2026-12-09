@@ -26,6 +26,17 @@ export function computeShapeSize (params, radiusFactor) {
   return { width: 50, height: 50 }
 }
 
+// Gives a default transformation to the icon and text overlays of a shape definition, for instance to better center them
+// in the shape geometry. A transformation set by the caller replaces it, the overlay origin is left unchanged.
+export function setDefaultOverlayTransform (definition, transform) {
+  const { icon, text } = definition
+  return {
+    ...definition,
+    icon: icon && { ...icon, transform: icon.transform ?? transform },
+    text: text && { ...text, transform: text.transform ?? transform }
+  }
+}
+
 export function setupStandardShape (params, shape, computeSize = computeStandardSize) {
   return {
     ...computeSize(params),

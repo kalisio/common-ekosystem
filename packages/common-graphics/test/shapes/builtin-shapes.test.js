@@ -67,8 +67,8 @@ async function compareWithSVGFixture (shape, name) {
 describe('built-in shapes', () => {
   it.each([
     ['rect', 12, 21.6],
-    ['triangle', 12, 21.6],
-    ['star', 12, 12 * 2.1],
+    ['triangle', 12, 12 * 2.05],
+    ['star', 12, 12 * 2.3],
     ['diamond', 12, 12 * 2.2],
     ['circle', 12.125, 24.25]
   ])('renders %s with fractional dimensions from radius %s', async (type, radius, dimension) => {
@@ -221,6 +221,47 @@ describe('built-in shapes', () => {
       const innerRadiusRatio = 0.75
       const variant = factory.build({ shape: `star${branches}`, innerRadiusRatio })
       expect(variant.toSVG()).toBe(factory.build({ shape: 'star', branches, innerRadiusRatio }).toSVG())
+    })
+  })
+  describe('triangles and pins', () => {
+    it.each([
+      ['triangle', [0, 16.6667]],
+      ['triangle-down', [0, -16.6667]],
+      ['triangle-right', [-16.6667, 0]],
+      ['triangle-left', [16.6667, 0]],
+      ['marker-pin', [0, -14]],
+      ['square-pin', [0, -10]]
+    ])('moves the overlays of %s by default', (type, translate) => {
+      const shape = factory.build({ shape: type, size: [32, 32], icon: { classes: 'fa fa-star' }, text: { label: 'A' } })
+      expect(shape.icon.transform).toEqual({ translate })
+      expect(shape.text.transform).toEqual({ translate })
+      expect(shape.toSVG()).toContain(`<g transform="translate(50 50)"><g transform="translate(${translate[0]} ${translate[1]})"><foreignObject`)
+    })
+    it('keeps the icon color and size', () => {
+      const markup = factory.build({ shape: 'triangle', size: [32, 32], icon: { classes: 'fa fa-star', color: 'red', size: 16 } }).toSVG()
+      expect(markup).toContain('style="font-size:50px;color:red;"')
+    })
+    it.each([
+      [{ url: 'icon.png' }, '<image href="icon.png"'],
+      [{ symbol: '#pin' }, '<use href="#pin"/>']
+    ])('renders a %j icon', (icon, markup) => {
+      expect(factory.build({ shape: 'triangle', size: [32, 32], icon }).toSVG()).toContain(markup)
+    })
+    it('replaces the default transformation by the one set by the caller', () => {
+      const shape = factory.build({ shape: 'triangle-down', size: [32, 32], icon: { url: 'icon.png', transform: { rotate: [45] } }, text: { label: 'A', transform: { translate: [0, 75] } } })
+      expect(shape.icon.transform).toEqual({ rotate: [45] })
+      expect(shape.text.transform).toEqual({ translate: [0, 75] })
+      expect(shape.icon.origin).toBeUndefined()
+      expect(shape.text.origin).toBeUndefined()
+    })
+    it('only rotates the geometry of a triangle variant', () => {
+      const markup = factory.build({ shape: 'triangle-down', size: [32, 32], text: { label: 'A' } }).toSVG()
+      expect(markup.match(/rotate\(/g)).toHaveLength(1)
+      expect(markup).toContain('<polygon points="50 0, 100 100, 0 100" transform="rotate(180 50 50)">')
+    })
+    it('keeps the pin anchor', () => {
+      expect(factory.build({ shape: 'marker-pin', size: [32, 32] }).anchor).toBe('bottom-center')
+      expect(factory.build({ shape: 'square-pin', size: [32, 32] }).anchor).toBe('bottom-center')
     })
   })
   describe('windBarb', () => {

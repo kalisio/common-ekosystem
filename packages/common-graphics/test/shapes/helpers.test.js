@@ -1,4 +1,4 @@
-import { computeStandardSize, setupStandardShape } from '../../src/renderers/shapes/helpers.js'
+import { computeStandardSize, setDefaultOverlayTransform, setupStandardShape } from '../../src/renderers/shapes/helpers.js'
 
 describe('shape helpers', () => {
   describe('computeStandardSize', () => {
@@ -93,6 +93,22 @@ describe('shape helpers', () => {
       const result = setupStandardShape({}, '<path />', computeSize)
       expect(result.width).toBe(80)
       expect(result.height).toBe(40)
+    })
+  })
+  describe('setDefaultOverlayTransform', () => {
+    it('sets the default transformation on the icon and text overlays', () => {
+      const result = setDefaultOverlayTransform({ width: 10, icon: { url: 'icon.png' }, text: { label: 'A' } }, { translate: [0, 10] })
+      expect(result).toEqual({ width: 10, icon: { url: 'icon.png', transform: { translate: [0, 10] } }, text: { label: 'A', transform: { translate: [0, 10] } } })
+    })
+    it('keeps a transformation set by the caller', () => {
+      const result = setDefaultOverlayTransform({ icon: { url: 'icon.png', transform: { rotate: [45] } }, text: { label: 'A', transform: {} } }, { translate: [0, 10] })
+      expect(result.icon.transform).toEqual({ rotate: [45] })
+      expect(result.text.transform).toEqual({})
+    })
+    it('does not create missing overlays', () => {
+      const result = setDefaultOverlayTransform({ icon: undefined, text: undefined }, { translate: [0, 10] })
+      expect(result.icon).toBeUndefined()
+      expect(result.text).toBeUndefined()
     })
   })
 })

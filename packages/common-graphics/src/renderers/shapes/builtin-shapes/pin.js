@@ -1,14 +1,15 @@
 import { svg } from '../../../utilities/svg.js'
 import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
-import { setupStandardShape } from '../helpers.js'
+import { setDefaultOverlayTransform, setupStandardShape } from '../helpers.js'
 
+// Overlays are moved by default into the head of the pin
 export function markerPin (params) {
   const shape = svg.element('path', {
     d: 'M50 98C50 98 2 70 2 36C2 18 23 2 50 2C77 2 98 18 98 36C98 70 50 98 50 98Z',
     ...getSVGShapeAttributes(params)
   }, toSVGTitleElement(params))
   return {
-    ...setupStandardShape(params, shape),
+    ...setDefaultOverlayTransform(setupStandardShape(params, shape), { translate: [0, -14] }),
     anchor: 'bottom-center'
   }
 }
@@ -19,7 +20,7 @@ export function squarePin (params) {
     ...getSVGShapeAttributes(params)
   }, toSVGTitleElement(params))
   return {
-    ...setupStandardShape(params, shape),
+    ...setDefaultOverlayTransform(setupStandardShape(params, shape), { translate: [0, -10] }),
     anchor: 'bottom-center'
   }
 }

@@ -150,7 +150,7 @@ The resulting shape definition must provide:
 |----------|------|-------------|
 | `width` | `number` | Finite, strictly positive width |
 | `height` | `number` | Finite, strictly positive height |
-| `margin` | `number` | Non-negative integer margin |
+| `margin` | `number` | Room reserved for the stroke, in pixels, usually the stroke width. Finite, non-negative and lower than both `width` and `height` |
 | `shape` | `string` | SVG markup for the geometry |
 
 The builder may return additional properties that will be included in the resulting shape object. The renderer inserts `shape` as raw SVG markup. Use trusted markup and [`svg.escape()`](../utilities/svg.md#escape) for text you insert in a custom builder.
@@ -202,7 +202,7 @@ Throws if:
 
 - The resulting `width` or `height` is zero, negative, non-finite, or non-numeric.
 
-- The resulting `margin` is not a non-negative integer.
+- The resulting `margin` is negative, non-finite, or non-numeric, or is not lower than both `width` and `height`.
 
 ### Parameters
 
@@ -266,7 +266,7 @@ Defines the outline of the shape.
 
 | Property | Description | Default |
 |----------|-------------|---------|
-| `width` | Stroke width | `'1px'` |
+| `width` | Stroke width in pixels | `1` |
 | `color` | Stroke color. `transparent` disables stroke attributes | `'black'` |
 | `opacity` | Stroke opacity between `0` and `1` | `1` |
 | `lineCap` | SVG line cap (`butt`, `round`, `square`) | `'butt'` (SVG default) |
@@ -278,6 +278,8 @@ Defines the outline of the shape.
 When `stroke` is omitted, no stroke attributes are generated.
 
 The renderer applies `vector-effect="non-scaling-stroke"` when stroke properties are enabled.
+
+The stroke is kept within the shape dimensions: the geometry is drawn in `width - stroke.width` by `height - stroke.width` pixels, which leaves room for the half of the stroke drawn outside it. The stroke width must therefore be lower than both dimensions. With a `miter` line join, sharp corners such as star or triangle tips can still extend slightly beyond the shape dimensions.
 
 Example:
 
@@ -305,7 +307,7 @@ Icons can be provided through CSS classes, an image URL, or an SVG sprite symbol
 | `symbol` | SVG sprite reference, for example `/assets/icons.svg#aircraft` | `undefined` |
 | `color` | Icon color, used for CSS icons or SVG symbols | inherited or black for SVG symbols |
 | `opacity` | SVG symbol opacity | `1` |
-| `size` | Icon size, interpreted according to the rendering mode | mode-dependent |
+| `size` | Icon size in pixels, interpreted according to the rendering mode | mode-dependent |
 | `origin` | Icon anchor point as `[x, y]` in SVG viewBox units | `[50, 50]` |
 | `transform` | SVG transformation in the local coordinate space of the icon. See [transform sub-object](#transform-sub-object) | `undefined` |
 
@@ -313,7 +315,7 @@ For CSS-based icons, the renderer creates a `foreignObject` containing an HTML i
 
 For SVG symbols, it creates an SVG `use` element. Image URLs produce an SVG `image` element.
 
-The default CSS icon font size is `12` before scaling to the shape height. SVG symbols and images occupy the normalized viewBox when no size is supplied.
+The default CSS icon font size is `12` pixels. SVG symbols and images cover the whole shape geometry when no size is supplied, keeping their aspect ratio.
 
 All icon types are centered on their `origin`. Transformations are applied relative to this point. See [overlay positioning](#overlay-positioning).
 
@@ -336,7 +338,7 @@ If `text.label` is absent or empty, the text element is omitted. Numeric labels,
 | Property | Description | Default |
 |----------|-------------|---------|
 | `label` | Text to display | `undefined` |
-| `size` | Font size before scaling | `12` |
+| `size` | Font size in pixels | `12` |
 | `color` | Text fill color | inherited |
 | `font` | Font family | inherited |
 | `style` | Font style, such as `normal` or `italic` | inherited |
@@ -355,7 +357,7 @@ text-anchor="middle"
 alignment-baseline="central"
 ```
 
-Font size is scaled relative to the shape height.
+The font size is converted to viewBox units, taking the stroke into account, so that the text is rendered at the requested size in pixels.
 
 Transformations are applied relative to the text origin. See [overlay positioning](#overlay-positioning).
 
@@ -380,9 +382,11 @@ text: {
 Icons and text use the same positioning model. Standard shape geometry uses a normalized coordinate space from `0` to `100` on both axes.
 
 - `origin` specifies the overlay anchor point in this coordinate space. It defaults to `[50, 50]`, the center of the normalized shape geometry, unless the builder supplies another origin.
-- `transform` specifies an optional transformation in the overlay's local coordinate space, where `[0, 0]` corresponds to its origin.
+- `transform` specifies an optional transformation in the overlay's local coordinate space, where `[0, 0]` corresponds to its origin. Some built-in shapes supply a default translation to better center their overlays in the geometry: the triangles move them to their centroid (`[0, 16.6667]` for `triangle`, `[0, -16.6667]` for `triangle-down`, `[-16.6667, 0]` for `triangle-right` and `[16.6667, 0]` for `triangle-left`) and the pins into their head (`[0, -14]` for `marker-pin` and `[0, -10]` for `square-pin`). A `transform` set on the overlay replaces this default translation.
 
-Translation values are expressed in SVG viewBox units, not output pixels. Positive values move the overlay to the right and down. Rotation and scaling use the local origin unless an explicit rotation pivot is provided.
+Translation values are expressed in SVG viewBox units, not output pixels. Positive values move the overlay to the right and down. Rotation and scaling use the local origin unless an explicit rotation pivot is provided. A viewBox unit is proportional to the shape height, so the same translation moves an overlay by more pixels on a larger shape.
+
+On a non-square shape, overlays are scaled back horizontally so that they are not stretched, a unit then having the same length in pixels on both axes.
 
 For example, move a text overlay 20 units above the default center:
 
