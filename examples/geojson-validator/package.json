@@ -10,8 +10,8 @@
     ]
   },
   "scripts": {
-    "dev": "vite",
     "build": "vite build --outDir ../../docs/public/examples/geojson-validator --emptyOutDir --base ./",
+    "dev": "vite",
     "lint": "standard --fix"
   },
   "author": {
