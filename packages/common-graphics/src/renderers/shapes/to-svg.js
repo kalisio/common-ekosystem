@@ -61,13 +61,40 @@ export function toSVG (params, context) {
   }
   const text = toSVGTextElement(params)
   const icon = toSVGIconElement(params)
-  const geometry = text || icon ? svg.element('g', {}, [params.shape, text, icon]) : params.shape
+  const shape = toSVGClippedShape(params)
+  const geometry = text || icon ? svg.element('g', {}, [shape, text, icon]) : shape
   const markup = svg.create(attributes, [toSVGStyleElement(params), geometry])
   if (params.key) {
     svgCache.set(params.key, markup)
     logger.debug(`SVG '${params.key}' cached`)
   }
   return markup
+}
+
+function hash (value) {
+  // FNV-1a, enough to derive a stable identifier from the geometry markup
+  let hashValue = 0x811c9dc5
+  for (let index = 0; index < value.length; index++) {
+    hashValue ^= value.charCodeAt(index)
+    hashValue = Math.imul(hashValue, 0x01000193)
+  }
+  return (hashValue >>> 0).toString(36)
+}
+
+function hasInnerStroke (stroke) {
+  return stroke?.alignment === 'inner' && stroke.color !== 'transparent'
+}
+
+// An inner stroke is drawn with twice its width and clipped by the geometry itself so that only its inner half remains.
+// The clip path identifier is derived from the geometry, as the same SVG can be inserted many times in a document
+// identical definitions sharing the same identifier are harmless.
+export function toSVGClippedShape (params) {
+  if (!hasInnerStroke(params.stroke)) return params.shape
+  const id = `cg-clip-${hash(params.shape)}`
+  return [
+    svg.element('clipPath', { id }, params.shape),
+    svg.element('g', { 'clip-path': `url(#${id})` }, params.shape)
+  ].join('')
 }
 
 export function toSVGStyleElement (params) {
@@ -145,7 +172,7 @@ export function getSVGStyleAttributes (params) {
   return {
     ...attributes,
     'vector-effect': 'non-scaling-stroke',
-    'stroke-width': stroke.width ?? '1px',
+    'stroke-width': hasInnerStroke(stroke) ? 2 * (stroke.width ?? 1) : stroke.width ?? '1px',
     stroke: stroke.color || 'black',
     'stroke-opacity': stroke.opacity,
     'stroke-dasharray': stroke.dashArray || undefined,

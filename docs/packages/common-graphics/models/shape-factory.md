@@ -277,12 +277,15 @@ Defines the outline of the shape.
 | `dashArray` | Pattern of dashes and gaps | `none` |
 | `dashOffset` | Offset of the dash pattern | `0` |
 | `miterLimit` | Maximum miter length ratio | `4` |
+| `alignment` | `center` draws the stroke across the outline, `inner` draws it inside the geometry only | `'center'` |
 
 When `stroke` is omitted, no stroke attributes are generated.
 
 The renderer applies `vector-effect="non-scaling-stroke"` when stroke properties are enabled.
 
 The stroke is kept within the shape dimensions: the geometry is drawn in `width - stroke.width` by `height - stroke.width` pixels, which leaves room for the half of the stroke drawn outside it. The stroke width must therefore be lower than both dimensions. With a `miter` line join, sharp corners such as star or triangle tips can still extend slightly beyond the shape dimensions.
+
+An `inner` stroke is drawn with twice its width and clipped by the geometry, so that only its inner half remains. No room is then reserved around the geometry, which fills the whole shape dimensions.
 
 Example:
 

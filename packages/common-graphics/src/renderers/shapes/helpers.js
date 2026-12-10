@@ -46,10 +46,16 @@ export function setDefaultOverlayTransform (definition, transform) {
   }
 }
 
+// An inner stroke is drawn inside the geometry, so that no room is required around it
+export function getStrokeMargin (stroke) {
+  if (!stroke || stroke.alignment === 'inner') return 0
+  return stroke.width ?? 1
+}
+
 export function setupStandardShape (params, shape, computeSize = computeStandardSize) {
   return {
     ...computeSize(params),
-    margin: params.stroke ? params.stroke.width ?? 1 : 0,
+    margin: getStrokeMargin(params.stroke),
     shape,
     icon: params.icon,
     text: params.text,

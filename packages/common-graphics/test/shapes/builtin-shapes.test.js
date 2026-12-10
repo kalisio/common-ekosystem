@@ -223,6 +223,28 @@ describe('built-in shapes', () => {
       expect(variant.toSVG()).toBe(factory.build({ shape: 'star', branches, innerRadiusRatio }).toSVG())
     })
   })
+  describe('inner stroke', () => {
+    it('clips a stroke twice as wide by the geometry and reserves no margin', () => {
+      const shape = factory.build({ shape: 'circle', size: [24, 24], color: 'red', stroke: { color: 'white', width: 1, alignment: 'inner' } })
+      expect(shape.margin).toBe(0)
+      const markup = shape.toSVG()
+      expect(markup).toContain('viewBox="0 0 100 100"')
+      const id = markup.match(/<clipPath id="(cg-clip-[a-z0-9]+)">/)[1]
+      expect(markup).toContain(`<g clip-path="url(#${id})"><circle cx="50" cy="50" r="50" fill="red" vector-effect="non-scaling-stroke" stroke-width="2" stroke="white"`)
+    })
+    it('derives the clip path identifier from the geometry', () => {
+      const params = { shape: 'circle', size: [24, 24], stroke: { color: 'white', alignment: 'inner' } }
+      const id = (markup) => markup.match(/clipPath id="([^"]+)"/)[1]
+      expect(id(factory.build({ ...params, color: 'red' }).toSVG())).not.toBe(id(factory.build({ ...params, color: 'blue' }).toSVG()))
+      expect(id(factory.build({ ...params, color: 'red' }).toSVG())).toBe(id(factory.build({ ...params, color: 'red' }).toSVG()))
+    })
+    it('keeps a centered stroke by default', () => {
+      const shape = factory.build({ shape: 'circle', size: [24, 24], stroke: { color: 'white', width: 2 } })
+      expect(shape.margin).toBe(2)
+      expect(shape.toSVG()).not.toContain('clipPath')
+      expect(shape.toSVG()).toContain('stroke-width="2"')
+    })
+  })
   describe('triangles and pins', () => {
     it.each([
       ['triangle', [0, 16.6667]],
