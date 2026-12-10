@@ -14,6 +14,25 @@ describe('shape helpers', () => {
         height: 20
       })
     })
+    it('computes size from radius with a custom radius factor and aspect ratio', () => {
+      expect(computeStandardSize({ radius: 10, radiusFactor: 3 })).toEqual({ width: 30, height: 30 })
+      expect(computeStandardSize({ radius: 10, aspectRatio: 0.75 })).toEqual({ width: 15, height: 20 })
+    })
+    it('rounds the size computed from radius to whole pixels', () => {
+      expect(computeStandardSize({ radius: 13, aspectRatio: 0.75 })).toEqual({ width: 19.5, height: 26 })
+      expect(computeStandardSize({ radius: 13, aspectRatio: 0.75, roundSize: true })).toEqual({ width: 20, height: 26 })
+      expect(computeStandardSize({ radius: 8, radiusFactor: 2.05, roundSize: true })).toEqual({ width: 16, height: 16 })
+    })
+    it('ignores the radius factor and aspect ratio when size is given', () => {
+      expect(computeStandardSize({ size: [20, 30], radiusFactor: 3, aspectRatio: 0.5 })).toEqual({ width: 20, height: 30 })
+    })
+    it.each([0, -1, NaN, Infinity, '2'])('rejects an invalid radius factor or aspect ratio (%s)', (value) => {
+      expect(() => computeStandardSize({ radius: 10, radiusFactor: value })).toThrow('radiusFactor must be a positive number')
+      expect(() => computeStandardSize({ radius: 10, aspectRatio: value })).toThrow('aspectRatio must be a positive number')
+    })
+    it('rejects an aspect ratio that would overflow the computed width', () => {
+      expect(() => computeStandardSize({ radius: 10, aspectRatio: Number.MAX_VALUE })).toThrow('radius must produce a positive finite dimension')
+    })
     it('uses the default size', () => {
       expect(computeStandardSize({})).toEqual({
         width: 50,

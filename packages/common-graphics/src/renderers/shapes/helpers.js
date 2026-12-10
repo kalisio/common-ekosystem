@@ -18,10 +18,19 @@ export function computeShapeSize (params, radiusFactor) {
     return { width, height }
   }
   if (radius !== undefined) {
-    assert.that(radius, is.positive, 'radius must be a positive number')
-    const dimension = radius * radiusFactor
-    assert.that(dimension, is.positive, 'radius must produce a positive finite dimension')
-    return { width: dimension, height: dimension }
+    // The radius factor and the aspect ratio (width / height) of each builder can be overridden by the caller
+    const { radiusFactor: factor = radiusFactor, aspectRatio = 1 } = params
+    assert.all([
+      { value: radius, validator: is.positive, message: 'radius must be a positive number' },
+      { value: factor, validator: is.positive, message: 'radiusFactor must be a positive number' },
+      { value: aspectRatio, validator: is.positive, message: 'aspectRatio must be a positive number' }
+    ])
+    // Sizes can be rounded to whole pixels, e.g. to keep the outline sharp
+    const round = params.roundSize ? Math.round : (value) => value
+    const height = round(radius * factor)
+    const width = round(radius * factor * aspectRatio)
+    assert.that(Math.min(width, height), (smallestDimension) => is.positive(smallestDimension) && Number.isFinite(Math.max(width, height)), 'radius must produce a positive finite dimension')
+    return { width, height }
   }
   return { width: 50, height: 50 }
 }

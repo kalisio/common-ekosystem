@@ -213,6 +213,9 @@ Throws if:
 | `params.key` | `string` | no | Cache key for reusing SVG and PNG rendering results |
 | `params.size` | `number[]` | no | Dimensions as finite, strictly positive numbers `[width, height]`. Standard shapes default to `[50, 50]` |
 | `params.radius` | `number` | no | Finite, strictly positive sizing radius used by built-in shapes when `size` is omitted. Its interpretation depends on the builder |
+| `params.radiusFactor` | `number` | no | Finite, strictly positive factor giving the height of built-in shapes from `radius`. Overrides the factor of the builder, e.g. `2` for a circle |
+| `params.aspectRatio` | `number` | no | Finite, strictly positive ratio between the width and the height of built-in shapes sized from `radius`. Defaults to `1` |
+| `params.roundSize` | `boolean` | no | Rounds the width and height of built-in shapes sized from `radius` to whole pixels. Defaults to `false` |
 | `params.color` | `string` | no | Fill color. SVG defaults to black |
 | `params.opacity` | `number` | no | Fill opacity between `0` and `1`. Defaults to `1` |
 | `params.stroke` | `object` | no | Outline configuration. See [stroke sub-object](#stroke-sub-object) |
