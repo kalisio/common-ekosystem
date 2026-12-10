@@ -230,7 +230,8 @@ describe('built-in shapes', () => {
       ['triangle-right', [-16.6667, 0]],
       ['triangle-left', [16.6667, 0]],
       ['marker-pin', [0, -14]],
-      ['square-pin', [0, -10]]
+      ['square-pin', [0, -10]],
+      ['round-pin', [0, -21.42]]
     ])('moves the overlays of %s by default', (type, translate) => {
       const shape = factory.build({ shape: type, size: [32, 32], icon: { classes: 'fa fa-star' }, text: { label: 'A' } })
       expect(shape.icon.transform).toEqual({ translate })
@@ -262,6 +263,12 @@ describe('built-in shapes', () => {
     it('keeps the pin anchor', () => {
       expect(factory.build({ shape: 'marker-pin', size: [32, 32] }).anchor).toBe('bottom-center')
       expect(factory.build({ shape: 'square-pin', size: [32, 32] }).anchor).toBe('bottom-center')
+      expect(factory.build({ shape: 'round-pin', size: [32, 32] }).anchor).toBe('bottom-center')
+    })
+    it('computes a round pin size whose head is a circle from the radius', () => {
+      expect(factory.build({ shape: 'round-pin', radius: 14 })).toMatchObject({ width: 16, height: 28 })
+      expect(factory.build({ shape: 'round-pin', radius: 14, aspectRatio: 1 })).toMatchObject({ width: 28, height: 28 })
+      expect(factory.build({ shape: 'round-pin', size: [20, 30] })).toMatchObject({ width: 20, height: 30 })
     })
   })
   describe('windBarb', () => {

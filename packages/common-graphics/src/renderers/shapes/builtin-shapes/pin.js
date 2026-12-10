@@ -1,6 +1,6 @@
 import { svg } from '../../../utilities/svg.js'
 import { getSVGShapeAttributes, toSVGTitleElement } from '../to-svg.js'
-import { setDefaultOverlayTransform, setupStandardShape } from '../helpers.js'
+import { computeShapeSize, setDefaultOverlayTransform, setupStandardShape } from '../helpers.js'
 
 // Overlays are moved by default into the head of the pin
 export function markerPin (params) {
@@ -21,6 +21,24 @@ export function squarePin (params) {
   }, toSVGTitleElement(params))
   return {
     ...setDefaultOverlayTransform(setupStandardShape(params, shape), { translate: [0, -10] }),
+    anchor: 'bottom-center'
+  }
+}
+
+// The head of a round pin is a circle when the width of the pin is 4/7 of its height,
+// which is thus the default aspect ratio when the size is computed from the radius
+function computeRoundPinSize (params) {
+  return computeShapeSize({ aspectRatio: 4 / 7, ...params }, 2)
+}
+
+// Pin with a round head and a thin tail, overlays are moved by default into its head
+export function roundPin (params) {
+  const shape = svg.element('path', {
+    d: 'M50 100C50 100 32 58.88 14.29 48.58C5.47 43.42 0 36.38 0 28.58C0 12.79 22.45 0 50 0C77.55 0 100 12.79 100 28.58C100 36.38 94.53 43.42 85.71 48.58C68 58.88 50 100 50 100Z',
+    ...getSVGShapeAttributes(params)
+  }, toSVGTitleElement(params))
+  return {
+    ...setDefaultOverlayTransform(setupStandardShape(params, shape, computeRoundPinSize), { translate: [0, -21.42] }),
     anchor: 'bottom-center'
   }
 }

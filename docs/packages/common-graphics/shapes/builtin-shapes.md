@@ -36,6 +36,7 @@ The following shapes are registered by default:
 | `heart` | Heart |
 | `marker-pin` | Map marker pin anchored at the bottom center |
 | `square-pin` | Square map pin anchored at the bottom center |
+| `round-pin` | Map pin with a round head and a thin tail, anchored at the bottom center. Its head is a circle for a width of 4/7 of the height, the default aspect ratio when sized from `radius` |
 | `pentagon` | Regular-style pentagon |
 | `hexagon` | Regular-style hexagon |
 | `octagon` | Regular-style octagon |
