@@ -1,7 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import { generatePackageSidebar } from '@kalisio/vitepress-theme/sidebar'
-import { buildKnowledge } from './knowledge.js'
 import packages from './packages.json'
 
 const sortedPackages = [...packages].sort()
