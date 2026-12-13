@@ -1,9 +1,18 @@
-import { setLocales, getLocales } from '@kalisio/common-core/runtime'
-import { date, loadTimeLocale, registerTimeLocales } from '../../src/index.js'
+let createLocales
+let getLocales
+let date
+let loadTimeLocale
+let registerTimeLocales
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ createLocales, getLocales } = await import('@kalisio/common-core/runtime'))
+  ;({ date, loadTimeLocale, registerTimeLocales } = await import('../../src/index.js'))
+})
 
 describe('time locales', () => {
   it('loads the parent language of the current locale for explicit formatting', async () => {
-    setLocales({ default: 'fr-CA' })
+    createLocales({ default: 'fr-CA' })
     registerTimeLocales()
 
     const locale = await loadTimeLocale()
@@ -13,7 +22,7 @@ describe('time locales', () => {
     expect(date.format(0, 'MMMM')).toBe('January')
   })
   it('parses month names in English by default and in a loaded locale on demand', async () => {
-    setLocales({ default: 'fr' })
+    createLocales({ default: 'fr' })
     registerTimeLocales()
     const locale = await loadTimeLocale()
     const format = 'D MMMM YYYY'
@@ -21,7 +30,7 @@ describe('time locales', () => {
     expect(date.parse('20 novembre 2026', { format, locale }).toISOString()).toBe('2026-11-20T00:00:00.000Z')
   })
   it('uses the fallback and prefers newer contributions of the same specificity', async () => {
-    setLocales()
+    createLocales()
     registerTimeLocales()
     await expect(loadTimeLocale('de-DE')).resolves.toBe('en')
 
@@ -31,7 +40,7 @@ describe('time locales', () => {
     expect(load).toHaveBeenCalledOnce()
   })
   it('reports when no resource matches the current locale', async () => {
-    setLocales({ default: 'fr-CA' })
+    createLocales({ default: 'fr-CA' })
     await expect(loadTimeLocale()).rejects.toThrow('No Moment locale available for: fr-CA')
   })
   it.each([
@@ -39,12 +48,12 @@ describe('time locales', () => {
     [{ locale: 'en', load: true }, TypeError],
     [{ locale: 'unknown-time-locale' }, RangeError]
   ])('rejects an invalid resource %o', async (resource, errorType) => {
-    setLocales()
+    createLocales()
     getLocales().registerResources('common-time', { en: resource })
     await expect(loadTimeLocale()).rejects.toThrow(errorType)
   })
   it('propagates loader failures', async () => {
-    setLocales()
+    createLocales()
     const error = new Error('load failed')
     getLocales().registerResources('common-time', {
       en: { locale: 'en', load: () => Promise.reject(error) }

@@ -1,18 +1,17 @@
-let setLocales
+let createLocales
 let getLocales
 let EventBus
 
 beforeEach(async () => {
   vi.resetModules()
   const runtime = await import('../../src/runtime/index.js')
-  setLocales = runtime.setLocales
+  createLocales = runtime.createLocales
   getLocales = runtime.getLocales
   EventBus = runtime.EventBus
 })
 
 function setup (codes = [], options = {}) {
-  setLocales(options)
-  const locales = getLocales()
+  const locales = createLocales(options)
   const registered = new Set(locales.list())
   for (const code of codes) {
     const normalized = Intl.getCanonicalLocales(code)[0]
@@ -40,13 +39,13 @@ describe('Locales', () => {
       expect([...locales.list()]).toEqual(['en'])
     })
     it.each([null, 42, 'bus', {}, [], () => {}])('rejects an invalid event bus (%s)', bus => {
-      expect(() => setLocales({ bus })).toThrow('bus must be an instance of EventBus')
+      expect(() => createLocales({ bus })).toThrow('bus must be an instance of EventBus')
     })
     it('rejects a malformed default locale', () => {
-      expect(() => setLocales({ default: 'en_US' })).toThrow(RangeError)
+      expect(() => createLocales({ default: 'en_US' })).toThrow(RangeError)
     })
     it('rejects a malformed fallback locale', () => {
-      expect(() => setLocales({ fallback: '*' })).toThrow(RangeError)
+      expect(() => createLocales({ fallback: '*' })).toThrow(RangeError)
     })
   })
 
@@ -71,7 +70,7 @@ describe('Locales', () => {
         data: { locale: 'fr', previous: 'en' }
       })
     })
-    it('uses the bus configured for each locale manager', () => {
+    it('keeps the original event bus after duplicate creation', () => {
       const first = new EventBus()
       const second = new EventBus()
       const firstListener = vi.fn()
@@ -79,14 +78,10 @@ describe('Locales', () => {
       first.on('locale:changed', firstListener)
       second.on('locale:changed', secondListener)
       const firstLocales = setup(['fr'], { bus: first })
-      const secondLocales = setup(['fr'], { default: 'fr', bus: second })
+      expect(() => createLocales({ bus: second })).toThrow('Locales already created')
       firstLocales.setCurrent('fr')
-      secondLocales.setCurrent('en')
       expect(firstListener).toHaveBeenCalledTimes(1)
-      expect(secondListener).toHaveBeenCalledTimes(1)
-      expect(secondListener).toHaveBeenCalledWith(expect.objectContaining({
-        data: { locale: 'en', previous: 'fr' }
-      }))
+      expect(secondListener).not.toHaveBeenCalled()
     })
     it('normalizes the code before lookup', () => {
       const locales = setup(['fr-CA'])
@@ -229,12 +224,13 @@ describe('Locales', () => {
 
 describe('global locales', () => {
   describe('getLocales', () => {
-    it('returns null before configuration', () => {
-      expect(getLocales()).toBeNull()
+    it('rejects access before creation', () => {
+      expect(getLocales).toThrow('Locales have not been created')
     })
     it('returns the same instance on successive calls', () => {
-      setLocales()
-      expect(getLocales()).toBe(getLocales())
+      const locales = createLocales()
+      expect(getLocales()).toBe(locales)
+      expect(getLocales()).toBe(locales)
     })
     it('reflects changes to the configured locales', () => {
       const locales = setup(['fr'])
@@ -243,52 +239,44 @@ describe('global locales', () => {
     })
   })
 
-  describe('setLocales', () => {
+  describe('createLocales', () => {
     it('accepts no options', () => {
-      setLocales()
+      createLocales()
       expect(getLocales().getCurrent()).toBe('en')
       expect([...getLocales().list()]).toEqual(['en'])
     })
     it('accepts empty options', () => {
-      setLocales({})
+      createLocales({})
       expect(getLocales().getCurrent()).toBe('en')
     })
     it('accepts undefined options', () => {
-      setLocales(undefined)
+      createLocales(undefined)
       expect(getLocales().getCurrent()).toBe('en')
     })
     it('configures the default and fallback locales', () => {
-      setLocales({ default: 'fr', fallback: 'en' })
+      createLocales({ default: 'fr', fallback: 'en' })
       expect(getLocales().getCurrent()).toBe('fr')
       expect([...getLocales().list()]).toEqual(['fr', 'en'])
     })
     it('rejects invalid options', () => {
       for (const options of [null, 'en', 42, [], () => {}]) {
-        expect(() => setLocales(options)).toThrow('options must be a plain object')
+        expect(() => createLocales(options)).toThrow('options must be a plain object')
       }
     })
-    it('preserves the current instance when options are invalid', () => {
-      const locales = setup(['fr'])
-      expect(() => setLocales(null)).toThrow('options must be a plain object')
+    it('rejects duplicate creation and preserves the instance and its resources', () => {
+      const locales = createLocales({ default: 'fr' })
+      locales.registerResources('time', { fr: 'bonjour' })
+      expect(() => createLocales({ default: 'de' })).toThrow('Locales already created')
       expect(getLocales()).toBe(locales)
+      expect(getLocales().getCurrent()).toBe('fr')
+      expect(getLocales().getResources('time')).toEqual([{ locale: 'fr', resource: 'bonjour' }])
     })
-    it('preserves the current instance when a locale is invalid', () => {
-      const locales = setup(['fr'])
-      expect(() => setLocales({ default: 'en_US' })).toThrow(RangeError)
+    it('allows creation after failed initialization', () => {
+      expect(() => createLocales({ fallback: '*' })).toThrow(RangeError)
+      expect(getLocales).toThrow('Locales have not been created')
+      const locales = createLocales({ default: 'de' })
       expect(getLocales()).toBe(locales)
-    })
-    it('replaces the current instance', () => {
-      const first = setup(['fr'])
-      const second = setup(['de'])
-      expect(second).not.toBe(first)
-      expect(getLocales()).toBe(second)
-      expect([...getLocales().list()]).toEqual(['en', 'de'])
-    })
-    it('does not preserve resources from the previous instance', () => {
-      const locales = setup()
-      locales.registerResources('time', { en: { id: 'time' } })
-      setLocales()
-      expect(getLocales().getResources('time')).toEqual([])
+      expect(locales.getCurrent()).toBe('de')
     })
   })
 })

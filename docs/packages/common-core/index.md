@@ -81,7 +81,7 @@ See [Registry](./structures/registry.md), [Factory](./structures/factory.md), [C
 ```js
 import {
   EventBus,
-  setLocales, getLocales,
+  createLocales, getLocales,
   getLogger,
   listen, waitFor,
   createRequester

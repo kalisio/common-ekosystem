@@ -6,7 +6,7 @@ const runtime = vi.hoisted(() => ({ locales: undefined }))
 
 vi.mock('../../src/runtime/locales.js', async importOriginal => ({
   ...await importOriginal(),
-  getLocales: () => runtime.locales
+  getCurrentLocale: () => runtime.locales?.getCurrent()
 }))
 
 const fixture = (name) => join(import.meta.dirname, 'fixtures', name)

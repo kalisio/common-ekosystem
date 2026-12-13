@@ -3,7 +3,7 @@ import addFormats from 'ajv-formats'
 import addKeywords from 'ajv-keywords'
 import localize from 'ajv-i18n'
 import { assert, is, conform, optional } from '../predicates/index.js'
-import { getLocales } from '../runtime/locales.js'
+import { getCurrentLocale } from '../runtime/locales.js'
 
 const VALIDATE_OPTIONS_SCHEMA = {
   ajv: optional(v => is.function(v?.compile)),
@@ -35,7 +35,7 @@ function createSuccess () {
 function createFailure (errors, locale) {
   // Ajv reuses validator.errors across calls
   errors = errors.map(error => ({ ...error }))
-  locale = locale ?? getLocales()?.getCurrent()
+  locale = locale ?? getCurrentLocale()
   const localizer = locale && findLocalizer(locale)
   if (localizer) {
     // Keep any changes ajv-i18n makes to structured fields out of the result.

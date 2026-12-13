@@ -7,33 +7,45 @@ description: Shared runtime management of supported locales and localized resour
 
 `Locales` manages supported locale codes, the current locale, locale resolution, and localized resource contributions. Locale codes are normalized with `Intl.getCanonicalLocales()` (BCP 47).
 
-The application initializes the shared manager with `setLocales()` or `setup()`. Packages retrieve it with `getLocales()` and contribute resources by namespace.
+Create the shared manager once at application startup with `createLocales(options)` or [`setup({ locales: options })`](../setup.md). Calling `setup()` without locale options leaves the manager unchanged. Packages retrieve it with `getLocales()` and contribute resources by namespace.
 
-## Initialization
+## createLocales
+
+Creates and returns the shared manager. If initialization fails, you can retry with corrected options.
 
 ### Signature
 
 ```js
-setLocales(options = {})
+createLocales(options = {})
 ```
 
 ### Parameters
 
-| Option | Type | Required | Default | Description |
+| Name | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `default` | `string` | no | `'en'` | Initially selected locale. |
-| `fallback` | `string` | no | `'en'` | Fallback locale used in resolution and resource lookup. |
-| `bus` | `EventBus` | no | `undefined` | Event bus used to emit `locale:changed`. |
+| `options` | `object` | no | `{}` | Locale configuration. |
+| `options.default` | `string` | no | `'en'` | Initially selected locale. |
+| `options.fallback` | `string` | no | `'en'` | Fallback locale used in resolution and resource lookup. |
+| `options.bus` | `EventBus` | no | `undefined` | Event bus used to emit `locale:changed`. |
 
 The default and fallback locales are automatically registered when the instance is created. Register additional locale codes through the shared manager.
 
-### Example
+### Returns
+
+| Type | Description |
+|---|---|
+| `object` | The shared locale manager returned by `getLocales()`. |
+
+### Throws
+
+A second call throws `AssertionError` and preserves the existing manager and its resources. Development assertions reject non-plain options and invalid event buses. Malformed locale tags throw `RangeError`.
+
+### Examples
 
 ```js
-import { setLocales, getLocales } from '@kalisio/common-core/runtime'
+import { createLocales } from '@kalisio/common-core/runtime'
 
-setLocales({ default: 'en', fallback: 'en' })
-const locales = getLocales()
+const locales = createLocales()
 locales.register('fr', { label: 'Français' })
 
 locales.list() // ['en', 'fr']
@@ -142,17 +154,27 @@ locales.getResources('messages', 'fr-CA')
 // ]
 ```
 
-## Shared instance
+## getLocales
 
-### getLocales
+Retrieves the manager created at startup.
+
+### Signature
 
 ```js
 getLocales()
 ```
 
-Returns the shared manager or `null` before initialization. Calling `setLocales()` again replaces the manager with a fresh instance.
+### Returns
 
-### Example: application initialization
+| Type | Description |
+|---|---|
+| `object` | The same locale manager on every call. |
+
+### Throws
+
+Throws `AssertionError` if creation has not completed successfully.
+
+### Examples
 
 ```js
 import { setup } from '@kalisio/common-core/setup'

@@ -1,10 +1,17 @@
-import { setLocales, getLocales } from '@kalisio/common-core/runtime'
-import { setup } from '../src/setup.js'
+let createLocales
+let getLocales
+let setup
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ createLocales, getLocales } = await import('@kalisio/common-core/runtime'))
+  ;({ setup } = await import('../src/setup.js'))
+})
 
 const NAMESPACE = 'common-geospatial'
 
 describe('setup', () => {
-  beforeEach(() => setLocales())
+  beforeEach(() => createLocales())
 
   it('registers built-in English and French messages', () => {
     setup()

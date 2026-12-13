@@ -1,9 +1,17 @@
-import { getLocales, setLocales } from '@kalisio/common-core/runtime'
-import { locales, setup } from '../../src/index.js'
+let getLocales
+let createLocales
+let locales
+let setup
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ getLocales, createLocales } = await import('@kalisio/common-core/runtime'))
+  ;({ locales, setup } = await import('../../src/index.js'))
+})
 
 describe('locales.getMessages', () => {
   it('resolves a parent language and uses the configured fallback for an unsupported language', () => {
-    setLocales({ default: 'en', fallback: 'fr' })
+    createLocales({ default: 'en', fallback: 'fr' })
     setup()
 
     const french = locales.getMessages('fr')
@@ -13,14 +21,14 @@ describe('locales.getMessages', () => {
     expect(locales.getMessages('de-DE')).toBe(french)
   })
   it('returns the highest-priority catalog as a whole', () => {
-    setLocales()
+    createLocales()
     const custom = { VALIDATION: { INVALID_GEOMETRY: 'Custom translation' } }
     setup({ messages: { fr: custom } })
 
     expect(locales.getMessages('fr')).toBe(custom)
   })
   it('maps registered locale codes to their resolved catalogs when called without a code', () => {
-    setLocales()
+    createLocales()
     const registry = getLocales()
     registry.register('fr-CA')
     setup()
@@ -32,7 +40,7 @@ describe('locales.getMessages', () => {
     })
   })
   it('returns undefined for a code with no matching resource', () => {
-    setLocales({ default: 'de', fallback: 'it' })
+    createLocales({ default: 'de', fallback: 'it' })
     setup()
 
     expect(locales.getMessages('de')).toBeUndefined()

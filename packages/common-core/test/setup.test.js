@@ -1,7 +1,16 @@
-import { setup } from '../src/setup.js'
-import { getLocales } from '../src/runtime/locales.js'
-import { EventBus } from '../src/runtime/event-bus.js'
-import { getLogger, setLogger } from '../src/runtime/logger.js'
+let setup
+let getLocales
+let EventBus
+let getLogger
+let setLogger
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ setup } = await import('../src/setup.js'))
+  ;({ getLocales } = await import('../src/runtime/locales.js'))
+  ;({ EventBus } = await import('../src/runtime/event-bus.js'))
+  ;({ getLogger, setLogger } = await import('../src/runtime/logger.js'))
+})
 
 describe('setup', () => {
   afterEach(() => setLogger())
@@ -29,6 +38,14 @@ describe('setup', () => {
     setup({ locales: { default: 'fr', fallback: 'en' } })
     expect(getLocales().getCurrent()).toBe('fr')
     expect([...getLocales().list()]).toEqual(['fr', 'en'])
+  })
+  it('uses the application locale for validation once configured', async () => {
+    const { validate } = await import('../src/operators/validate.js')
+    const check = validate({ type: 'integer' })
+    expect((await check('x')).errors[0].message).toBe('must be integer')
+    expect(getLocales).toThrow('Locales have not been created')
+    setup({ locales: { default: 'fr' } })
+    expect((await check('x')).errors[0].message).toBe('doit être de type integer')
   })
   it('accepts empty locales options', () => {
     setup({ locales: {} })
@@ -70,11 +87,10 @@ describe('setup', () => {
   })
   it('rejects an invalid locale bus before configuring services', () => {
     const original = { info: vi.fn() }
-    setup({ locales: {}, logger: () => original })
-    const locales = getLocales()
+    setup({ logger: () => original })
     expect(() => setup({ locales: { bus: {} }, logger: () => ({}) }))
       .toThrow('bus must be an instance of EventBus')
-    expect(getLocales()).toBe(locales)
+    expect(getLocales).toThrow('Locales have not been created')
     getLogger('test').info('hello')
     expect(original.info).toHaveBeenCalledWith('hello')
   })

@@ -22,7 +22,7 @@ registerTimeLocales()
 
 ### Description
 
-Registers resources for English (`en`) and French (`fr`) under the `common-time` namespace. French is loaded on demand. Register these resources again if the application replaces the shared locale registry.
+Registers resources for English (`en`) and French (`fr`) under the `common-time` namespace. French is loaded on demand.
 
 ### Returns
 

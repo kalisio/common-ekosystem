@@ -1,63 +1,57 @@
-import { assert, is } from '../predicates/index.js'
+import { assert, AssertionError, ensure, is } from '../predicates/index.js'
 import { Registry } from '../structures/registry.js'
 import { locale } from '../utilities/locale.js'
 import { EventBus } from './event-bus.js'
 
-class Locales {
-  #locales = new Registry('locales')
-  #resources = new Registry('locale-resources')
-  #current
-  #default
-  #fallback
-  #bus
+let globalLocales
 
-  constructor ({ default: defaultCode = 'en', fallback = 'en', bus } = {}) {
-    assert.that(bus, value => value === undefined || is.instanceOf(value, EventBus), 'bus must be an instance of EventBus')
-    this.#bus = bus
-    this.#default = locale.normalize(defaultCode)
-    this.#fallback = locale.normalize(fallback)
-    this.#current = this.#default
+export function createLocales (options = {}) {
+  ensure.that(globalLocales, is.nil, 'Locales already created', AssertionError)
+  assert.that(options, is.plainObject, 'options must be a plain object')
+  const { default: defaultCode = 'en', fallback: fallbackCode = 'en', bus } = options
+  assert.that(bus, value => value === undefined || is.instanceOf(value, EventBus), 'bus must be an instance of EventBus')
 
-    this.#locales.register(this.#default, {})
-    if (this.#fallback !== this.#default) {
-      this.#locales.register(this.#fallback, {})
-    }
-  }
+  const locales = new Registry('locales')
+  const resourceRegistry = new Registry('locale-resources')
+  let current = locale.normalize(defaultCode)
+  const fallback = locale.normalize(fallbackCode)
+  locales.register(current, {})
+  if (fallback !== current) locales.register(fallback, {})
 
-  register (code, metadata = {}) {
+  function register (code, metadata = {}) {
     assert.that(metadata, is.plainObject, 'metadata must be a plain object')
-    return this.#locales.register(locale.normalize(code), metadata)
+    return locales.register(locale.normalize(code), metadata)
   }
 
-  list () {
-    return this.#locales.keys()
+  function list () {
+    return locales.keys()
   }
 
-  getCurrent () {
-    return this.#current
+  function getCurrent () {
+    return current
   }
 
-  setCurrent (code) {
+  function setCurrent (code) {
     const normalized = locale.normalize(code)
-    if (!this.#locales.has(normalized)) throw new RangeError(`Unknown locale: ${normalized}`)
-    if (normalized === this.#current) return
-    const previous = this.#current
-    this.#current = normalized
-    this.#bus?.emit('locale:changed', { locale: normalized, previous })
+    if (!locales.has(normalized)) throw new RangeError(`Unknown locale: ${normalized}`)
+    if (normalized === current) return
+    const previous = current
+    current = normalized
+    bus?.emit('locale:changed', { locale: normalized, previous })
   }
 
-  getFallback () {
-    return this.#fallback
+  function getFallback () {
+    return fallback
   }
 
-  resolve (...codes) {
-    const requested = codes.length > 0 ? codes : [this.#current]
-    for (const candidate of locale.candidates(requested, this.#fallback, { skipInvalid: true })) {
-      if (this.#locales.has(candidate)) return candidate
+  function resolve (...codes) {
+    const requested = codes.length > 0 ? codes : [current]
+    for (const candidate of locale.candidates(requested, fallback, { skipInvalid: true })) {
+      if (locales.has(candidate)) return candidate
     }
   }
 
-  registerResources (namespace, resources) {
+  function registerResources (namespace, resources) {
     assert.all([
       { value: namespace, validator: is.nonEmptyString, message: 'namespace must be a non-empty string' },
       { value: resources, validator: is.plainObject, message: 'resources must be a plain object' }
@@ -69,19 +63,19 @@ class Locales {
       if (contribution.has(normalized)) throw new Error(`Duplicate resource locale: ${normalized}`)
       contribution.set(normalized, resource)
     }
-    const existing = this.#resources.get(namespace)
+    const existing = resourceRegistry.get(namespace)
     const updated = [...(existing ?? []), contribution]
-    if (existing) this.#resources.replace(namespace, updated)
-    else this.#resources.register(namespace, updated)
+    if (existing) resourceRegistry.replace(namespace, updated)
+    else resourceRegistry.register(namespace, updated)
   }
 
   // Returns contributions ordered by locale specificity, then newest first.
   // No merging or loading takes place: each package interprets its own data.
-  getResources (namespace, code = this.#current) {
+  function getResources (namespace, code = current) {
     assert.that(namespace, is.nonEmptyString, 'namespace must be a non-empty string')
-    const contributions = this.#resources.get(namespace) ?? []
+    const contributions = resourceRegistry.get(namespace) ?? []
     const result = []
-    for (const candidate of locale.candidates([code], this.#fallback)) {
+    for (const candidate of locale.candidates([code], fallback)) {
       for (let i = contributions.length - 1; i >= 0; i--) {
         if (contributions[i].has(candidate)) {
           result.push({ locale: candidate, resource: contributions[i].get(candidate) })
@@ -90,15 +84,17 @@ class Locales {
     }
     return result
   }
-}
 
-let globalLocales = null
-
-export function setLocales (options = {}) {
-  assert.that(options, is.plainObject, 'options must be a plain object')
-  globalLocales = new Locales(options)
+  globalLocales = { register, list, getCurrent, setCurrent, getFallback, resolve, registerResources, getResources }
+  return globalLocales
 }
 
 export function getLocales () {
+  ensure.that(globalLocales, is.defined, 'Locales have not been created', AssertionError)
   return globalLocales
+}
+
+// Validation can run without an application locale.
+export function getCurrentLocale () {
+  return globalLocales?.getCurrent()
 }

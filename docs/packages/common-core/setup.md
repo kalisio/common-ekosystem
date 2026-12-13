@@ -21,7 +21,7 @@ setup(options = {})
 | `locales` | `object` | no | Options for a new locale manager. Both `default` and `fallback` default to `'en'`. |
 | `locales.bus` | `EventBus` | no | Event bus used by the locale manager to emit `locale:changed`. |
 
-Each defined option configures its corresponding shared service. Supplying `locales` creates a fresh manager, so register additional locales and resources after setup. Development assertions validate the options object before configuring services.
+Each defined option configures its corresponding shared service. Supplying `locales` calls [`createLocales()`](./runtime/locales.md#createlocales) and throws `AssertionError` if the manager already exists. Omit `locales` on subsequent calls. Development assertions validate the options object before configuring services.
 
 ## Returns
 
@@ -56,7 +56,7 @@ locales.setCurrent('fr')
 | Service | Access | Behavior |
 |---|---|---|
 | Logger | `getLogger(category)` | Returns a facade forwarding calls to the configured logger factory. Defaults to `console`. |
-| Locales | `getLocales()` | Returns the shared locale manager or `null` before initialization. |
+| Locales | `getLocales()` | Returns the shared locale manager or throws `AssertionError` before initialization. |
 
 Configure shared services before initializing dependent packages. Dependent packages can retrieve the configured services with `getLogger()` and `getLocales()`.
 
