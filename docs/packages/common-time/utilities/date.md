@@ -17,14 +17,6 @@ import { date } from '@kalisio/common-time'
 
 ## parse
 
-### Signature
-
-```js
-date.parse(value, options)
-```
-
-### Description
-
 Parses a date value and returns a new native JavaScript `Date` instance.
 
 Accepts a `Date`, a timestamp in milliseconds, or a strictly parsed ISO 8601 string. A custom parsing format can also be provided. Locale-sensitive tokens such as `MMMM` use the `locale` option, never Moment’s global locale.
@@ -38,15 +30,21 @@ Daylight-saving transitions follow Moment's behavior:
 
 The input is never mutated.
 
+### Signature
+
+```js
+date.parse(value, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Date, timestamp in milliseconds, or date string. |
-| `options` | `object` | no | Parsing options. |
-| `options.format` | `string` | no | Custom Moment parsing format. Defaults to strict ISO 8601 parsing. |
-| `options.timezone` | `string` | no | IANA timezone used to interpret local date strings. Defaults to `UTC`. |
-| `options.locale` | `string` | no | Loaded Moment locale used by locale-sensitive format tokens. Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Date, timestamp in milliseconds, or date string. |
+| `options` | `object` | no | — | Parsing options. |
+| `options.format` | `string` | no | — | Custom Moment parsing format. Defaults to strict ISO 8601 parsing. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone used to interpret local date strings |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale used by locale-sensitive format tokens |
 
 ### Returns
 
@@ -93,29 +91,27 @@ date.parse('invalid')
 
 ## format
 
-### Signature
-
-```js
-date.format(value, pattern, options)
-```
-
-### Description
-
 Formats a date in the specified timezone and locale using Moment formatting tokens.
 
 The default format is `YYYY-MM-DDTHH:mm:ss.SSSZ`. The default timezone is UTC and the default locale is English.
 
 The requested [locale](../runtime/locales.md) must already be loaded in Moment.
 
+### Signature
+
+```js
+date.format(value, pattern, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Date to format. |
-| `pattern` | `string` | no | Moment formatting pattern. Defaults to `YYYY-MM-DDTHH:mm:ss.SSSZ`. |
-| `options` | `object` | no | Formatting options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Date to format. |
+| `pattern` | `string` | no | `YYYY-MM-DDTHH:mm:ss.SSSZ` | Moment formatting pattern |
+| `options` | `object` | no | — | Formatting options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
 
 ### Returns
 
@@ -155,14 +151,6 @@ date.format('2026-11-20T13:00:00Z', 'dddd D MMMM', {
 
 ## add
 
-### Signature
-
-```js
-date.add(value, amount, unit, options)
-```
-
-### Description
-
 Adds a numeric amount of time to a date and returns a new `Date`.
 
 Negative amounts subtract time.
@@ -171,15 +159,21 @@ Calendar units are applied in the specified timezone, taking daylight-saving tra
 
 Fractional calendar amounts follow Moment's rounding rules. Days and months are rounded to the nearest integer, with halves rounded away from zero; weeks, quarters, and years follow the corresponding calendar-unit conversions. Fractions of hours and smaller units contribute to the result at whole-millisecond precision.
 
+### Signature
+
+```js
+date.add(value, amount, unit, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Starting date. |
-| `amount` | `number` | yes | Finite amount to add. May be negative. |
-| `unit` | `string` | yes | Unit of time. |
-| `options` | `object` | no | Addition options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Starting date. |
+| `amount` | `number` | yes | — | Finite amount to add. May be negative. |
+| `unit` | `string` | yes | — | Unit of time. |
+| `options` | `object` | no | — | Addition options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
 
 Supported units: `year`, `quarter`, `month`, `week`, `isoWeek`, `day`, `hour`, `minute`, `second`, and `millisecond`, including supported Moment aliases.
 
@@ -221,28 +215,26 @@ date.add('2026-03-28T12:00:00Z', 24, 'hours', {
 
 ## addDuration
 
-### Signature
-
-```js
-date.addDuration(value, iso, options)
-```
-
-### Description
-
 Adds an ISO 8601 duration to a date and returns a new `Date`.
 
 Calendar components are applied in the specified timezone. For example, adding one calendar day may produce an elapsed time of 23 or 25 hours across a daylight-saving transition.
 
 The duration is validated using `duration.parse()`.
 
+### Signature
+
+```js
+date.addDuration(value, iso, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Starting date. |
-| `iso` | `string` | yes | ISO 8601 duration to add. |
-| `options` | `object` | no | Addition options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Starting date. |
+| `iso` | `string` | yes | — | ISO 8601 duration to add. |
+| `options` | `object` | no | — | Addition options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
 
 ### Returns
 
@@ -274,26 +266,24 @@ date.addDuration('2026-11-20T12:00:00Z', '-PT3H').toISOString()
 
 ## subtractDuration
 
+Subtracts an ISO 8601 duration from a date and returns a new `Date`.
+
+Calendar components are evaluated in the specified timezone. The input date is not mutated.
+
 ### Signature
 
 ```js
 date.subtractDuration(value, iso, options)
 ```
 
-### Description
-
-Subtracts an ISO 8601 duration from a date and returns a new `Date`.
-
-Calendar components are evaluated in the specified timezone. The input date is not mutated.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Starting date. |
-| `iso` | `string` | yes | ISO 8601 duration to subtract. |
-| `options` | `object` | no | Subtraction options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Starting date. |
+| `iso` | `string` | yes | — | ISO 8601 duration to subtract. |
+| `options` | `object` | no | — | Subtraction options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
 
 ### Returns
 
@@ -323,29 +313,27 @@ date.subtractDuration('2026-11-20T12:00:00Z', '-PT1H').toISOString()
 
 ## startOf
 
-### Signature
-
-```js
-date.startOf(value, unit, options)
-```
-
-### Description
-
 Returns the start of the calendar period containing the specified date.
 
 Period boundaries are calculated in the selected timezone.
 
 For the `week` unit, the first day of the week depends on the locale. The `isoWeek` unit always starts on Monday.
 
+### Signature
+
+```js
+date.startOf(value, unit, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Date within the period. |
-| `unit` | `string` | yes | Calendar or time unit. |
-| `options` | `object` | no | Calculation options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Date within the period. |
+| `unit` | `string` | yes | — | Calendar or time unit. |
+| `options` | `object` | no | — | Calculation options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
 
 Supported units: `year`, `quarter`, `month`, `week`, `isoWeek`, `day`, `date`, `hour`, `minute`, `second`, and `millisecond`.
 
@@ -383,27 +371,25 @@ date.startOf('2026-11-20T13:00:00Z', 'week', {
 
 ## endOf
 
+Returns the last millisecond of the calendar period containing the specified date.
+
+Uses the same timezone, locale, and unit rules as `startOf`.
+
 ### Signature
 
 ```js
 date.endOf(value, unit, options)
 ```
 
-### Description
-
-Returns the last millisecond of the calendar period containing the specified date.
-
-Uses the same timezone, locale, and unit rules as `startOf`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string` | yes | Date within the period. |
-| `unit` | `string` | yes | Calendar or time unit. |
-| `options` | `object` | no | Calculation options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string` | yes | — | Date within the period. |
+| `unit` | `string` | yes | — | Calendar or time unit. |
+| `options` | `object` | no | — | Calculation options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
 
 ### Returns
 
@@ -439,14 +425,6 @@ date.endOf('2026-11-20T13:00:00Z', 'week', {
 
 ## diff
 
-### Signature
-
-```js
-date.diff(left, right, unit, options)
-```
-
-### Description
-
 Returns the signed difference between two dates, calculated as `left - right`.
 
 The result is expressed in the requested unit, milliseconds by default.
@@ -455,16 +433,22 @@ By default, fractional results are truncated toward zero. Set `floating` to `tru
 
 Calendar differences account for the specified timezone, including daylight-saving transitions.
 
+### Signature
+
+```js
+date.diff(left, right, unit, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `Date \| number \| string` | yes | First date. |
-| `right` | `Date \| number \| string` | yes | Second date. |
-| `unit` | `string` | no | Difference unit. Defaults to `milliseconds`. |
-| `options` | `object` | no | Calculation options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC`. |
-| `options.floating` | `boolean` | no | Preserve fractional results. Defaults to `false`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `Date \| number \| string` | yes | — | First date. |
+| `right` | `Date \| number \| string` | yes | — | Second date. |
+| `unit` | `string` | no | `milliseconds` | Difference unit |
+| `options` | `object` | no | — | Calculation options. |
+| `options.timezone` | `string` | no | `UTC` | IANA timezone |
+| `options.floating` | `boolean` | no | `false` | Preserve fractional results |
 
 Supported units: `year`, `quarter`, `month`, `week`, `day`, `hour`, `minute`, `second`, and `millisecond`.
 
@@ -515,25 +499,23 @@ date.diff(
 
 ## isBefore
 
+Returns `true` if the first date represents an instant strictly before the second date.
+
+Comparisons are performed on absolute timestamps. Strings without an explicit offset are interpreted using the supplied timezone.
+
 ### Signature
 
 ```js
 date.isBefore(left, right, options)
 ```
 
-### Description
-
-Returns `true` if the first date represents an instant strictly before the second date.
-
-Comparisons are performed on absolute timestamps. Strings without an explicit offset are interpreted using the supplied timezone.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `Date \| number \| string` | yes | First date. |
-| `right` | `Date \| number \| string` | yes | Second date. |
-| `options` | `object` | no | Parsing options, including `format` and `timezone`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `Date \| number \| string` | yes | — | First date. |
+| `right` | `Date \| number \| string` | yes | — | Second date. |
+| `options` | `object` | no | — | Parsing options, including `format` and `timezone`. |
 
 ### Returns
 
@@ -563,25 +545,23 @@ date.isBefore('2026-11-20T12:00:00Z', '2026-11-20T12:00:00Z')
 
 ## isAfter
 
+Returns `true` if the first date represents an instant strictly after the second date.
+
+Uses the same parsing and timezone rules as `isBefore`.
+
 ### Signature
 
 ```js
 date.isAfter(left, right, options)
 ```
 
-### Description
-
-Returns `true` if the first date represents an instant strictly after the second date.
-
-Uses the same parsing and timezone rules as `isBefore`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `Date \| number \| string` | yes | First date. |
-| `right` | `Date \| number \| string` | yes | Second date. |
-| `options` | `object` | no | Parsing options, including `format` and `timezone`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `Date \| number \| string` | yes | — | First date. |
+| `right` | `Date \| number \| string` | yes | — | Second date. |
+| `options` | `object` | no | — | Parsing options, including `format` and `timezone`. |
 
 ### Returns
 
@@ -611,25 +591,23 @@ date.isAfter('2026-11-20T12:00:00Z', '2026-11-20T12:00:00Z')
 
 ## isSame
 
+Returns `true` if both dates represent exactly the same instant, with millisecond precision.
+
+Different timezone representations of the same instant are considered equal.
+
 ### Signature
 
 ```js
 date.isSame(left, right, options)
 ```
 
-### Description
-
-Returns `true` if both dates represent exactly the same instant, with millisecond precision.
-
-Different timezone representations of the same instant are considered equal.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `Date \| number \| string` | yes | First date. |
-| `right` | `Date \| number \| string` | yes | Second date. |
-| `options` | `object` | no | Parsing options, including `format` and `timezone`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `Date \| number \| string` | yes | — | First date. |
+| `right` | `Date \| number \| string` | yes | — | Second date. |
+| `options` | `object` | no | — | Parsing options, including `format` and `timezone`. |
 
 ### Returns
 
@@ -665,26 +643,24 @@ date.isSame(new Date(0), 0)
 
 ## isValid
 
-### Signature
-
-```js
-date.isValid(value, options)
-```
-
-### Description
-
 Returns `true` if the value can be parsed as a date.
 
 Accepts the same inputs and parsing options as `date.parse`.
 
 Returns `false` instead of throwing for invalid inputs, dates, formats, or timezones.
 
+### Signature
+
+```js
+date.isValid(value, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | Value to validate. |
-| `options` | `object` | no | Parsing options, including `format` and `timezone`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | Value to validate. |
+| `options` | `object` | no | — | Parsing options, including `format` and `timezone`. |
 
 ### Returns
 
@@ -726,7 +702,9 @@ date.isValid('2026-11-20', {
 
 ## floor, ceil, round
 
-### Signatures
+Aligns an instant to a grid of equally spaced instants. `floor` selects the grid point at or before the instant, `ceil` selects the point at or after it, and `round` selects the nearest point. Ties in `round` favor the later point. Grid spacing is measured in elapsed milliseconds across timezone offset changes.
+
+### Signature
 
 ```js
 date.floor(value, step, options)
@@ -734,17 +712,13 @@ date.ceil(value, step, options)
 date.round(value, step, options)
 ```
 
-### Description
-
-Aligns an instant to a grid of equally spaced instants. `floor` selects the grid point at or before the instant, `ceil` selects the point at or after it, and `round` selects the nearest point. Ties in `round` favor the later point. Grid spacing is measured in elapsed milliseconds across timezone offset changes.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `DateTime \| Date \| number \| string` | yes | Instant to align. ISO strings without an offset use UTC. |
-| `step` | `Duration \| string \| number` | yes | Fixed time duration or millisecond count. It must resolve to a positive safe integer in milliseconds. |
-| `options.origin` | `DateTime \| Date \| number \| string` | no | Grid anchor. Defaults to the Unix epoch. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `DateTime \| Date \| number \| string` | yes | — | Instant to align. ISO strings without an offset use UTC. |
+| `step` | `Duration \| string \| number` | yes | — | Fixed time duration or millisecond count. It must resolve to a positive safe integer in milliseconds. |
+| `options.origin` | `DateTime \| Date \| number \| string` | no | — | Grid anchor. Defaults to the Unix epoch. |
 
 ### Returns
 

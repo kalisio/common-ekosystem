@@ -9,15 +9,13 @@ Utilities for retrieving and normalizing locales, resolving locale candidates, a
 
 ## get
 
+Returns `navigator.languages[0]` or `navigator.language` when `navigator` is available. Otherwise, it uses `Intl.DateTimeFormat().resolvedOptions().locale`.
+
 ### Signature
 
 ```js
 locale.get()
 ```
-
-### Description
-
-Returns `navigator.languages[0]` or `navigator.language` when `navigator` is available. Otherwise, it uses `Intl.DateTimeFormat().resolvedOptions().locale`.
 
 ### Returns
 
@@ -35,15 +33,13 @@ locale.get() // 'fr-FR'
 
 ## getCodes
 
+Parses the current locale and returns its components as an object.
+
 ### Signature
 
 ```js
 locale.getCodes()
 ```
-
-### Description
-
-Parses the current locale and returns its components as an object.
 
 ### Returns
 
@@ -65,21 +61,19 @@ locale.getCodes() // { language: 'zh', script: 'Hans', region: 'CN' }
 
 ## normalize
 
+Canonicalizes a locale tag with `Intl.getCanonicalLocales()`, including subtag casing and locale aliases.
+
 ### Signature
 
 ```js
 locale.normalize(code)
 ```
 
-### Description
-
-Canonicalizes a locale tag with `Intl.getCanonicalLocales()`, including subtag casing and locale aliases.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `code` | `string` | yes | A non-empty locale tag |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `code` | `string` | yes | — | A non-empty locale tag |
 
 ### Returns
 
@@ -102,23 +96,21 @@ locale.normalize('iw-il') // 'he-IL'
 
 ## candidates
 
+Canonicalizes the requested locale tags and expands each tag from most to least specific by removing trailing subtags. It then expands the fallback the same way and keeps the first occurrence of each candidate.
+
 ### Signature
 
 ```js
 locale.candidates(requested, fallback, { skipInvalid = false } = {})
 ```
 
-### Description
-
-Canonicalizes the requested locale tags and expands each tag from most to least specific by removing trailing subtags. It then expands the fallback the same way and keeps the first occurrence of each candidate.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `requested` | `string \| string[]` | yes | A locale tag or an array of locale tags in preference order |
-| `fallback` | `string` | yes | The fallback locale tag |
-| `options.skipInvalid` | `boolean` | no | Skip invalid requested tags. Defaults to `false` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `requested` | `string \| string[]` | yes | — | A locale tag or an array of locale tags in preference order |
+| `fallback` | `string` | yes | — | The fallback locale tag |
+| `options.skipInvalid` | `boolean` | no | `false` | Skip invalid requested tags |
 
 ### Returns
 
@@ -144,24 +136,22 @@ locale.candidates('fr-CA', 'fr')
 
 ## localize
 
+Uses `locale.candidates()` to generate localized file paths in lookup order. It preserves the directory portion and its original separators. It inserts the locale suffix between the basename and the full extension returned by `file.parse()`. A single-dot hidden filename such as `.profile` has no extension, so the suffix goes at the end. For `.profile.md`, the full name is treated as the extension, so the suffix goes at the start. A trailing dot is included in the extension.
+
 ### Signature
 
 ```js
 locale.localize(path, requested, fallback, options)
 ```
 
-### Description
-
-Uses `locale.candidates()` to generate localized file paths in lookup order. It preserves the directory portion and its original separators. It inserts the locale suffix between the basename and the full extension returned by `file.parse()`. A single-dot hidden filename such as `.profile` has no extension, so the suffix goes at the end. For `.profile.md`, the full name is treated as the extension, so the suffix goes at the start. A trailing dot is included in the extension.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `path` | `string` | yes | The original file path |
-| `requested` | `string \| string[]` | yes | A locale tag or an array of locale tags in preference order |
-| `fallback` | `string` | yes | The fallback locale tag |
-| `options` | `object` | no | Options passed to `locale.candidates()` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | `string` | yes | — | The original file path |
+| `requested` | `string \| string[]` | yes | — | A locale tag or an array of locale tags in preference order |
+| `fallback` | `string` | yes | — | The fallback locale tag |
+| `options` | `object` | no | — | Options passed to `locale.candidates()` |
 
 ### Returns
 

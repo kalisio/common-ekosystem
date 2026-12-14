@@ -7,6 +7,11 @@ description: LRU cache with optional entry limit and time-to-live expiration.
 
 An in-memory least-recently-used (LRU) cache extending `Registry`. Supports an optional maximum number of entries and time-to-live (TTL) expiration, without timers or external dependencies.
 
+- Writes prune expired entries, including writes to an unbounded cache. If a write exceeds `max`, the least recently used live entries are evicted.
+- Entries expire `ttl` milliseconds after insertion or replacement, measured against the system wall clock. Reading a value does not extend this lifetime.
+- Expiration is **lazy**: entries are removed when checked, when enumerating or counting, or when pruning before eviction. No background timer is started.
+- With `max: Infinity` and `ttl: 0`, the cache has neither an entry limit nor expiration.
+
 ## Constructor
 
 ### Signature
@@ -17,13 +22,13 @@ new Cache(name = 'cache', { max = Infinity, ttl = 0 } = {})
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | no | Non-empty cache name. Defaults to `'cache'`. |
-| `max` | `number` | no | Maximum number of entries: a positive integer or `Infinity` (default). |
-| `ttl` | `number` | no | Lifetime of each entry in milliseconds. A non-negative integer; `0` (default) disables expiration. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | no | `'cache'` | Non-empty cache name |
+| `max` | `number` | no | `Infinity` | Maximum number of entries: a positive integer or `Infinity` (default). |
+| `ttl` | `number` | no | `0` | Lifetime of each entry in milliseconds. A non-negative integer; `0` (default) disables expiration. |
 
-### Example
+### Examples
 
 ```js
 import { Cache } from '@kalisio/common-core/structures'
@@ -33,57 +38,61 @@ const cache = new Cache('svg', { max: 100, ttl: 60_000 })
 
 ## Properties
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `name` | `string` | Cache name (inherited, read-only). |
-| `max` | `number` | Maximum number of entries (read-only). |
-| `ttl` | `number` | Entry lifetime in milliseconds (read-only). |
-| `size` | `number` | Number of non-expired entries (read-only). Expired entries are pruned before counting. |
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `name` | `string` | yes | Cache name. |
+| `max` | `number` | yes | Maximum number of entries. |
+| `ttl` | `number` | yes | Entry lifetime in milliseconds. |
+| `size` | `number` | yes | Number of non-expired entries. Expired entries are pruned before counting. |
 
-## set
+## Methods
 
-### Signature
-
-```js
-cache.set(key, value)
-```
+### set
 
 Inserts or replaces an entry. Returns the stored value. The key must be a non-empty string and the value must not be `null` or `undefined`.
 
 Replacing an entry refreshes its LRU position and its TTL.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `key` | `string` | yes | Non-empty cache key. |
-| `value` | `any` | yes | Value to store, excluding `null` and `undefined`. |
+```js
+cache.set(key, value)
+```
 
-### Example
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `key` | `string` | yes | — | Non-empty cache key. |
+| `value` | `any` | yes | — | Value to store, excluding `null` and `undefined`. |
+
+#### Examples
 
 ```js
 cache.set('icon', '<svg>...</svg>')
 cache.set('icon', '<svg>updated</svg>')
 ```
 
-## get and has
+### get and has
 
-### Signatures
+`get()` returns the cached value or `undefined` if absent or expired. A successful `get()` marks an entry as most recently used, **without** renewing its TTL.
+
+`has()` returns a boolean without changing LRU order. Both methods discard the requested entry if it has expired.
+
+#### Signature
 
 ```js
 cache.get(key)
 cache.has(key)
 ```
 
-`get()` returns the cached value or `undefined` if absent or expired. A successful `get()` marks an entry as most recently used, **without** renewing its TTL.
+#### Parameters
 
-`has()` returns a boolean without changing LRU order. Both methods discard the requested entry if it has expired.
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `key` | `string` | yes | — | Non-empty cache key. |
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `key` | `string` | yes | Non-empty cache key. |
-
-### Example
+#### Examples
 
 ```js
 const recent = new Cache('recent', { max: 2 })
@@ -94,28 +103,28 @@ recent.set('c', 3) // Evicts 'b'
 recent.has('b') // false
 ```
 
-## getOrSet
+### getOrSet
 
-### Signature
+Returns an existing cached value, or calls `compute(key)`, stores its result, and returns it. Cache hits refresh LRU recency but not TTL. The computation is performed only on a miss.
+
+#### Signature
 
 ```js
 cache.getOrSet(key, compute)
 ```
 
-Returns an existing cached value, or calls `compute(key)`, stores its result, and returns it. Cache hits refresh LRU recency but not TTL. The computation is performed only on a miss.
+#### Parameters
 
-### Parameters
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `key` | `string` | yes | — | Non-empty cache key. |
+| `compute` | `(key: string) => any` | yes | — | Function computing a defined value on a cache miss. |
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `key` | `string` | yes | Non-empty cache key. |
-| `compute` | `(key: string) => any` | yes | Function computing a defined value on a cache miss. |
-
-### Returns
+#### Returns
 
 The cached or newly computed value. If `compute` returns a promise, the promise itself is cached and returned, allowing concurrent calls to share the same computation. **A rejected promise remains cached** until removed, evicted, or expired. If `compute` throws synchronously, nothing is stored.
 
-### Example
+#### Examples
 
 ```js
 const metadata = cache.getOrSet('osm', key => ({ key, loaded: true }))
@@ -124,14 +133,7 @@ const requests = new Cache('requests', { max: 50 })
 const result = await requests.getOrSet('users', () => fetchUsers())
 ```
 
-## register and replace
-
-### Signatures
-
-```js
-cache.register(key, value)
-cache.replace(key, value)
-```
+### register and replace
 
 These methods are inherited from `Registry` but use cache expiration and eviction rules:
 
@@ -142,15 +144,14 @@ These methods are inherited from `Registry` but use cache expiration and evictio
 
 Both methods return the written value.
 
-## keys, values and entries
-
-### Signatures
+#### Signature
 
 ```js
-cache.keys()
-cache.values()
-cache.entries()
+cache.register(key, value)
+cache.replace(key, value)
 ```
+
+### keys, values and entries
 
 Return snapshots as arrays of non-expired entries, ordered from **least recently used to most recently used**. Expired entries are pruned first. These methods do not refresh LRU recency. You can call `get()` while iterating a snapshot. It reorders the cache without changing the snapshot.
 
@@ -158,23 +159,26 @@ Return snapshots as arrays of non-expired entries, ordered from **least recently
 cache.keys() // ['least-recent', 'most-recent']
 ```
 
-## unregister and clear
+#### Signature
 
-### Signatures
+```js
+cache.keys()
+cache.values()
+cache.entries()
+```
+
+### unregister and clear
+
+`unregister(key)` removes the entry and its TTL metadata, returning a boolean. `clear()` removes all entries and expiration metadata.
+
+#### Signature
 
 ```js
 cache.unregister(key)
 cache.clear()
 ```
 
-`unregister(key)` removes the entry and its TTL metadata, returning a boolean. `clear()` removes all entries and expiration metadata.
-
-## Expiration and eviction
-
-- Writes prune expired entries, including writes to an unbounded cache. If a write exceeds `max`, the least recently used live entries are evicted.
-- Entries expire `ttl` milliseconds after insertion or replacement, measured against the system wall clock. Reading a value does not extend this lifetime.
-- Expiration is **lazy**: entries are removed when checked, when enumerating or counting, or when pruning before eviction. No background timer is started.
-- With `max: Infinity` and `ttl: 0`, the cache has neither an entry limit nor expiration.
+## Examples
 
 ```js
 const images = new Cache('images', { max: 2, ttl: 30_000 })

@@ -10,8 +10,8 @@ outline: [2, 3]
 
 > [!IMPORTANT]
 > Before getting started, make sure you have the following prerequisites installed:
-> - [Node.js](https://nodejs.org/) >= 20
-> - [pnpm](https://pnpm.io/) >= 10
+> - [Node.js](https://nodejs.org/) >= 24
+> - [pnpm](https://pnpm.io/) 10.34.5
 
 ```bash
 # Clone the repository
@@ -21,6 +21,10 @@ cd common-ekosystem
 # Install dependencies
 pnpm install
 ```
+
+### Documentation
+
+Run `pnpm docs:dev` to preview the site. Use `pnpm docs:build` to build both playground examples and generate the site in `docs/.vitepress/dist`.
 
 ### Linting
 
@@ -87,7 +91,7 @@ pnpm build:<package>
 > ```bash
 > pnpm dlx publint
 > ```
-> 2. [vite-bundle-visualizer]() is a tool for analyzing the size and composition of a Vite build output:
+> 2. `vite-bundle-visualizer` is a tool for analyzing the size and composition of a Vite build output:
 > ```bash
 > pnpm dlx vite-bundle-visualizer
 > ```

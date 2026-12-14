@@ -17,14 +17,6 @@ import { duration } from '@kalisio/common-time'
 
 ## parse
 
-### Signature
-
-```js
-duration.parse(value, unit)
-```
-
-### Description
-
 Parses a duration and returns its normalized ISO 8601 representation.
 
 Accepts either an ISO 8601 duration string or a finite number with an explicit unit.
@@ -40,12 +32,18 @@ Normalization follows Moment's rules:
 
 ISO 8601 designators are case-insensitive. Signed durations and individually signed components are supported, but all nonzero components must share the same sign. As in Temporal, durations such as `P1M-1D` or `P1DT-24H` are rejected: a calendar day is not always 24 hours long.
 
+### Signature
+
+```js
+duration.parse(value, unit)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number` | yes | An ISO 8601 duration or a finite numeric amount. |
-| `unit` | `string` | no | Unit required for numeric amounts. Must be omitted for ISO duration strings. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number` | yes | — | An ISO 8601 duration or a finite numeric amount. |
+| `unit` | `string` | no | — | Unit required for numeric amounts. Must be omitted for ISO duration strings. |
 
 Supported numeric units: `year`, `quarter`, `month`, `week`, `day`, `hour`, `minute`, `second`, and `millisecond`. Singular, plural, and supported Moment aliases are accepted.
 
@@ -101,26 +99,24 @@ duration.parse('invalid')
 
 ## add
 
-### Signature
-
-```js
-duration.add(left, right)
-```
-
-### Description
-
 Adds two ISO 8601 durations and returns a normalized ISO 8601 string.
 
 Calendar components are preserved rather than converted into fixed amounts of milliseconds. The resulting duration follows Moment's normalization rules. A result whose components would have opposite signs, such as `P1D` plus `-PT1H`, is rejected.
 
 Both arguments must be ISO 8601 duration strings.
 
+### Signature
+
+```js
+duration.add(left, right)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `string` | yes | First ISO 8601 duration. |
-| `right` | `string` | yes | Second ISO 8601 duration. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `string` | yes | — | First ISO 8601 duration. |
+| `right` | `string` | yes | — | Second ISO 8601 duration. |
 
 ### Returns
 
@@ -156,26 +152,24 @@ duration.add('PT1H', '-PT1H')
 
 ## subtract
 
-### Signature
-
-```js
-duration.subtract(left, right)
-```
-
-### Description
-
 Subtracts the second ISO 8601 duration from the first and returns a normalized ISO 8601 string.
 
 Calendar units are preserved. A result whose components would have opposite signs, such as `P1M` minus `P1D`, is rejected.
 
 Both arguments must be ISO 8601 duration strings.
 
+### Signature
+
+```js
+duration.subtract(left, right)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `string` | yes | Duration from which to subtract. |
-| `right` | `string` | yes | Duration to subtract. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `string` | yes | — | Duration from which to subtract. |
+| `right` | `string` | yes | — | Duration to subtract. |
 
 ### Returns
 
@@ -211,14 +205,6 @@ duration.subtract('P1D', 'P1D')
 
 ## asMilliseconds
 
-### Signature
-
-```js
-duration.asMilliseconds(value, unit)
-```
-
-### Description
-
 Converts a time-based duration into milliseconds.
 
 Accepts an ISO 8601 duration string or a finite number with an explicit unit.
@@ -227,12 +213,18 @@ Durations containing nonzero calendar components (years, months, weeks, or days)
 
 Zero-valued calendar components are accepted.
 
+### Signature
+
+```js
+duration.asMilliseconds(value, unit)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number` | yes | An ISO 8601 duration or finite numeric amount. |
-| `unit` | `string` | no | Unit required for numeric amounts. Must be omitted for ISO duration strings. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number` | yes | — | An ISO 8601 duration or finite numeric amount. |
+| `unit` | `string` | no | — | Unit required for numeric amounts. Must be omitted for ISO duration strings. |
 
 ### Returns
 
@@ -277,26 +269,24 @@ duration.asMilliseconds('P1DT-24H')
 
 ## isValid
 
-### Signature
-
-```js
-duration.isValid(value, unit)
-```
-
-### Description
-
 Returns `true` if the supplied value can be parsed as a duration.
 
 Accepts the same inputs as `parse`, including ISO 8601 duration strings and finite numeric amounts with an explicit unit.
 
 Returns `false` instead of throwing for invalid inputs.
 
+### Signature
+
+```js
+duration.isValid(value, unit)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | The value to validate. |
-| `unit` | `string` | no | Unit for a numeric amount. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | The value to validate. |
+| `unit` | `string` | no | — | Unit for a numeric amount. |
 
 ### Returns
 

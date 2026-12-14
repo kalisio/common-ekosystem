@@ -51,59 +51,118 @@ locales.register('fr', { label: 'Français' })
 locales.list() // ['en', 'fr']
 ```
 
-## Locale management
+## register
 
-### register
+Registers a supported locale and optional plain-object metadata. Throws when the normalized locale is already registered. Returns the metadata.
+
+### Signature
 
 ```js
 locales.register(code, metadata = {})
 ```
 
-Registers a supported locale and optional plain-object metadata. Throws when the normalized locale is already registered. Returns the metadata.
+### Parameters
 
-### list
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `code` | `string` | yes | — | Locale tag. |
+| `metadata` | `object` | no | `{}` | Plain object of locale metadata. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `object` | Registered metadata. |
+
+## list
+
+Returns the registered locale codes in insertion order (`string[]`).
+
+### Signature
 
 ```js
 locales.list()
 ```
 
-Returns the registered locale codes in insertion order (`string[]`).
+### Returns
 
-### getCurrent
+| Type | Description |
+|---|---|
+| `string[]` | Registered locale codes in insertion order. |
+
+## getCurrent
+
+Returns the current normalized locale code.
+
+### Signature
 
 ```js
 locales.getCurrent()
 ```
 
-Returns the current normalized locale code.
+### Returns
 
-### setCurrent
+| Type | Description |
+|---|---|
+| `string` | Current locale code. |
 
-```js
-locales.setCurrent(code)
-```
+## setCurrent
 
 Selects a previously registered locale. Throws `RangeError` for an unknown locale. Does nothing if the locale is already current.
 
 When a bus is configured for this manager, a successful change emits `locale:changed` with data `{ locale, previous }`. Listeners receive the standard event envelope `{ type, timestamp, data }`. Without a bus, the locale changes without emitting an event.
 
-### getFallback
+### Signature
+
+```js
+locales.setCurrent(code)
+```
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `code` | `string` | yes | — | Locale tag. |
+
+## getFallback
+
+Returns the normalized fallback locale code configured at initialization. The default fallback is `'en'`.
+
+### Signature
 
 ```js
 locales.getFallback()
 ```
 
-Returns the normalized fallback locale code configured at initialization. The default fallback is `'en'`.
+### Returns
 
-### resolve
+| Type | Description |
+|---|---|
+| `string` | Configured fallback locale. |
+
+## resolve
+
+Resolves the first supported locale by trying each requested preference and its parent tags in order, followed by the configured fallback. Invalid preferences are skipped. Without arguments, starts with the current locale.
+
+### Signature
 
 ```js
 locales.resolve(...codes)
 ```
 
-Resolves the first supported locale by trying each requested preference and its parent tags in order, followed by the configured fallback. Invalid preferences are skipped. Without arguments, starts with the current locale.
+### Parameters
 
-### Example
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `...codes` | `string[]` | no | `locales.getCurrent()` | Locale preferences in priority order. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `string` | First supported locale in preference order. |
+
+### Examples
 
 ```js
 locales.resolve('fr-CA') // 'fr'
@@ -115,25 +174,47 @@ locales.getCurrent() // 'fr'
 locales.getFallback() // 'en'
 ```
 
-## Resource contributions
+## registerResources
 
-### registerResources
+Registers a contribution under a non-empty namespace. `resources` must be a plain object whose keys are BCP 47 locale identifiers and whose values are defined resources. Locale keys within a contribution must be unique after normalization. A namespace can receive multiple contributions, including application overrides. The corresponding locale does not need to be registered as a selectable locale.
+
+### Signature
 
 ```js
 locales.registerResources(namespace, resources)
 ```
 
-Registers a contribution under a non-empty namespace. `resources` must be a plain object whose keys are BCP 47 locale identifiers and whose values are defined resources. Locale keys within a contribution must be unique after normalization. A namespace can receive multiple contributions, including application overrides. The corresponding locale does not need to be registered as a selectable locale.
+### Parameters
 
-### getResources
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `namespace` | `string` | yes | — | Non-empty package namespace. |
+| `resources` | `object` | yes | — | Resources keyed by locale tag. |
+
+## getResources
+
+Returns an array of `{ locale, resource }` contributions for the requested locale and its parent tags, followed by the fallback locale and its parent tags. Each locale appears once in the lookup order, with its contributions returned newest first. An unknown namespace returns an empty array.
+
+### Signature
 
 ```js
 locales.getResources(namespace, code = locales.getCurrent())
 ```
 
-Returns an array of `{ locale, resource }` contributions for the requested locale and its parent tags, followed by the fallback locale and its parent tags. Each locale appears once in the lookup order, with its contributions returned newest first. An unknown namespace returns an empty array.
+### Parameters
 
-### Example
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `namespace` | `string` | yes | — | Non-empty package namespace. |
+| `code` | `string` | no | `locales.getCurrent()` | Locale tag. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `Array<{ locale: string, resource: any }>` | Resolved contributions, or an empty array. |
+
+### Examples
 
 ```js
 locales.registerResources('messages', {

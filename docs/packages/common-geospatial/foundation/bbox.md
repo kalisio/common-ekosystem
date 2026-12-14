@@ -9,21 +9,19 @@ A bounding box follows the GeoJSON convention: a 2D box is `[west, south, east, 
 
 ## isValidBBox
 
+Returns whether the value is a valid bounding box: an array of 4 or 6 numbers whose south-west and north-east corners are valid positions, with `south <= north` and, in 3D, `minAltitude <= maxAltitude`. Longitude order is not constrained, so a box crossing the antimeridian (`west > east`) is considered valid, as allowed by the GeoJSON specification.
+
 ### Signature
 
 ```js
 isValidBBox(bbox)
 ```
 
-### Description
-
-Returns whether the value is a valid bounding box: an array of 4 or 6 numbers whose south-west and north-east corners are valid positions, with `south <= north` and, in 3D, `minAltitude <= maxAltitude`. Longitude order is not constrained, so a box crossing the antimeridian (`west > east`) is considered valid, as allowed by the GeoJSON specification.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bbox` | `any` | yes | Value to test |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bbox` | `any` | yes | — | Value to test |
 
 ### Returns
 
@@ -42,21 +40,19 @@ isValidBBox([-10, 20, 10, -20])                 // false — south > north
 
 ## is3DBBox
 
+Returns whether a valid bounding box carries altitudes, i.e. has a length of 6.
+
 ### Signature
 
 ```js
 is3DBBox(bbox)
 ```
 
-### Description
-
-Returns whether a valid bounding box carries altitudes, i.e. has a length of 6.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bbox` | `Array` | yes | A valid bounding box |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bbox` | `Array` | yes | — | A valid bounding box |
 
 ### Returns
 
@@ -77,22 +73,20 @@ is3DBBox([-10, -20, 10, 20])              // false
 
 ## mergeBBox
 
+Returns the smallest bounding box that contains both inputs. A 3D box is returned only when both inputs are 3D; otherwise a 2D box is returned.
+
 ### Signature
 
 ```js
 mergeBBox(bbox1, bbox2)
 ```
 
-### Description
-
-Returns the smallest bounding box that contains both inputs. A 3D box is returned only when both inputs are 3D; otherwise a 2D box is returned.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bbox1` | `Array` | yes | A valid bounding box |
-| `bbox2` | `Array` | yes | A valid bounding box |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bbox1` | `Array` | yes | — | A valid bounding box |
+| `bbox2` | `Array` | yes | — | A valid bounding box |
 
 ### Returns
 
@@ -116,22 +110,20 @@ mergeBBox([-10, -20, -100, 10, 20, 100], [-5, -15, -50, 15, 25, 200])
 
 ## computeBBox
 
+Computes the bounding box enclosing a non-empty array of positions. A 3D box is returned when at least one position carries an altitude, unless `ignore3D` is set. Missing altitudes are treated as `0` in 3D mode.
+
 ### Signature
 
 ```js
 computeBBox(positions, options = {})
 ```
 
-### Description
-
-Computes the bounding box enclosing a non-empty array of positions. A 3D box is returned when at least one position carries an altitude, unless `ignore3D` is set. Missing altitudes are treated as `0` in 3D mode.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `positions` | `Array` | yes | A non-empty array of valid positions |
-| `options.ignore3D` | `boolean` | no | When `true`, a 2D box is always returned (default: `false`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `positions` | `Array` | yes | — | A non-empty array of valid positions |
+| `options.ignore3D` | `boolean` | no | `false` | When `true`, a 2D box is always returned |
 
 ::: tip Note on `ignore3D`
 
@@ -161,23 +153,21 @@ computeBBox([[-10, -20, -100], [10, 20, 100]], { ignore3D: true }) // [-10, -20,
 
 ## truncateBBox
 
+Reduces the precision of all coordinates in a bounding box to the specified number of decimal places.
+The bounding box is modified in place and returned.
+
 ### Signature
 
 ```js
 truncateBBox(bbox, precision = DEFAULT_COORDINATE_PRECISION)
 ```
 
-### Description
-
-Reduces the precision of all coordinates in a bounding box to the specified number of decimal places.
-The bounding box is modified in place and returned.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bbox` | `Array` | yes | A valid bounding box |
-| `precision` | `number` | no | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` (default: `DEFAULT_COORDINATE_PRECISION`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bbox` | `Array` | yes | — | A valid bounding box |
+| `precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` |
 
 ::: warning Mutation
 `truncateBBox` mutates its argument in place.
@@ -205,14 +195,6 @@ truncateBBox([-10.123456789, -20.987654321, 10.123456789, 20.987654321], 3)
 
 ## reprojectBBox
 
-### Signature
-
-```js
-reprojectBBox(bbox, source, target = WGS84)
-```
-
-### Description
-
 Reprojects a 2D or 3D bounding box from a source projection to a target projection using `reprojectPosition()`.
 
 ::: info
@@ -228,13 +210,19 @@ When source and target projections are identical, the function returns a copy of
 
 The original bounding box is never modified.
 
+### Signature
+
+```js
+reprojectBBox(bbox, source, target = WGS84)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bbox` | `Array` | yes | A valid 2D or 3D bounding box |
-| `source` | `string` | yes | Source projection name |
-| `target` | `string` | no | Target projection name (defaults to WGS84) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bbox` | `Array` | yes | — | A valid 2D or 3D bounding box |
+| `source` | `string` | yes | — | Source projection name |
+| `target` | `string` | no | — | Target projection name (defaults to WGS84) |
 
 Supported bounding box representations:
 

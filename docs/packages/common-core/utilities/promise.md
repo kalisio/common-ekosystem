@@ -9,24 +9,22 @@ Validate synchronous results, inspect promise state, and run concurrent tasks.
 
 ## checkNotThenable
 
+Uses [`is.thenable()`](../predicates/is.md#thenable) to check for a callable `then` property. This validation stays active in production.
+
+For promises recognized by [`is.promise()`](../predicates/is.md#promise), the method attaches a rejection handler to prevent unhandled rejections. It does not call the `then` method of an arbitrary thenable. It does not wait for, resolve, or cancel a promise. The caller remains responsible for handling rejections from promises originating in another JavaScript realm.
+
 ### Signature
 
 ```js
 promise.checkNotThenable(value, message = 'Unexpected thenable')
 ```
 
-### Description
-
-Uses [`is.thenable()`](../predicates/is.md#thenable) to check for a callable `then` property. This validation stays active in production.
-
-For promises recognized by [`is.promise()`](../predicates/is.md#promise), the method attaches a rejection handler to prevent unhandled rejections. It does not call the `then` method of an arbitrary thenable. It does not wait for, resolve, or cancel a promise. The caller remains responsible for handling rejections from promises originating in another JavaScript realm.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `*` | yes | Value to check |
-| `message` | `string` | no | Error message for a thenable |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `*` | yes | — | Value to check |
+| `message` | `string` | no | `'Unexpected thenable'` | Error message for a thenable |
 
 ### Returns
 
@@ -50,23 +48,21 @@ promise.checkNotThenable(Promise.resolve(result), 'Expected an immediate count')
 
 ## track
 
+Wraps a `Promise` or an executor function to make its state synchronously inspectable. By default, JavaScript promises expose no way to know their current state — this function adds `isPending()`, `isFulfilled()`, `isRejected()`, and `getStatus()` methods to the returned promise.
+
+If the promise passed in is already track, it is returned as-is.
+
 ### Signature
 
 ```js
 promise.track (promiseOrExecutor)
 ```
 
-### Description
-
-Wraps a `Promise` or an executor function to make its state synchronously inspectable. By default, JavaScript promises expose no way to know their current state — this function adds `isPending()`, `isFulfilled()`, `isRejected()`, and `getStatus()` methods to the returned promise.
-
-If the promise passed in is already track, it is returned as-is.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `promiseOrExecutor` | `Promise \| function` | yes | A promise or an executor function `(resolve, reject) => void` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `promiseOrExecutor` | `Promise \| function` | yes | — | A promise or an executor function `(resolve, reject) => void` |
 
 ### Returns
 
@@ -122,14 +118,6 @@ p1 === p2 // true
 
 ## run
 
-### Signature
-
-```js
-promise.run (tasks, options = {})
-```
-
-### Description
-
 Runs an array of synchronous or asynchronous tasks concurrently.
 
 Each task must be a function and can return either a value or a `Promise`.
@@ -138,13 +126,19 @@ By default, all tasks are started concurrently. Use `concurrency` to limit the n
 
 Results preserve the order of the input tasks, regardless of completion order.
 
+### Signature
+
+```js
+promise.run (tasks, options = {})
+```
+
 ### Parameters
 
-| Name          | Type         | Description                              |
-| ------------- | ------------ | ---------------------------------------- |
-| `tasks`       | `function[]` | Tasks to run                             |
-| `options`     | `object`     | Run options                              |
-| `concurrency` | `number`     | Max concurrent tasks, default `Infinity` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `tasks` | `function[]` | yes | — | Tasks to run |
+| `options` | `object` | no | `{}` | Run options |
+| `options.concurrency` | `number` | no | `Infinity` | Max concurrent tasks |
 
 ### Returns
 
@@ -207,4 +201,3 @@ const results = await promise.run([])
 
 results // []
 ```
-

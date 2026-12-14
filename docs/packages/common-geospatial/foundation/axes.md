@@ -21,21 +21,19 @@ AXES = {
 
 ## isValidAxis
 
+Returns `true` if `axis` is a recognized axis value from `AXES`.
+
 ### Signature
 
 ```js
 isValidAxis(axis)
 ```
 
-### Description
-
-Returns `true` if `axis` is a recognized axis value from `AXES`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `axis` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string` | yes | — | Value to check |
 
 ### Returns
 
@@ -58,21 +56,19 @@ isValidAxis('X')       // false
 
 ## isLatitude
 
+Returns `true` if `axis` is the latitude axis (`'LAT'`).
+
 ### Signature
 
 ```js
 isLatitude(axis)
 ```
 
-### Description
-
-Returns `true` if `axis` is the latitude axis (`'LAT'`).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `axis` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string` | yes | — | Value to check |
 
 ### Returns
 
@@ -93,21 +89,19 @@ isLatitude('LON')   // false
 
 ## isLongitude
 
+Returns `true` if `axis` is the longitude axis (`'LON'`).
+
 ### Signature
 
 ```js
 isLongitude(axis)
 ```
 
-### Description
-
-Returns `true` if `axis` is the longitude axis (`'LON'`).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `axis` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string` | yes | — | Value to check |
 
 ### Returns
 
@@ -128,21 +122,19 @@ isLongitude('LAT')   // false
 
 ## isAltitude
 
+Returns `true` if `axis` is the altitude axis (`'ALT'`).
+
 ### Signature
 
 ```js
 isAltitude(axis)
 ```
 
-### Description
-
-Returns `true` if `axis` is the altitude axis (`'ALT'`).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `axis` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string` | yes | — | Value to check |
 
 ### Returns
 

@@ -7,14 +7,6 @@ description: Simplify the coordinates of GeoJSON objects using the Visvalingam-W
 
 ## simplifyGeoJson
 
-### Signature
-
-```js
-simplifyGeoJson (geoJson, options = {})
-```
-
-### Description
-
 Simplifies all coordinate sequences of any GeoJSON object using the Visvalingam-Whyatt algorithm. 
 Accepts a plain geometry, a `Feature`, or a `FeatureCollection`. Supports `LineString`, `Polygon`, 
 `MultiLineString`, `MultiPolygon`, and `GeometryCollection`. `Point` and `MultiPoint` geometries 
@@ -22,13 +14,19 @@ are left unchanged. Features with a `null` geometry are skipped silently.
 
 The operation is performed **in place** — the original object is mutated and returned.
 
+### Signature
+
+```js
+simplifyGeoJson (geoJson, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object (geometry, Feature, or FeatureCollection) |
-| `options.tolerance` | `number` | no | Minimum triangle area threshold below which a point is removed (default: `0`) |
-| `options.getWeight` | `function` | no | A function `(coord, index) => number` that returns a weight multiplied by the triangle area of each point. Defaults to `() => 1` (no weighting) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object (geometry, Feature, or FeatureCollection) |
+| `options.tolerance` | `number` | no | `0` | Minimum triangle area threshold below which a point is removed |
+| `options.getWeight` | `function` | no | — | A function `(coord, index) => number` that returns a weight multiplied by the triangle area of each point. Defaults to `() => 1` (no weighting) |
 
 ### Returns
 

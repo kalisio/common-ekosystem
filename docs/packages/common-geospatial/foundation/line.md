@@ -11,23 +11,21 @@ A line is represented as an array of geographic positions in `[longitude, latitu
 
 ## isValidLine
 
+Check whether a line is valid.
+
+A valid line is an array containing at least two valid geographic positions.
+
 ### Signature
 
 ```js
 isValidLine (line)
 ```
 
-### Description
-
-Check whether a line is valid.
-
-A valid line is an array containing at least two valid geographic positions.
-
 ### Parameters
 
-| Name   | Type    | Required | Description          |
-| ------ | ------- | -------- | -------------------- |
-| `line` | `Array` | yes      | The line to validate |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `line` | `Array` | yes | — | The line to validate |
 
 ### Returns
 
@@ -45,21 +43,19 @@ isValidLine([])                                     // false
 
 ## lineLength
 
+Compute the total geodesic length of a line by summing the distances between consecutive positions.
+
 ### Signature
 
 ```js
 lineLength (line)
 ```
 
-### Description
-
-Compute the total geodesic length of a line by summing the distances between consecutive positions.
-
 ### Parameters
 
-| Name   | Type    | Required | Description                       |
-| ------ | ------- | -------- | --------------------------------- |
-| `line` | `Array` | yes      | The line whose length is computed |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `line` | `Array` | yes | — | The line whose length is computed |
 
 ### Returns
 

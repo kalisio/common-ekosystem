@@ -5,14 +5,6 @@ description: Create unit-aware quantities with conversion and formatting support
 
 # quantify
 
-## Signature
-
-```js
-quantify(value, unitCode, unitSystem)
-```
-
-## Description
-
 Creates a quantity object from a numeric `value` and a unit identified by `unitCode` in a `unitSystem`. The returned object exposes the resolved unit descriptor and provides methods to convert the value to a compatible unit and format it as a string.
 
 The unit system is a non-empty `Map` whose keys are unit codes and whose values are unit descriptors. A descriptor typically defines:
@@ -28,13 +20,19 @@ If a unit code is not explicitly defined, `quantify` tries to resolve it from a 
 
 The available prefix groups are built into the operator: `NONE`, `SHORT`, `LONG`, `SQUARED`, `CUBIC`, `BINARY_SHORT_SI`, `BINARY_SHORT_IEC`, `BINARY_LONG_SI`, `BINARY_LONG_IEC`, and `BTU`. A unit system may select these groups but cannot define new prefix groups through the public API.
 
+## Signature
+
+```js
+quantify(value, unitCode, unitSystem)
+```
+
 ## Parameters
 
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `value` | `number` | yes | Numeric value of the quantity |
-| `unitCode` | `string` | yes | Non-empty unit code to resolve (for example, `'W'` or `'kW'`) |
-| `unitSystem` | `Map` | yes | Non-empty map of unit descriptors |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | Numeric value of the quantity |
+| `unitCode` | `string` | yes | — | Non-empty unit code to resolve (for example, `'W'` or `'kW'`) |
+| `unitSystem` | `Map` | yes | — | Non-empty map of unit descriptors |
 
 ## Returns
 
@@ -51,9 +49,9 @@ Returns an object with the following members:
 
 Converts the quantity to the unit identified by `dstUnitCode`. Both units must have the same `type`. The conversion uses the ratio of their `factor` values. The original quantity remains unchanged.
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `dstUnitCode` | `string` | yes | Non-empty destination unit code |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `dstUnitCode` | `string` | yes | — | Non-empty destination unit code |
 
 ### `toString(decimals = 2)`
 
@@ -66,9 +64,9 @@ The `scientific` flag of the resolved unit determines the formatting mode:
 
 The flag is determined during unit resolution: directly defined units use scientific formatting, while resolved prefixed units use their prefix's setting. In particular, metric prefixes such as `k` use scientific formatting, while `h` and `da` use regular rounding.
 
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `decimals` | `number` | no | Non-negative integer specifying the decimal precision (default: `2`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `decimals` | `number` | no | `2` | Non-negative integer specifying the decimal precision |
 
 ## Throws
 

@@ -15,23 +15,21 @@ import { timezone } from '@kalisio/common-time'
 
 ## isValid
 
+Returns `true` if `value` is a valid timezone name recognized by `moment-timezone`.
+
+Timezone names are case-insensitive, and aliases such as `US/Eastern` are accepted.
+
 ### Signature
 
 ```js
 timezone.isValid(value)
 ```
 
-### Description
-
-Returns `true` if `value` is a valid timezone name recognized by `moment-timezone`.
-
-Timezone names are case-insensitive, and aliases such as `US/Eastern` are accepted.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | The value to validate. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | The value to validate. |
 
 ### Returns
 
@@ -60,23 +58,21 @@ timezone.isValid(null)
 
 ## normalize
 
+Returns the normalized casing of a valid timezone name.
+
+Timezone aliases are preserved rather than resolved to their canonical equivalents.
+
 ### Signature
 
 ```js
 timezone.normalize(name)
 ```
 
-### Description
-
-Returns the normalized casing of a valid timezone name.
-
-Timezone aliases are preserved rather than resolved to their canonical equivalents.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | The timezone name to normalize. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | The timezone name to normalize. |
 
 ### Returns
 
@@ -108,17 +104,15 @@ timezone.normalize('Invalid/Timezone')
 
 ## guess
 
+Detects the timezone of the current environment.
+
+Uses `Intl.DateTimeFormat` when it returns a recognized timezone, otherwise falls back to `moment.tz.guess()`.
+
 ### Signature
 
 ```js
 timezone.guess()
 ```
-
-### Description
-
-Detects the timezone of the current environment.
-
-Uses `Intl.DateTimeFormat` when it returns a recognized timezone, otherwise falls back to `moment.tz.guess()`.
 
 ### Parameters
 
@@ -139,14 +133,6 @@ timezone.guess()
 
 ## list
 
-### Signature
-
-```js
-timezone.list(country)
-```
-
-### Description
-
 Returns the available timezone names, optionally filtered by country.
 
 Without `country`, returns all timezone names recognized by `moment-timezone`, including aliases.
@@ -155,11 +141,17 @@ When `country` is provided, returns the timezones associated with the specified 
 
 Country codes are case-insensitive.
 
+### Signature
+
+```js
+timezone.list(country)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `country` | `string` | no | ISO 3166-1 alpha-2 country code, such as `FR`, `US`, or `GB`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `country` | `string` | no | — | ISO 3166-1 alpha-2 country code, such as `FR`, `US`, or `GB`. |
 
 ### Returns
 
@@ -195,14 +187,6 @@ timezone.list('ZZ')
 
 ## offset
 
-### Signature
-
-```js
-timezone.offset(name, at)
-```
-
-### Description
-
 Returns the UTC offset of a timezone at the specified instant, in minutes.
 
 Positive values indicate offsets east of UTC, while negative values indicate offsets west of UTC.
@@ -213,12 +197,18 @@ The `at` parameter accepts a JavaScript `Date`, a Unix timestamp in milliseconds
 
 When omitted, `at` defaults to the current time.
 
+### Signature
+
+```js
+timezone.offset(name, at)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | The IANA timezone name. |
-| `at` | `Date \| number \| string` | no | The instant at which to resolve the offset. Defaults to the current time. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | The IANA timezone name. |
+| `at` | `Date \| number \| string` | no | — | The instant at which to resolve the offset. Defaults to the current time. |
 
 ### Returns
 
@@ -257,14 +247,6 @@ timezone.offset('Invalid/Timezone')
 
 ## abbreviation
 
-### Signature
-
-```js
-timezone.abbreviation(name, at)
-```
-
-### Description
-
 Returns the timezone abbreviation in effect at the specified instant.
 
 The abbreviation may change depending on daylight-saving time. For example, `Europe/Paris` uses `CET` in winter and `CEST` in summer.
@@ -275,12 +257,18 @@ The `at` parameter accepts a JavaScript `Date`, a Unix timestamp in milliseconds
 
 When omitted, `at` defaults to the current time.
 
+### Signature
+
+```js
+timezone.abbreviation(name, at)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | The IANA timezone name. |
-| `at` | `Date \| number \| string` | no | The instant at which to resolve the abbreviation. Defaults to the current time. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | The IANA timezone name. |
+| `at` | `Date \| number \| string` | no | — | The instant at which to resolve the abbreviation. Defaults to the current time. |
 
 ### Returns
 
@@ -316,24 +304,22 @@ timezone.abbreviation('UTC')
 
 ## format
 
+Formats an instant in the given timezone using Moment tokens. An ISO string without an offset is interpreted in that timezone. The default pattern returns the UTC offset at that instant.
+
 ### Signature
 
 ```js
 timezone.format(name, at, pattern, options)
 ```
 
-### Description
-
-Formats an instant in the given timezone using Moment tokens. An ISO string without an offset is interpreted in that timezone. The default pattern returns the UTC offset at that instant.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | IANA timezone name or link. |
-| `at` | `Date \| number \| string` | no | Native date, millisecond timestamp, or strict ISO 8601 string. Defaults to the current time. |
-| `pattern` | `string` | no | Non-blank formatting pattern. Defaults to `Z`. |
-| `options.locale` | `string` | no | Loaded [Moment locale](../runtime/locales.md). Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | IANA timezone name or link. |
+| `at` | `Date \| number \| string` | no | — | Native date, millisecond timestamp, or strict ISO 8601 string. Defaults to the current time. |
+| `pattern` | `string` | no | `Z` | Non-blank formatting pattern |
+| `options.locale` | `string` | no | `en` | Loaded [Moment locale](../runtime/locales.md) |
 
 ### Returns
 

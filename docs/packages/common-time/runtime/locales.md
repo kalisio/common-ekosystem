@@ -14,23 +14,28 @@ import { DateTime, loadTimeLocale, registerTimeLocales } from '@kalisio/common-t
 
 ## registerTimeLocales
 
+Registers resources for English (`en`) and French (`fr`) under the `common-time` namespace. French is loaded on demand.
+
 ### Signature
 
 ```js
 registerTimeLocales()
 ```
 
-### Description
+### Throws
 
-Registers resources for English (`en`) and French (`fr`) under the `common-time` namespace. French is loaded on demand.
+Accessing the registry before initialization throws `AssertionError`.
 
-### Returns
+### Examples
 
-| Type | Description |
-|------|-------------|
-| `undefined` | Registration is synchronous. |
+```js
+setupCore({ locales: {} })
+registerTimeLocales()
+```
 
 ## loadTimeLocale
+
+Loads the first matching resource using the registry’s resolution order. For example, `fr-CA` can resolve to `fr`. The registry supplies the fallback and resolves contributions of the same specificity newest first.
 
 ### Signature
 
@@ -38,15 +43,11 @@ Registers resources for English (`en`) and French (`fr`) under the `common-time`
 loadTimeLocale(code)
 ```
 
-### Description
-
-Loads the first matching resource using the registry’s resolution order. For example, `fr-CA` can resolve to `fr`. The registry supplies the fallback and resolves contributions of the same specificity newest first.
-
 ### Parameters
 
-| Name | Type | Description |
-|------|------|-------------|
-| `code` | `string` | Optional locale preference. Defaults to the registry’s current locale. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `code` | `string` | no | Current registry locale | Preferred locale for resource lookup. |
 
 ### Returns
 

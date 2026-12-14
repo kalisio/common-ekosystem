@@ -7,6 +7,11 @@ description: Runtime environment detection utilities.
 
 Runtime environment detection utilities. All properties are evaluated once at module load time.
 
+- `browser` and `node` are mutually exclusive in standard environments.
+- `browser` checks both `window` and `window.document` to exclude Web Workers, which have `self` but no `document`.
+- `node` checks `process.versions.node` rather than just `process`, since some bundlers (e.g. Vite) inject a stub `process` object in browser environments.
+- At most one of `dev`, `prod`, and `test` should be `true` at a time.
+
 ## Properties
 
 | Name | Type | Description |
@@ -18,13 +23,6 @@ Runtime environment detection utilities. All properties are evaluated once at mo
 | `test` | `boolean` | `true` when `NODE_ENV` is `'test'` |
 | `dev` | `boolean` | `true` when `NODE_ENV` is `'development'` |
 | `prod` | `boolean` | `true` when `NODE_ENV` is `'production'` |
-
-## Notes
-
-- `browser` and `node` are mutually exclusive in standard environments.
-- `browser` checks both `window` and `window.document` to exclude Web Workers, which have `self` but no `document`.
-- `node` checks `process.versions.node` rather than just `process`, since some bundlers (e.g. Vite) inject a stub `process` object in browser environments.
-- At most one of `dev`, `prod`, and `test` should be `true` at a time.
 
 ## Examples
 

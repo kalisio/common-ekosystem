@@ -17,14 +17,6 @@ without a sign or leading zeros.
 
 ## clone
 
-### Signature
-
-```js
-object.clone(obj, options = {})
-```
-
-### Description
-
 Returns a deep clone of the given value. Arrays, plain objects, class instances, `Date`, `RegExp`, `Map` and `Set` are cloned recursively,
 and binary data (`ArrayBuffer`, `DataView`, typed arrays and `Buffer`) is copied. Any other value (primitives, functions, `WeakMap`,
 `Promise`...) is kept as is, so the clone shares these references with the original.
@@ -38,13 +30,19 @@ is not called and private fields are not copied. Set `plain` to `true` to clone 
 Circular references are not supported.
 :::
 
+### Signature
+
+```js
+object.clone(obj, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `*` | yes | The value to clone |
-| `options` | `object` | no | Clone options |
-| `options.plain` | `boolean` | no | Whether to clone plain data only and keep class instances by reference. Defaults to `false` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `*` | yes | — | The value to clone |
+| `options` | `object` | no | `{}` | Clone options |
+| `options.plain` | `boolean` | no | `false` | Whether to clone plain data only and keep class instances by reference |
 
 ### Returns
 
@@ -90,10 +88,10 @@ object.defaults(fallback, value = {})
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `fallback` | Plain object containing default values. |
-| `value` | Optional plain object containing values to override the defaults. Defaults to `{}`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `fallback` | `object` | yes | — | Plain object containing default values. |
+| `value` | `object` | no | `{}` | Optional plain object containing values to override the defaults |
 
 ### Returns
 
@@ -331,10 +329,10 @@ object.replace(target, source)
 
 ### Parameters
 
-| Name     | Type     | Description                                       |
-| -------- | -------- | ------------------------------------------------- |
-| `target` | `object` | Object to replace                                 |
-| `source` | `object` | Object whose properties replace those of `target` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `target` | `object` | yes | — | Object to replace |
+| `source` | `object` | yes | — | Object whose properties replace those of `target` |
 
 ### Returns
 
@@ -344,7 +342,7 @@ The modified `target` object.
 
 Throws if `target` or `source` is not a plain object.
 
-### Example
+### Examples
 
 ```js
 const user = {
@@ -378,14 +376,6 @@ Properties that exist in `target` but not in `source` are removed.
 
 ## normalize
 
-### Signature
-
-```js
-object.normalize(obj, options = {})
-```
-
-### Description
-
 Recursively normalizes a plain object or array to produce a canonical, comparable form. The following transformations are applied:
 
 - **Objects** — keys are sorted alphabetically, ignored keys are removed
@@ -396,17 +386,23 @@ Recursively normalizes a plain object or array to produce a canonical, comparabl
 
 Key and element ordering always uses a strict, accent- and case-sensitive comparison — `options.ignoreDiacritics` and `options.ignoreCase` only affect how string *values* are normalized, not the sort order of keys or array elements. `options.locale` is honored for both.
 
+### Signature
+
+```js
+object.normalize(obj, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object \| array` | yes | The array or plain object to normalize |
-| `options` | `object` | no | Normalization options |
-| `options.ignoredKeys` | `string[]` | no | Keys to exclude from objects, applied recursively |
-| `options.ignoreCase` | `boolean` | no | Lowercase string values. Defaults to `false` |
-| `options.ignoreDiacritics` | `boolean` | no | Strip diacritics from string values. Defaults to `false` |
-| `options.ignoreSpaces` | `boolean` | no | Normalize whitespace in string values. Defaults to `false` |
-| `options.locale` | `string` | no | Locale used for key/element ordering and, if `ignoreCase` is set, for string value normalization. Defaults to system locale |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object \| array` | yes | — | The array or plain object to normalize |
+| `options` | `object` | no | `{}` | Normalization options |
+| `options.ignoredKeys` | `string[]` | no | — | Keys to exclude from objects, applied recursively |
+| `options.ignoreCase` | `boolean` | no | `false` | Lowercase string values |
+| `options.ignoreDiacritics` | `boolean` | no | `false` | Strip diacritics from string values |
+| `options.ignoreSpaces` | `boolean` | no | `false` | Normalize whitespace in string values |
+| `options.locale` | `string` | no | — | Locale used for key/element ordering and, if `ignoreCase` is set, for string value normalization. Defaults to system locale |
 
 ### Returns
 
@@ -452,27 +448,25 @@ object.normalize({ a: [3, 1, 2] })
 
 ## reorder
 
+Reorders the keys of a plain object based on a given string property of its values, so that iterating the result (`Object.entries`, `Object.keys`, `JSON.stringify`, ...) follows that order. Comparison is delegated to `string.compare`, so accented and case-insensitive sorting is applied by default. Keys and their associated values are preserved — only the order changes. Does not mutate the input.
+
 ### Signature
 
 ```js
 object.reorder(obj, property, options = {})
 ```
 
-### Description
-
-Reorders the keys of a plain object based on a given string property of its values, so that iterating the result (`Object.entries`, `Object.keys`, `JSON.stringify`, ...) follows that order. Comparison is delegated to `string.compare`, so accented and case-insensitive sorting is applied by default. Keys and their associated values are preserved — only the order changes. Does not mutate the input.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The objionary to reorder |
-| `property` | `string` | yes | The property name to reorder by. Must resolve to a string value on every entry |
-| `options` | `object` | no | Comparison options, forwarded to `string.compare` |
-| `options.ignoreSpaces` | `boolean` | no | Ignore leading/trailing/multiple spaces when comparing. Defaults to `false` |
-| `options.ignoreDiacritics` | `boolean` | no | Ignore diacritics when comparing. Defaults to `true` |
-| `options.ignoreCase` | `boolean` | no | Ignore case when comparing. Defaults to `true` |
-| `options.locale` | `string` | no | Locale passed to the underlying comparison. Defaults to system locale |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The objionary to reorder |
+| `property` | `string` | yes | — | The property name to reorder by. Must resolve to a string value on every entry |
+| `options` | `object` | no | `{}` | Comparison options, forwarded to `string.compare` |
+| `options.ignoreSpaces` | `boolean` | no | `false` | Ignore leading/trailing/multiple spaces when comparing |
+| `options.ignoreDiacritics` | `boolean` | no | `true` | Ignore diacritics when comparing |
+| `options.ignoreCase` | `boolean` | no | `true` | Ignore case when comparing |
+| `options.locale` | `string` | no | — | Locale passed to the underlying comparison. Defaults to system locale |
 
 ### Returns
 
@@ -496,26 +490,24 @@ object.reorder(
 
 ## lookup
 
-### Signature
-
-```js
-object.lookup(obj, path)
-````
-
-### Description
-
 Returns the value reachable from an object or array through a dot-separated path.
 
 The path can traverse both object properties and array indexes. If any segment of the path does not exist, `undefined` is returned.
 
 Falsy values such as `false`, `0`, and `null` are returned as-is.
 
+### Signature
+
+```js
+object.lookup(obj, path)
+```
+
 ### Parameters
 
-| Name   | Type     | Required | Description                              |
-| ------ | -------- | -------- | ---------------------------------------- |
-| `obj`  | `*`      | yes      | The value from which to start the lookup |
-| `path` | `string` | yes      | Dot-separated path to the value          |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `*` | yes | — | The value from which to start the lookup |
+| `path` | `string` | yes | — | Dot-separated path to the value |
 
 ### Returns
 
@@ -560,25 +552,23 @@ object.lookup({ a: {} }, 'a.b')
 
 ## get
 
+Returns the value at a path, or `undefined` if the path does not exist. The root path returns the source itself.
+
+`get` and [`has`](#has) check whether a property is present before reading its value. This lets reactive proxies
+track missing keys while avoiding inherited getters.
+
 ### Signature
 
 ```js
 object.get(source, path)
 ```
 
-### Description
-
-Returns the value at a path, or `undefined` if the path does not exist. The root path returns the source itself.
-
-`get` and [`has`](#has) check whether a property is present before reading its value. This lets reactive proxies
-track missing keys while avoiding inherited getters.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `source` | `*` | yes | The value from which to resolve the path |
-| `path` | `string \| string[]` | yes | A path in any format supported by [`path.parse()`](./path.md#parse) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `source` | `*` | yes | — | The value from which to resolve the path |
+| `path` | `string \| string[]` | yes | — | A path in any format supported by [`path.parse()`](./path.md#parse) |
 
 ### Returns
 
@@ -606,24 +596,22 @@ object.get(feature, 'toString')                     // undefined
 
 ## has
 
+Returns whether a path exists. A property whose value is `undefined` exists, while an array hole does not. The root path always exists.
+
+The last property of the path is only checked, never read, so its getter is not invoked. The intermediate values are read to traverse the path.
+
 ### Signature
 
 ```js
 object.has(source, path)
 ```
 
-### Description
-
-Returns whether a path exists. A property whose value is `undefined` exists, while an array hole does not. The root path always exists.
-
-The last property of the path is only checked, never read, so its getter is not invoked. The intermediate values are read to traverse the path.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `source` | `*` | yes | The value from which to resolve the path |
-| `path` | `string \| string[]` | yes | A path in any format supported by [`path.parse()`](./path.md#parse) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `source` | `*` | yes | — | The value from which to resolve the path |
+| `path` | `string \| string[]` | yes | — | A path in any format supported by [`path.parse()`](./path.md#parse) |
 
 ### Returns
 
@@ -647,14 +635,6 @@ object.has({}, '')                           // true
 
 ## set
 
-### Signature
-
-```js
-object.set(target, path, value)
-```
-
-### Description
-
 Assigns a value at a path in place and returns the target.
 
 - Missing intermediate values, as well as `null` or `undefined` ones, are replaced by a new array when the next segment is an array index, and by a new object otherwise. Existing objects and arrays are kept.
@@ -666,13 +646,19 @@ To prevent prototype pollution, paths containing a `__proto__` segment are rejec
 
 Writes use assignment so reactive proxies can observe them. If an inherited accessor or read-only property shadows a missing property, `set` uses `Object.defineProperty()` to create an own data property without invoking an inherited setter. Reactive proxies that do not intercept `defineProperty`, such as Vue reactive objects, do not observe this case.
 
+### Signature
+
+```js
+object.set(target, path, value)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `target` | `object \| array` | yes | The plain object or array to modify |
-| `path` | `string \| string[]` | yes | A path in any format supported by [`path.parse()`](./path.md#parse) |
-| `value` | `*` | yes | The value to assign, stored as is |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `target` | `object \| array` | yes | — | The plain object or array to modify |
+| `path` | `string \| string[]` | yes | — | A path in any format supported by [`path.parse()`](./path.md#parse) |
+| `value` | `*` | yes | — | The value to assign, stored as is |
 
 ### Returns
 
@@ -713,14 +699,6 @@ object.set({ a: 'text' }, 'a.b', 1)
 
 ## unset
 
-### Signature
-
-```js
-object.unset(target, path)
-```
-
-### Description
-
 Removes the property at a path in place and returns the target.
 
 - Nothing happens if the path does not exist: no intermediate value is created.
@@ -728,12 +706,18 @@ Removes the property at a path in place and returns the target.
 - Deletions go through the containing object or array, so reactive proxies can observe them.
 - An own `__proto__` property, such as one created by `JSON.parse()`, can be removed.
 
+### Signature
+
+```js
+object.unset(target, path)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `target` | `object \| array` | yes | The plain object or array to modify |
-| `path` | `string \| string[]` | yes | A path in any format supported by [`path.parse()`](./path.md#parse) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `target` | `object \| array` | yes | — | The plain object or array to modify |
+| `path` | `string \| string[]` | yes | — | A path in any format supported by [`path.parse()`](./path.md#parse) |
 
 ### Returns
 
@@ -762,14 +746,6 @@ object.unset({}, 'constructor.prototype.toString')   // Object.prototype is unto
 
 ## isEqual
 
-### Signature
-
-```js
-object.isEqual(a, b)
-```
-
-### Description
-
 Returns whether two values are structurally equal. It compares the kinds of values that [`clone`](#clone) copies, so a value is equal to its clone, except where `clone` does not preserve the value:
 
 - `clone` skips own `__proto__` properties, which `isEqual` compares, so `JSON.parse('{ "__proto__": 1 }')` differs from its clone.
@@ -790,12 +766,18 @@ Circular references are not supported. Private class fields are not compared.
 
 The [`compare`](../operators/compare.md) operator applies these equality rules after normalizing its inputs. Calls to `object.isEqual` compare values directly, so array order and string case matter.
 
+### Signature
+
+```js
+object.isEqual(a, b)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `a` | `*` | yes | A value |
-| `b` | `*` | yes | Another value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `a` | `*` | yes | — | A value |
+| `b` | `*` | yes | — | Another value |
 
 ### Returns
 
@@ -821,21 +803,19 @@ object.isEqual(value, object.clone(value))                      // true
 
 ## dotify
 
+Flattens a nested object into a single-level object using dot notation keys. Recursively traverses all nested objects and builds a flat key from the path to each leaf value.
+
 ### Signature
 
 ```js
 object.dotify(obj)
 ```
 
-### Description
-
-Flattens a nested object into a single-level object using dot notation keys. Recursively traverses all nested objects and builds a flat key from the path to each leaf value.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The plain object to flatten |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The plain object to flatten |
 
 ### Returns
 
@@ -865,27 +845,25 @@ object.dotify({})
 
 ## sort
 
+Sorts an array of objects by a given string property. Comparison is delegated to `string.compare`, so accented and case-insensitive sorting is applied by default. Does not mutate the input.
+
 ### Signature
 
 ```js
 object.sort(arr, property, options = {})
 ```
 
-### Description
-
-Sorts an array of objects by a given string property. Comparison is delegated to `string.compare`, so accented and case-insensitive sorting is applied by default. Does not mutate the input.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `arr` | `array` | yes | The array to sort |
-| `property` | `string` | yes | The property name to sort by. Must resolve to a string value on every item |
-| `options` | `object` | no | Comparison options, forwarded to `string.compare` |
-| `options.ignoreSpaces` | `boolean` | no | Ignore leading/trailing/multiple spaces when comparing. Defaults to `false` |
-| `options.ignoreDiacritics` | `boolean` | no | Ignore diacritics when comparing. Defaults to `true` |
-| `options.ignoreCase` | `boolean` | no | Ignore case when comparing. Defaults to `true` |
-| `options.locale` | `string` | no | Locale passed to the underlying comparison. Defaults to system locale |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `arr` | `array` | yes | — | The array to sort |
+| `property` | `string` | yes | — | The property name to sort by. Must resolve to a string value on every item |
+| `options` | `object` | no | `{}` | Comparison options, forwarded to `string.compare` |
+| `options.ignoreSpaces` | `boolean` | no | `false` | Ignore leading/trailing/multiple spaces when comparing |
+| `options.ignoreDiacritics` | `boolean` | no | `true` | Ignore diacritics when comparing |
+| `options.ignoreCase` | `boolean` | no | `true` | Ignore case when comparing |
+| `options.locale` | `string` | no | — | Locale passed to the underlying comparison. Defaults to system locale |
 
 ### Returns
 

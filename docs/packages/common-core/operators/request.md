@@ -5,8 +5,6 @@ description: Create a URL-bound HTTP request with retry, timeout and cancellatio
 
 # request
 
-## Description
-
 Creates an HTTP request operation bound to a single URL. It delegates execution, retries, timeouts
 and cancellation to the [requester](../runtime/requester.md) runtime.
 
@@ -19,36 +17,27 @@ Use `createRequester()` instead when requests need to target different URLs.
 
 :::
 
-## request
+See [HTTP requests](../index.md#http-requests) for retry and cancellation rules. Each call to `fetch(options)` targets the bound URL.
 
-### Signature
+## Signature
 
 ```js
 request(url, options = {})
 ```
 
-### Parameters
+## Parameters
 
-| Parameter | Type | Description |
-|---|---|---|
-| `url` | `string \| URL` | Fetch-compatible URL bound to the operation. See [`is.fetchableUrl`](../predicates/is.md#fetchableurl) for accepted schemes and relative references. |
-| `options` | `object` | Default requester and native fetch options |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `url` | `string \| URL` | yes | — | Fetch-compatible URL bound to the operation. See [`is.fetchableUrl`](../predicates/is.md#fetchableurl) for accepted schemes and relative references. |
+| `options` | `object` | no | `{}` | Default requester and native fetch options |
 
-The main options are:
-
-| Option | Default | Description |
-|---|---|---|
-| `retries` | `3` | Number of additional attempts |
-| `retryDelay` | Exponential backoff | Delay in milliseconds or a function receiving the retry number (starting at `1`) |
-| `maxRetryAfter` | `60000` | Maximum accepted `Retry-After` delay in milliseconds |
-| `shouldRetry` | Default policy | Function deciding whether an attempt should be retried |
-| `timeout` | None | Positive timeout in milliseconds or a function receiving the attempt number (starting at `1`) |
-| `signal` | None | External signal for the whole operation |
+See [createRequester](../runtime/requester.md#createrequester) for retry, timeout and cancellation options.
 
 Other options (`method`, `headers`, `body`, etc.) are forwarded to native `fetch`. Per-call options
 override these defaults; headers are merged by name.
 
-### Returns
+## Returns
 
 An operation exposing:
 
@@ -60,7 +49,7 @@ An operation exposing:
 | `signal` | `AbortSignal` | Read-only shared cancellation signal |
 | `aborted` | `boolean` | Read-only cancellation state |
 
-### Throws
+## Throws
 
 | Condition | Error |
 |---|---|
@@ -70,11 +59,7 @@ An operation exposing:
 
 The URL and options assertions run outside production.
 
-## Behavior
-
-### Fetch
-
-`fetch(options)` always targets the URL supplied to `request()`. It does not accept another URL.
+## Examples
 
 ```js
 import { request } from '@kalisio/common-core/operators/request'
@@ -92,42 +77,6 @@ console.log(req.url) // 'https://example.com/api/resources'
 await req.fetch()
 await req.fetch({ method: 'HEAD', retries: 0 })
 ```
-
-### Retry
-
-By default, retries apply only to idempotent methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`) or
-requests carrying a non-empty `Idempotency-Key` header. The caller must ensure that the server actually
-enforces that key.
-
-Eligible requests are retried on `408`, `429`, `500`, `502`, `503`, `504`, network errors and timeouts.
-`Retry-After` is honored up to `maxRetryAfter`; longer delays cause the response to be returned. The
-default delay uses exponential backoff with jitter, capped at 30 seconds.
-
-`retries` counts additional attempts: `retries: 2` allows up to three attempts. A custom `shouldRetry`
-replaces the default policy; use `shouldRetryByDefault` from the runtime to extend it.
-
-When retries are enabled, the body must be replayable (`string`, `ArrayBuffer`, typed-array view, `Blob`,
-`URLSearchParams` or `FormData`). Streams require `retries: 0`. Retrying a non-idempotent request can
-duplicate side effects unless the server enforces idempotency.
-
-### Timeout
-
-`timeout` applies independently to each attempt while waiting for response headers. It must be a
-positive integer; `0` is invalid. A timeout function may return `undefined` to disable it for a given
-attempt.
-
-Reading the returned response body is not bounded by `timeout`. To bound the entire exchange, supply
-a signal such as `AbortSignal.timeout(5000)`.
-
-### Cancellation
-
-`abort()` permanently cancels the operation, including active fetches, response-body reads and pending
-retry delays. An external signal passed at creation has the same shared scope; a signal passed to `fetch()`
-affects only that call.
-
-Once aborted, create a new operation to make another request.
-
-## Examples
 
 ### Default and per-call options
 

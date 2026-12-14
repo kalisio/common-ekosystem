@@ -47,21 +47,19 @@ CRS_TYPES = {
 
 ## isLikeCRS
 
+Returns `true` if `object` is a valid GeoJSON CRS (Coordinate Reference System) object. Supports two types: `name` (requires a non-empty `properties.name` string) and `link` (requires a non-empty `properties.href` string).
+
 ### Signature
 
 ```js
 isLikeCRS (object)
 ```
 
-### Description
-
-Returns `true` if `object` is a valid GeoJSON CRS (Coordinate Reference System) object. Supports two types: `name` (requires a non-empty `properties.name` string) and `link` (requires a non-empty `properties.href` string).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -93,21 +91,19 @@ isLikeCRS(null)
 
 ## isLikePosition
 
+Returns `true` if `object` is a valid GeoJSON position: an array of 2 or 3 numbers.
+
 ### Signature
 
 ```js
 isLikePosition (object)
 ```
 
-### Description
-
-Returns `true` if `object` is a valid GeoJSON position: an array of 2 or 3 numbers.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -128,21 +124,19 @@ isLikePosition(null)             // false
 
 ## isLikeBBox
 
+Returns `true` if `object` is a valid GeoJSON bounding box: an array of 4 or 6 numbers.
+
 ### Signature
 
 ```js
 isLikeBBox (object)
 ```
 
-### Description
-
-Returns `true` if `object` is a valid GeoJSON bounding box: an array of 4 or 6 numbers.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -162,25 +156,23 @@ isLikeBBox(null)                   // false
 
 ## isLikeGeometry
 
-### Signature
-
-```js
-isLikeGeometry (object)
-```
-
-### Description
-
 Returns `true` if `object` is a valid GeoJSON geometry. Checks that the object has a recognized `type` from `GEOMETRY_TYPES`, and that it has a `coordinates` array (or a `geometries` array for `GeometryCollection`).
 
 ::: warning
 It does not deeply validate coordinate values.
 :::
 
+### Signature
+
+```js
+isLikeGeometry (object)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -209,25 +201,23 @@ isLikeGeometry(null)
 
 ## isLikeFeature
 
-### Signature
-
-```js
-isLikeFeature (object)
-```
-
-### Description
-
 Returns `true` if `object` is a GeoJSON `Feature`, i.e. a plain object with `type === 'Feature'`.
 
 ::: warning
 It does not validate the `geometry` or `properties` fields.
 :::
 
+### Signature
+
+```js
+isLikeFeature (object)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -250,25 +240,23 @@ isLikeFeature(null)
 
 ## isLikeFeatureCollection
 
-### Signature
-
-```js
-isLikeFeatureCollection (object)
-```
-
-### Description
-
 Returns `true` if `object` is a GeoJSON `FeatureCollection`, i.e. a plain object with `type === 'FeatureCollection'` and a `features` array.
 
 ::: warning
 It does not validate the contents of `features`.
 :::
 
+### Signature
+
+```js
+isLikeFeatureCollection (object)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 
@@ -294,21 +282,19 @@ isLikeFeatureCollection(null)
 
 ## isLikeFeatureOrFeatureCollection
 
+Returns whether a value structurally resembles a GeoJSON `Feature` or `FeatureCollection`.
+
 ### Signature
 
 ```js
 isLikeFeatureOrFeatureCollection (value)
 ```
 
-### Description
-
-Returns whether a value structurally resembles a GeoJSON `Feature` or `FeatureCollection`.
-
 ### Parameters
 
-| Name    | Type  | Required | Description   |
-| ------- | ----- | -------- | ------------- |
-| `value` | `any` | yes      | Value to test |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | Value to test |
 
 ### Returns
 
@@ -318,21 +304,19 @@ Returns whether a value structurally resembles a GeoJSON `Feature` or `FeatureCo
 
 ## isLikeGeoJson
 
+Returns `true` if `object` is any valid GeoJSON object: a geometry, a `Feature`, or a `FeatureCollection`.
+
 ### Signature
 
 ```js
 isLikeGeoJson (object)
 ```
 
-### Description
-
-Returns `true` if `object` is any valid GeoJSON object: a geometry, a `Feature`, or a `FeatureCollection`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `object` | `any` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `object` | `any` | yes | — | Value to check |
 
 ### Returns
 

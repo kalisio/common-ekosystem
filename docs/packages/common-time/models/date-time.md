@@ -17,14 +17,6 @@ import { DateTime } from '@kalisio/common-time'
 
 ## Constructor
 
-### Signature
-
-```js
-new DateTime(value, options)
-```
-
-### Description
-
 Creates a `DateTime` from a native `Date`, a millisecond timestamp, an ISO 8601 string, another `DateTime`, or a JSON snapshot.
 
 When `value` is omitted, the current time is used.
@@ -33,15 +25,21 @@ The default timezone is `UTC`. When copying a `DateTime` or restoring a snapshot
 
 Strings without an explicit offset are interpreted in the selected timezone. Strings with an explicit offset represent an absolute instant.
 
+### Signature
+
+```js
+new DateTime(value, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string \| DateTime \| object` | no | Date value or snapshot. Defaults to the current time. |
-| `options` | `object` | no | Construction options. |
-| `options.timezone` | `string` | no | IANA timezone. Defaults to `UTC` or the inherited timezone. |
-| `options.format` | `string` | no | Custom Moment parsing format for date strings. Locale-sensitive tokens follow the [date.parse](../utilities/date.md#parse) rules. |
-| `options.locale` | `string` | no | Loaded Moment locale used by locale-sensitive format tokens. Defaults to `en`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string \| DateTime \| object` | no | — | Date value or snapshot. Defaults to the current time. |
+| `options` | `object` | no | — | Construction options. |
+| `options.timezone` | `string` | no | — | IANA timezone. Defaults to `UTC` or the inherited timezone. |
+| `options.format` | `string` | no | — | Custom Moment parsing format for date strings. Locale-sensitive tokens follow the [date.parse](../utilities/date.md#parse) rules. |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale used by locale-sensitive format tokens |
 
 A JSON snapshot has the following structure.
 
@@ -83,100 +81,12 @@ new DateTime({
 // 'Europe/Paris'
 ```
 
-## from
-
-### Signature
-
-```js
-DateTime.from(value, options)
-```
-
-### Description
-
-Creates a `DateTime` from the specified value. Omitting the value uses the current instant.
-
-If `value` is already a `DateTime` and `options` is omitted, the existing instance is returned.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Date \| number \| string \| DateTime \| object` | no | Date value or snapshot. Defaults to the current instant. |
-| `options` | `object` | no | Same options as the constructor. |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `DateTime` | Existing instance or a new `DateTime`. |
-
-### Throws
-
-The same exceptions as the constructor.
-
-### Examples
-
-```js
-const value = new DateTime('2026-11-20T12:00:00Z')
-
-DateTime.from(value) === value
-// true
-
-DateTime.from(value, { timezone: 'Europe/Paris' }).timezone
-// 'Europe/Paris'
-```
-
-## now
-
-### Signature
-
-```js
-DateTime.now(options)
-```
-
-### Description
-
-Creates a `DateTime` representing the current instant.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `options` | `object` | no | Construction options, including `timezone`. |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `DateTime` | Current date and time. |
-
-### Examples
-
-```js
-DateTime.now()
-// Current instant in UTC
-
-DateTime.now({ timezone: 'Europe/Paris' })
-// Current instant associated with Europe/Paris
-```
-
 ## Properties
 
-### timestamp
-
-Unix timestamp in milliseconds since the epoch.
-
-| Type | Description |
-|------|-------------|
-| `number` | Absolute timestamp in milliseconds. |
-
-### timezone
-
-IANA timezone associated with the instance.
-
-| Type | Description |
-|------|-------------|
-| `string` | Normalized timezone name. |
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `timestamp` | `number` | yes | Unix timestamp in milliseconds. |
+| `timezone` | `string` | yes | Normalized IANA timezone name. |
 
 ### Examples
 
@@ -192,41 +102,39 @@ value.timezone
 // 'Europe/Paris'
 ```
 
-Both properties are read-only.
+## Methods
 
-## withTimezone
-
-### Signature
-
-```js
-dateTime.withTimezone(name)
-```
-
-### Description
+### withTimezone
 
 Returns a new `DateTime` associated with another timezone.
 
 The absolute instant remains unchanged. Only its timezone representation changes.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | Target IANA timezone. |
+```js
+dateTime.withTimezone(name)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Target IANA timezone. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `DateTime` | New instance with the selected timezone. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `RangeError` | Invalid timezone. |
 
-### Examples
+#### Examples
 
 ```js
 const utc = new DateTime('2026-11-20T12:00:00Z')
@@ -239,15 +147,7 @@ paris.toISOString() === utc.toISOString()
 // true
 ```
 
-## add
-
-### Signature
-
-```js
-dateTime.add(value, unit)
-```
-
-### Description
+### add
 
 Adds a duration to the date and returns a new `DateTime`.
 
@@ -255,27 +155,33 @@ Accepts a `Duration`, an ISO 8601 duration string, or a numeric amount with an e
 
 Calendar operations use the instance's timezone and account for month lengths and daylight-saving transitions.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Duration \| string \| number` | yes | Duration to add. |
-| `unit` | `string` | no | Required for numeric amounts. |
+```js
+dateTime.add(value, unit)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Duration \| string \| number` | yes | — | Duration to add. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `DateTime` | New date with the duration added. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `TypeError` | Invalid duration input type or missing numeric unit. |
 | `RangeError` | Invalid duration or unit. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z')
@@ -290,38 +196,36 @@ value.add(new Duration('PT30M')).toISOString()
 // '2026-11-20T12:30:00.000Z'
 ```
 
-## subtract
-
-### Signature
-
-```js
-dateTime.subtract(value, unit)
-```
-
-### Description
+### subtract
 
 Subtracts a duration and returns a new `DateTime`.
 
 Uses the same duration and timezone rules as `add`.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `Duration \| string \| number` | yes | Duration to subtract. |
-| `unit` | `string` | no | Required for numeric amounts. |
+```js
+dateTime.subtract(value, unit)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Duration \| string \| number` | yes | — | Duration to subtract. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `DateTime` | New date with the duration subtracted. |
 
-### Throws
+#### Throws
 
 The same exceptions as `add`.
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z')
@@ -333,15 +237,7 @@ value.subtract(1, 'day').toISOString()
 // '2026-11-19T12:00:00.000Z'
 ```
 
-## startOf
-
-### Signature
-
-```js
-dateTime.startOf(unit, options)
-```
-
-### Description
+### startOf
 
 Returns the beginning of the period containing the current instant.
 
@@ -349,29 +245,35 @@ Period boundaries are calculated in the instance's timezone.
 
 The first day of a `week` depends on the locale. Use `isoWeek` to start weeks on Monday.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `unit` | `string` | yes | Calendar or time unit. |
-| `options` | `object` | no | Calculation options. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+```js
+dateTime.startOf(unit, options)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `unit` | `string` | yes | — | Calendar or time unit. |
+| `options` | `object` | no | — | Calculation options. |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
 
 Supported units: `year`, `quarter`, `month`, `week`, `isoWeek`, `day`, `date`, `hour`, `minute`, `second`, and `millisecond`.
 
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `DateTime` | Beginning of the selected period. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `RangeError` | Invalid unit or unloaded locale. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:30:45Z')
@@ -386,41 +288,39 @@ value.startOf('isoWeek').toISOString()
 // '2026-11-16T00:00:00.000Z'
 ```
 
-## endOf
-
-### Signature
-
-```js
-dateTime.endOf(unit, options)
-```
-
-### Description
+### endOf
 
 Returns the last millisecond of the period containing the current instant.
 
 Uses the same units and locale rules as `startOf`.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `unit` | `string` | yes | Calendar or time unit. |
-| `options` | `object` | no | Calculation options. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+```js
+dateTime.endOf(unit, options)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `unit` | `string` | yes | — | Calendar or time unit. |
+| `options` | `object` | no | — | Calculation options. |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `DateTime` | Last millisecond of the selected period. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `RangeError` | Invalid unit or unloaded locale. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:30:45Z')
@@ -432,15 +332,7 @@ value.endOf('month').toISOString()
 // '2026-11-30T23:59:59.999Z'
 ```
 
-## diff
-
-### Signature
-
-```js
-dateTime.diff(value, unit, options)
-```
-
-### Description
+### diff
 
 Returns the signed difference between this instance and another date, calculated as `dateTime - value`.
 
@@ -448,31 +340,37 @@ The result is expressed in the specified unit, milliseconds by default.
 
 Fractional differences are truncated toward zero unless `floating` is `true`.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `DateTime \| Date \| number \| string \| object` | yes | Date to compare. |
-| `unit` | `string` | no | Difference unit. Defaults to `milliseconds`. |
-| `options` | `object` | no | Calculation options. |
-| `options.floating` | `boolean` | no | Preserve fractional results. Defaults to `false`. |
+```js
+dateTime.diff(value, unit, options)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `DateTime \| Date \| number \| string \| object` | yes | — | Date to compare. |
+| `unit` | `string` | no | `milliseconds` | Difference unit |
+| `options` | `object` | no | — | Calculation options. |
+| `options.floating` | `boolean` | no | `false` | Preserve fractional results |
 
 Supported units: `year`, `quarter`, `month`, `week`, `day`, `hour`, `minute`, `second`, and `millisecond`.
 
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `number` | Signed difference in the selected unit. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `TypeError` | Unsupported date input. |
 | `RangeError` | Invalid date or unit. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T13:30:00Z')
@@ -492,31 +390,29 @@ value.diff('2026-11-20T12:00:00Z', 'hours', {
 // 1.5
 ```
 
-## isBefore
+### isBefore
 
-### Signature
+Returns `true` if this instance represents an instant strictly before the specified date.
+
+#### Signature
 
 ```js
 dateTime.isBefore(value)
 ```
 
-### Description
+#### Parameters
 
-Returns `true` if this instance represents an instant strictly before the specified date.
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `DateTime \| Date \| number \| string \| object` | yes | — | Date to compare. |
 
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `DateTime \| Date \| number \| string \| object` | yes | Date to compare. |
-
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `boolean` | `true` if the instance is before the specified date. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z')
@@ -528,31 +424,29 @@ value.isBefore('2026-11-20T12:00:00Z')
 // false
 ```
 
-## isAfter
+### isAfter
 
-### Signature
+Returns `true` if this instance represents an instant strictly after the specified date.
+
+#### Signature
 
 ```js
 dateTime.isAfter(value)
 ```
 
-### Description
+#### Parameters
 
-Returns `true` if this instance represents an instant strictly after the specified date.
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `DateTime \| Date \| number \| string \| object` | yes | — | Date to compare. |
 
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `DateTime \| Date \| number \| string \| object` | yes | Date to compare. |
-
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `boolean` | `true` if the instance is after the specified date. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T13:00:00Z')
@@ -564,33 +458,31 @@ value.isAfter('2026-11-20T13:00:00Z')
 // false
 ```
 
-## isSame
-
-### Signature
-
-```js
-dateTime.isSame(value)
-```
-
-### Description
+### isSame
 
 Returns `true` if both dates represent exactly the same instant, regardless of their timezones.
 
 Comparison uses millisecond precision.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `DateTime \| Date \| number \| string \| object` | yes | Date to compare. |
+```js
+dateTime.isSame(value)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `DateTime \| Date \| number \| string \| object` | yes | — | Date to compare. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `boolean` | `true` if both dates represent the same instant. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z')
@@ -602,42 +494,40 @@ value.isSame('2026-11-20T12:00:01Z')
 // false
 ```
 
-## format
-
-### Signature
-
-```js
-dateTime.format(pattern, options)
-```
-
-### Description
+### format
 
 Formats the instant using Moment formatting tokens, the instance's timezone, and the selected locale.
 
 The default format is `YYYY-MM-DDTHH:mm:ss.SSSZ`.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `pattern` | `string` | no | Moment formatting pattern. |
-| `options` | `object` | no | Formatting options. |
-| `options.locale` | `string` | no | Loaded Moment locale. Defaults to `en`. |
+```js
+dateTime.format(pattern, options)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pattern` | `string` | no | — | Moment formatting pattern. |
+| `options` | `object` | no | — | Formatting options. |
+| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | Formatted date and time. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `TypeError` | Invalid formatting pattern. |
 | `RangeError` | Unknown or unloaded locale. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z', {
@@ -654,27 +544,25 @@ value.format()
 // '2026-11-20T13:00:00.000+01:00'
 ```
 
-## toDate
-
-### Signature
-
-```js
-dateTime.toDate()
-```
-
-### Description
+### toDate
 
 Returns a new native JavaScript `Date` representing the same instant.
 
 Modifying the returned `Date` does not affect the `DateTime` instance.
 
-### Returns
+#### Signature
+
+```js
+dateTime.toDate()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `Date` | New native JavaScript date. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z')
@@ -683,27 +571,25 @@ value.toDate().toISOString()
 // '2026-11-20T12:00:00.000Z'
 ```
 
-## toISOString
-
-### Signature
-
-```js
-dateTime.toISOString()
-```
-
-### Description
+### toISOString
 
 Returns the instant in UTC using the standard ISO 8601 representation with millisecond precision.
 
 The result is independent of the instance's timezone.
 
-### Returns
+#### Signature
+
+```js
+dateTime.toISOString()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | UTC ISO 8601 date-time string. |
 
-### Examples
+#### Examples
 
 ```js
 new DateTime('2026-11-20T13:00:00', {
@@ -712,27 +598,25 @@ new DateTime('2026-11-20T13:00:00', {
 // '2026-11-20T12:00:00.000Z'
 ```
 
-## valueOf
-
-### Signature
-
-```js
-dateTime.valueOf()
-```
-
-### Description
+### valueOf
 
 Returns the Unix timestamp in milliseconds.
 
 The model also supports numeric coercion through `Symbol.toPrimitive`, allowing arithmetic and numeric comparisons.
 
-### Returns
+#### Signature
+
+```js
+dateTime.valueOf()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `number` | Timestamp in milliseconds. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('1970-01-01T00:00:01Z')
@@ -747,27 +631,25 @@ value > new DateTime(0)
 // true
 ```
 
-## toString
-
-### Signature
-
-```js
-dateTime.toString()
-```
-
-### Description
+### toString
 
 Returns the formatted date using the default pattern and the instance's timezone.
 
 Equivalent to `dateTime.format()`.
 
-### Returns
+#### Signature
+
+```js
+dateTime.toString()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | Formatted date-time string. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z', {
@@ -781,27 +663,25 @@ String(value)
 // '2026-11-20T13:00:00.000+01:00'
 ```
 
-## toJSON
-
-### Signature
-
-```js
-dateTime.toJSON()
-```
-
-### Description
+### toJSON
 
 Returns a JSON-compatible snapshot containing the UTC instant and the associated timezone.
 
 The snapshot can be restored using the constructor or `DateTime.from`.
 
-### Returns
+#### Signature
+
+```js
+dateTime.toJSON()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `object` | Object containing `instant` and `timezone`. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new DateTime('2026-11-20T12:00:00Z', {
@@ -821,4 +701,79 @@ restored.isSame(value)
 
 restored.timezone
 // 'Europe/Paris'
+```
+
+## Static methods
+
+### from
+
+Creates a `DateTime` from the specified value. Omitting the value uses the current instant.
+
+If `value` is already a `DateTime` and `options` is omitted, the existing instance is returned.
+
+#### Signature
+
+```js
+DateTime.from(value, options)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `Date \| number \| string \| DateTime \| object` | no | — | Date value or snapshot. Defaults to the current instant. |
+| `options` | `object` | no | — | Same options as the constructor. |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `DateTime` | Existing instance or a new `DateTime`. |
+
+#### Throws
+
+The same exceptions as the constructor.
+
+#### Examples
+
+```js
+const value = new DateTime('2026-11-20T12:00:00Z')
+
+DateTime.from(value) === value
+// true
+
+DateTime.from(value, { timezone: 'Europe/Paris' }).timezone
+// 'Europe/Paris'
+```
+
+### now
+
+Creates a `DateTime` representing the current instant.
+
+#### Signature
+
+```js
+DateTime.now(options)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `options` | `object` | no | — | Construction options, including `timezone`. |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `DateTime` | Current date and time. |
+
+#### Examples
+
+```js
+DateTime.now()
+// Current instant in UTC
+
+DateTime.now({ timezone: 'Europe/Paris' })
+// Current instant associated with Europe/Paris
 ```

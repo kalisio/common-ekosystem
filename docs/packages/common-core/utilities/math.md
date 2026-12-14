@@ -13,23 +13,21 @@ conversions), `pow` (powers), `ease` (transition curves), and `stats`
 
 ## clamp
 
+Clamps a number between a minimum and maximum value.
+
 ### Signature
 
 ```js
 math.clamp (value, min, max)
 ```
 
-### Description
-
-Clamps a number between a minimum and maximum value.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to clamp |
-| `min` | `number` | yes | The lower bound |
-| `max` | `number` | yes | The upper bound |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to clamp |
+| `min` | `number` | yes | — | The lower bound |
+| `max` | `number` | yes | — | The upper bound |
 
 ### Returns
 
@@ -47,22 +45,20 @@ math.clamp(15, 0, 10) // 10
 
 ## round
 
+Rounds a number to a given number of decimal places.
+
 ### Signature
 
 ```js
 math.round (value, precision = 2)
 ```
 
-### Description
-
-Rounds a number to a given number of decimal places.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to round |
-| `precision` | `number` | no | Number of decimal places. Must be zero or a positive integer. Defaults to `2` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to round |
+| `precision` | `number` | no | `2` | Number of decimal places. Must be zero or a positive integer |
 
 ### Returns
 
@@ -80,22 +76,20 @@ math.round(1.7, 0)        // 2
 
 ## sign
 
+Returns the sign of a number, with an optional tolerance below which the value is considered zero. Unlike `Math.sign`, which has no tolerance and returns a sign for values that are only non-zero through floating-point noise. The tolerance is a domain-level threshold chosen by the caller, not a machine epsilon: `Number.EPSILON` is the mantissa step near 1 and is not a valid general-purpose comparison tolerance. The tolerance is compared strictly: a value equal to `epsilon` is considered zero.
+
 ### Signature
 
 ```js
 math.sign (value, epsilon = 0)
 ```
 
-### Description
-
-Returns the sign of a number, with an optional tolerance below which the value is considered zero. Unlike `Math.sign`, which has no tolerance and returns a sign for values that are only non-zero through floating-point noise. The tolerance is a domain-level threshold chosen by the caller, not a machine epsilon: `Number.EPSILON` is the mantissa step near 1 and is not a valid general-purpose comparison tolerance. The tolerance is compared strictly: a value equal to `epsilon` is considered zero.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to take the sign of |
-| `epsilon` | `number` | no | Tolerance below which `value` is considered zero. Must be zero or positive. Defaults to `0`, which applies no tolerance |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to take the sign of |
+| `epsilon` | `number` | no | `0` | Tolerance below which `value` is considered zero. Must be zero or positive. Defaults to `0`, which applies no tolerance |
 
 ### Returns
 
@@ -121,22 +115,20 @@ math.sign(1e-12, 1e-12)  // 0 (equal to tolerance)
 
 ## percentage
 
+Returns the percentage of `value` relative to `total`, rounded to 2 decimal places.
+
 ### Signature
 
 ```js
 math.percentage (value, total)
 ```
 
-### Description
-
-Returns the percentage of `value` relative to `total`, rounded to 2 decimal places.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The partial value |
-| `total` | `number` | yes | The total value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The partial value |
+| `total` | `number` | yes | — | The total value |
 
 ### Returns
 
@@ -153,22 +145,20 @@ math.percentage(1, 3) // 33.33
 
 ## exponential
 
+Formats a number in exponential notation with a given number of decimal places in the mantissa.
+
 ### Signature
 
 ```js
 math.exponential (value, decimals = 2)
 ```
 
-### Description
-
-Formats a number in exponential notation with a given number of decimal places in the mantissa.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to format |
-| `decimals` | `number` | no | Number of decimal places in the mantissa. Must be zero or a positive integer. Defaults to `2` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to format |
+| `decimals` | `number` | no | `2` | Number of decimal places in the mantissa. Must be zero or a positive integer |
 
 ### Returns
 
@@ -188,25 +178,23 @@ math.exponential(1000, 0)   // "1e+3"
 
 ## linear
 
+Linearly interpolates between `initial` and `final` based on a normalized progress value `t`.
+
+Returns the endpoints exactly at `t = 0` and `t = 1`. Interpolation also works when subtracting two finite endpoints would overflow.
+
 ### Signature
 
 ```js
 math.linear (t, initial = 0, final = 1)
 ```
 
-### Description
-
-Linearly interpolates between `initial` and `final` based on a normalized progress value `t`.
-
-Returns the endpoints exactly at `t = 0` and `t = 1`. Interpolation also works when subtracting two finite endpoints would overflow.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `t` | `number` | yes | Normalized progress value in `[0, 1]` |
-| `initial` | `number` | no | The start value. Defaults to `0` |
-| `final` | `number` | no | The end value. Defaults to `1` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `t` | `number` | yes | — | Normalized progress value in `[0, 1]` |
+| `initial` | `number` | no | `0` | The start value |
+| `final` | `number` | no | `1` | The end value |
 
 ### Returns
 
@@ -227,21 +215,19 @@ math.linear(0.5, -Number.MAX_VALUE, Number.MAX_VALUE) // 0
 
 ## to.radians
 
+Converts an angle from degrees to radians.
+
 ### Signature
 
 ```js
 math.to.radians (degrees)
 ```
 
-### Description
-
-Converts an angle from degrees to radians.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `degrees` | `number` | yes | Angle in degrees |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `degrees` | `number` | yes | — | Angle in degrees |
 
 ### Returns
 
@@ -263,21 +249,19 @@ math.to.radians(0)   // 0
 
 ## to.degrees
 
+Converts an angle from radians to degrees.
+
 ### Signature
 
 ```js
 math.to.degrees (radians)
 ```
 
-### Description
-
-Converts an angle from radians to degrees.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `radians` | `number` | yes | Angle in radians |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `radians` | `number` | yes | — | Angle in radians |
 
 ### Returns
 
@@ -299,21 +283,19 @@ math.to.degrees(0)           // 0
 
 ## pow.square
 
+Returns the square of a number.
+
 ### Signature
 
 ```js
 math.pow.square (value)
 ```
 
-### Description
-
-Returns the square of a number.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to square |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to square |
 
 ### Returns
 
@@ -330,21 +312,19 @@ math.pow.square(-4) // 16
 
 ## pow.cube
 
+Returns the cube of a number.
+
 ### Signature
 
 ```js
 math.pow.cube (value)
 ```
 
-### Description
-
-Returns the cube of a number.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `number` | yes | The number to cube |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `number` | yes | — | The number to cube |
 
 ### Returns
 
@@ -361,22 +341,20 @@ math.pow.cube(-2) // -8
 
 ## ease.in
 
+Applies an ease-in curve to a normalized value `t`. The curve starts slow and accelerates. `linearity` controls the sharpness of the curve — lower values produce a sharper ease-in.
+
 ### Signature
 
 ```js
 math.ease.in (t, linearity = 0.5)
 ```
 
-### Description
-
-Applies an ease-in curve to a normalized value `t`. The curve starts slow and accelerates. `linearity` controls the sharpness of the curve — lower values produce a sharper ease-in.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `t` | `number` | yes | Normalized progress value in `[0, 1]` |
-| `linearity` | `number` | no | Controls the sharpness of the curve. Defaults to `0.5` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `t` | `number` | yes | — | Normalized progress value in `[0, 1]` |
+| `linearity` | `number` | no | `0.5` | Controls the sharpness of the curve |
 
 ### Returns
 
@@ -395,22 +373,20 @@ math.ease.in(0.5, 0.25) // sharper curve
 
 ## ease.out
 
+Applies an ease-out curve to a normalized value `t`. The curve starts fast and decelerates. `linearity` controls the sharpness of the curve — lower values produce a sharper ease-out.
+
 ### Signature
 
 ```js
 math.ease.out (t, linearity = 0.5)
 ```
 
-### Description
-
-Applies an ease-out curve to a normalized value `t`. The curve starts fast and decelerates. `linearity` controls the sharpness of the curve — lower values produce a sharper ease-out.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `t` | `number` | yes | Normalized progress value in `[0, 1]` |
-| `linearity` | `number` | no | Controls the sharpness of the curve. Defaults to `0.5` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `t` | `number` | yes | — | Normalized progress value in `[0, 1]` |
+| `linearity` | `number` | no | `0.5` | Controls the sharpness of the curve |
 
 ### Returns
 
@@ -428,29 +404,27 @@ math.ease.out(1)   // 1
 
 ## ease.cubicBezier
 
-### Signature
-
-```js
-math.ease.cubicBezier(t, p0 = 0, p1 = 0.42, p2 = 0.58, p3 = 1)
-```
-
-### Description
-
 Evaluates a scalar cubic Bézier curve at `t`.
 
 The curve is defined by four control values `p0`, `p1`, `p2`, and `p3`. The default values produce a smooth transition from `0` to `1`.
 
 `t` must be in the range `[0, 1]`.
 
+### Signature
+
+```js
+math.ease.cubicBezier(t, p0 = 0, p1 = 0.42, p2 = 0.58, p3 = 1)
+```
+
 ### Parameters
 
-| Name | Type     | Description                          |
-| ---- | -------- | ------------------------------------ |
-| `t`  | `number` | Progress in `[0, 1]`                 |
-| `p0` | `number` | Start value, default `0`             |
-| `p1` | `number` | First control value, default `0.42`  |
-| `p2` | `number` | Second control value, default `0.58` |
-| `p3` | `number` | End value, default `1`               |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `t` | `number` | yes | — | Progress in `[0, 1]` |
+| `p0` | `number` | no | `0` | Start value |
+| `p1` | `number` | no | `0.42` | First control value |
+| `p2` | `number` | no | `0.58` | Second control value |
+| `p3` | `number` | no | `1` | End value |
 
 ### Returns
 
@@ -474,21 +448,19 @@ math.ease.cubicBezier(1, 1, 2, 3, 4)   // 4
 
 ## stats.sum
 
+Returns the sum of an array of numbers.
+
 ### Signature
 
 ```js
 math.stats.sum (values)
 ```
 
-### Description
-
-Returns the sum of an array of numbers.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `values` | `number[]` | yes | Array of numbers |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `values` | `number[]` | yes | — | Array of numbers |
 
 ### Returns
 
@@ -505,21 +477,19 @@ math.stats.sum([])            // 0
 
 ## stats.average
 
+Returns the arithmetic mean of an array of numbers.
+
 ### Signature
 
 ```js
 math.stats.average (values)
 ```
 
-### Description
-
-Returns the arithmetic mean of an array of numbers.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `values` | `number[]` | yes | Non-empty array of numbers |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `values` | `number[]` | yes | — | Non-empty array of numbers |
 
 ### Returns
 
@@ -536,21 +506,19 @@ math.stats.average([5])           // 5
 
 ## stats.median
 
+Returns the median of an array of numbers. For even-length arrays, returns the average of the two middle values.
+
 ### Signature
 
 ```js
 math.stats.median (values)
 ```
 
-### Description
-
-Returns the median of an array of numbers. For even-length arrays, returns the average of the two middle values.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `values` | `number[]` | yes | Non-empty array of numbers |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `values` | `number[]` | yes | — | Non-empty array of numbers |
 
 ### Returns
 

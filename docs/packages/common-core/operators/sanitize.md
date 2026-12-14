@@ -5,24 +5,22 @@ description: Sanitizes an HTML string using a named profile or a custom sanitize
 
 # sanitize
 
+Sanitizes an HTML string by stripping disallowed tags and attributes. Accepts either a named built-in profile or a custom `sanitize-html` configuration object. All profiles discard disallowed tags and block common XSS vectors including `javascript:` hrefs, inline event handlers, and `<script>` or `<iframe>` elements.
+
 ## Signature
 
 ```js
 sanitize (html, config = 'basicFormatting')
 ```
 
-## Description
-
-Sanitizes an HTML string by stripping disallowed tags and attributes. Accepts either a named built-in profile or a custom `sanitize-html` configuration object. All profiles discard disallowed tags and block common XSS vectors including `javascript:` hrefs, inline event handlers, and `<script>` or `<iframe>` elements.
-
 ## Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `html` | `string` | yes | The HTML string to sanitize |
-| `config` | `string \| object` | no | A profile name or a custom `sanitize-html` config object. Defaults to `'basicFormatting'` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `html` | `string` | yes | — | The HTML string to sanitize |
+| `config` | `string \| object` | no | `'basicFormatting'` | A profile name or a custom `sanitize-html` config object |
 
-### Built-in profiles
+The following profiles are available.
 
 | Name | Description |
 |------|-------------|

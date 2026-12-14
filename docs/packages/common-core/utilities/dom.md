@@ -43,26 +43,24 @@ Parsing remains the responsibility of the corresponding IO module.
 
 ## children
 
-### Signature
-
-```js
-dom.children(node, name)
-```
-
-### Description
-
 Returns the direct element children of a DOM node, optionally filtered by their `localName`.
 
 Only direct children are considered. Text nodes, comments and nested descendants are excluded.
 
 Element matching is case-sensitive and independent of XML namespace prefixes.
 
+### Signature
+
+```js
+dom.children(node, name)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `node` | `Node \| null \| undefined` | yes | The parent DOM node |
-| `name` | `string` | no | Non-empty local name used to filter children |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `node` | `Node \| null \| undefined` | yes | — | The parent DOM node |
+| `name` | `string` | no | — | Non-empty local name used to filter children |
 
 ### Returns
 
@@ -95,26 +93,24 @@ dom.children(root, 'Title')
 
 ## child
 
-### Signature
-
-```js
-dom.child(node, name)
-```
-
-### Description
-
 Returns the first matching direct element child of a DOM node.
 
 When `name` is omitted, returns the first direct element child regardless of its name.
 
 This method follows the same navigation and matching rules as `dom.children()`.
 
+### Signature
+
+```js
+dom.child(node, name)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `node` | `Node \| null \| undefined` | yes | The parent DOM node |
-| `name` | `string` | no | Non-empty local name used to select a child |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `node` | `Node \| null \| undefined` | yes | — | The parent DOM node |
+| `name` | `string` | no | — | Non-empty local name used to select a child |
 
 ### Returns
 
@@ -142,25 +138,23 @@ dom.child(null, 'Title')
 
 ## text
 
-### Signature
-
-```js
-dom.text (node)
-```
-
-### Description
-
 Extracts the trimmed `textContent` of a DOM node.
 
 Leading and trailing whitespace is removed. Text content from nested descendants is included.
 
 An existing node with empty or whitespace-only text content returns an empty string. A missing node returns `undefined`.
 
+### Signature
+
+```js
+dom.text (node)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `node` | `Node \| null \| undefined` | yes | The DOM node from which to extract text |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `node` | `Node \| null \| undefined` | yes | — | The DOM node from which to extract text |
 
 ### Returns
 
@@ -200,25 +194,23 @@ dom.text(dom.child(service, 'Unknown'))
 
 ## number
 
-### Signature
-
-```js
-dom.number (node)
-```
-
-### Description
-
 Extracts the trimmed text content of a DOM node and converts it to a number using JavaScript's `Number()` function.
 
 Only finite numeric results are accepted, as verified by `Number.isFinite()`.
 
 Empty, missing, non-numeric and non-finite values return `undefined`.
 
+### Signature
+
+```js
+dom.number (node)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `node` | `Node \| null \| undefined` | yes | The DOM node containing the numeric value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `node` | `Node \| null \| undefined` | yes | — | The DOM node containing the numeric value |
 
 ### Returns
 
@@ -271,14 +263,6 @@ dom.number(null)
 
 ## attribute
 
-### Signature
-
-```js
-dom.attribute(node, name)
-```
-
-### Description
-
 Returns the value of an attribute, supporting both regular and namespaced attributes.
 
 Attribute lookup follows two steps:
@@ -292,12 +276,18 @@ An exact match always takes precedence over a local-name match.
 
 Existing empty attribute values are preserved as `''`, while missing attributes return `undefined`.
 
+### Signature
+
+```js
+dom.attribute(node, name)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `node` | `Node \| null \| undefined` | yes | The DOM node containing the attribute |
-| `name` | `string` | yes | Non-empty attribute name or local name |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `node` | `Node \| null \| undefined` | yes | — | The DOM node containing the attribute |
+| `name` | `string` | yes | — | Non-empty attribute name or local name |
 
 ### Returns
 
@@ -352,5 +342,3 @@ dom.attribute(null, 'href')
 ```
 
 When multiple namespaced attributes share the same local name, use their qualified names to avoid ambiguity.
-
-

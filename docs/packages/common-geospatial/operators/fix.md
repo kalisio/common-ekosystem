@@ -7,25 +7,23 @@ description: Automatic correction of common GeoJSON geometry issues (winding ord
 
 ## isGeoJsonFixable
 
-### Signature
-
-```js
-isGeoJsonFixable (validation)
-```
-
-### Description
-
 Returns whether all errors reported by a GeoJSON validation can be automatically fixed by `fixGeoJson`.
 
 Warnings are ignored.
 
 A validation result with no errors is not considered fixable and returns `false`.
 
+### Signature
+
+```js
+isGeoJsonFixable (validation)
+```
+
 ### Parameters
 
-| Name         | Type     | Required | Description                                      |
-| ------------ | -------- | -------- | ------------------------------------------------ |
-| `validation` | `object` | yes      | Validation result returned by `validateGeoJson()` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `validation` | `object` | yes | — | Validation result returned by `validateGeoJson()` |
 
 ### Returns
 
@@ -96,14 +94,6 @@ isGeoJsonFixable({
 
 ## fixGeoJson
 
-### Signature
-
-```js
-fixGeoJson (geoJson, options)
-```
-
-### Description
-
 Fixes what it can in a GeoJSON object — a geometry, a `Feature`, or a `FeatureCollection` — driven by a previously
 computed `validateGeoJson` result rather than blindly reprocessing everything.
 
@@ -127,9 +117,15 @@ lists, with `path` identifying which feature each entry belongs to (for example 
 
 The object is **mutated in place**; the returned `fixed` is the same reference as `geoJson`.
 
-#### Result shape
+### Signature
 
 ```js
+fixGeoJson (geoJson, options)
+```
+
+#### Result shape
+
+```text
 {
   fixed: object,          // the input object, mutated in place
   corrections: {         // issues that were actually fixed
@@ -314,16 +310,16 @@ fixGeoJson(geoJson, {
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any GeoJSON object: a geometry, a `Feature`, or a `FeatureCollection` |
-| `options` | `object` | yes | Fix options |
-| `options.validation` | `object` | yes | Result of `validateGeoJson(geoJson)` |
-| `options.windingOrder` | `boolean` | no | Whether to fix winding order issues (default: `true`) |
-| `options.selfIntersection` | `boolean` | no | Whether to fix self-intersection issues (default: `true`) |
-| `options.holeIntersectsShell` | `boolean` | no | Whether to fix hole/shell intersection issues (default: `true`) |
-| `options.duplicatePosition` | `boolean` | no | Whether to remove consecutive duplicate positions (default: `true`) |
-| `options.precision` | `number` | no | Coordinate precision used when comparing positions during deduplication (default: `DEFAULT_COORDINATE_PRECISION`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any GeoJSON object: a geometry, a `Feature`, or a `FeatureCollection` |
+| `options` | `object` | yes | — | Fix options |
+| `options.validation` | `object` | yes | — | Result of `validateGeoJson(geoJson)` |
+| `options.windingOrder` | `boolean` | no | `true` | Whether to fix winding order issues |
+| `options.selfIntersection` | `boolean` | no | `true` | Whether to fix self-intersection issues |
+| `options.holeIntersectsShell` | `boolean` | no | `true` | Whether to fix hole/shell intersection issues |
+| `options.duplicatePosition` | `boolean` | no | `true` | Whether to remove consecutive duplicate positions |
+| `options.precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Coordinate precision used when comparing positions during deduplication |
 
 ### Returns
 

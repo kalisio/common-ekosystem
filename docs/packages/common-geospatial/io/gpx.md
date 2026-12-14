@@ -10,14 +10,6 @@ This module provides a reader to load GPX sources, convert them to GeoJSON, and 
 
 ## readGpx
 
-### Signature
-
-```js
-readGpx(source, options)
-```
-
-### Description
-
 Reads an XML source using `xml.read` from `@kalisio/common-core/io/xml`, converts the resulting GPX document
 to GeoJSON using `@tmcw/togeojson`, then validates the converted GeoJSON using `validateGeoJson`.
 
@@ -26,15 +18,21 @@ XML is always read as a DOM document.
 Invalid GeoJSON produced by the conversion does not cause the reader to throw. It is reported through the
 validation result with `valid: false` and the corresponding `errors` and `warnings`.
 
+### Signature
+
+```js
+readGpx(source, options)
+```
+
 ### Parameters
 
-| Name                | Type                            | Req | Description                  |
-| ------------------- | ------------------------------- | --- | ---------------------------- |
-| `source`            | `string \| URL \| Blob \| File` | yes | GPX source                   |
-| `options`           | `object`                        | no  | Options passed to `xml.read` |
-| `options.encoding`  | `string`                        | no  | File encoding                |
-| `options.request`   | `object`                        | no  | Options passed to `request`  |
-| `options.domParser` | `object`                        | no  | Custom DOM parser            |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `source` | `string \| URL \| Blob \| File` | yes | — | GPX source |
+| `options` | `object` | no | — | Options passed to `xml.read` |
+| `options.encoding` | `string` | no | — | File encoding |
+| `options.request` | `object` | no | — | Options passed to `request` |
+| `options.domParser` | `object` | no | — | Custom DOM parser |
 
 ### Returns
 

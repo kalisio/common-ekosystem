@@ -9,23 +9,21 @@ Functions to test string values against patterns.
 
 ## pattern
 
+Check if a string match a regular expression.
+Throws an [`AssertionError`](./assert.md) if `value` is not a string or `pattern` is not a `RegExp`.
+
 ### Signature
 
 ```js
 match.pattern (value, pattern)
 ```
 
-### Description
-
-Check if a string match a regular expression.
-Throws an [`AssertionError`](./assert.md) if `value` is not a string or `pattern` is not a `RegExp`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The string to test |
-| `pattern` | `RegExp` | yes | The regular expression to test against |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The string to test |
+| `pattern` | `RegExp` | yes | — | The regular expression to test against |
 
 ### Returns
 

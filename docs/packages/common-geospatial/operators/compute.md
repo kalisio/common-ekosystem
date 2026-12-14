@@ -9,26 +9,24 @@ This module provides operators to compute derived information from GeoJSON objec
 
 ## computeGeoJsonBoundingBox
 
-### Signature
-
-```js
-computeGeoJsonBoundingBox (geoJson, options)
-```
-
-### Description
-
 Computes the bounding box of any GeoJSON object as a flat coordinate array `[west, south, east, north]` in 2D, or `[west, south, minAlt, east, north, maxAlt]` in 3D.
 
 Accepts a plain geometry, a `Feature`, or a `FeatureCollection`. Features with a `null` geometry are silently ignored.
 
 The 3D form is produced automatically when at least one position carries an altitude value. Returns `null` if no positions can be extracted.
 
+### Signature
+
+```js
+computeGeoJsonBoundingBox (geoJson, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
-| `options.ignore3D` | `boolean` | no | If `true`, altitude values are ignored and a 2D bbox is always returned. Defaults to `false` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
+| `options.ignore3D` | `boolean` | no | `false` | If `true`, altitude values are ignored and a 2D bbox is always returned |
 
 ### Returns
 
@@ -235,14 +233,6 @@ computeGeoJsonBoundingBox(
 
 ## computeGeoJsonConvexHull
 
-### Signature
-
-```js
-computeGeoJsonConvexHull (geoJson)
-```
-
-### Description
-
 Computes the 2D convex hull of a GeoJSON object from all its positions.
 
 Altitude values are ignored. The returned geometry depends on the number and spatial distribution of the extracted positions:
@@ -255,11 +245,17 @@ Altitude values are ignored. The returned geometry depends on the number and spa
 
 If a `Feature` has a `null` geometry, `null` is returned.
 
+### Signature
+
+```js
+computeGeoJsonConvexHull (geoJson)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
 
 ### Returns
 

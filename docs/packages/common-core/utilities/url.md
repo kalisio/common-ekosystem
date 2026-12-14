@@ -13,26 +13,24 @@ Except for `isWithin`, these utilities accept a URL string or a native `URL` ins
 
 ## build
 
+Builds a URL by adding the defined entries of `params` as query parameters. Existing parameters are preserved unless their keys are replaced. When an existing key is replaced, its first occurrence keeps its position and subsequent occurrences are removed.
+
+The original URL is not re-encoded, so placeholders already present in its path or query string remain unchanged. By default, placeholders in newly added values are percent-encoded. Set `preservePlaceholders` to `true` to preserve recognized placeholders in those values.
+
 ### Signature
 
 ```js
 url.build(baseUrl, params, options = {})
 ```
 
-### Description
-
-Builds a URL by adding the defined entries of `params` as query parameters. Existing parameters are preserved unless their keys are replaced. When an existing key is replaced, its first occurrence keeps its position and subsequent occurrences are removed.
-
-The original URL is not re-encoded, so placeholders already present in its path or query string remain unchanged. By default, placeholders in newly added values are percent-encoded. Set `preservePlaceholders` to `true` to preserve recognized placeholders in those values.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `baseUrl` | `string \| URL` | yes | Base URL, including an authority |
-| `params` | `object` | yes | Non-empty object containing query parameters |
-| `options` | `object` | no | URL construction options |
-| `options.preservePlaceholders` | `boolean` | no | Preserve recognized placeholders in new values (default: `false`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `baseUrl` | `string \| URL` | yes | — | Base URL, including an authority |
+| `params` | `object` | yes | — | Non-empty object containing query parameters |
+| `options` | `object` | no | `{}` | URL construction options |
+| `options.preservePlaceholders` | `boolean` | no | `false` | Preserve recognized placeholders in new values |
 
 ### Returns
 
@@ -65,24 +63,22 @@ url.build('https://example.com/tiles', { matrix: 'level {TileMatrix}' }, { prese
 
 ## parse
 
+Parses a URL and extracts its hosts, path, and query parameters. Supports single-host and comma-separated multi-host URLs, such as MongoDB replica-set connection strings. Each host has its own port; when none is specified, `defaultPort` is used regardless of the URL scheme. An empty path is normalized to `/`.
+
+Query parameter names and values are decoded using `decodeURIComponent()`. A `+` is **not** converted to a space. If a parameter occurs multiple times, the last value is retained. Malformed percent-encoded query parameters may throw a `URIError`.
+
 ### Signature
 
 ```js
 url.parse(url, defaultPort = 80)
 ```
 
-### Description
-
-Parses a URL and extracts its hosts, path, and query parameters. Supports single-host and comma-separated multi-host URLs, such as MongoDB replica-set connection strings. Each host has its own port; when none is specified, `defaultPort` is used regardless of the URL scheme. An empty path is normalized to `/`.
-
-Query parameter names and values are decoded using `decodeURIComponent()`. A `+` is **not** converted to a space. If a parameter occurs multiple times, the last value is retained. Malformed percent-encoded query parameters may throw a `URIError`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `url` | `string \| URL` | yes | URL to parse |
-| `defaultPort` | `number` | no | Finite fallback port when no explicit port is provided (default: `80`); not checked for TCP port range |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `url` | `string \| URL` | yes | — | URL to parse |
+| `defaultPort` | `number` | no | `80` | Finite fallback port when no explicit port is provided (default: `80`); not checked for TCP port range |
 
 ### Returns
 
@@ -125,28 +121,26 @@ url.parse('https://example.com/?q=a+b&q=c%20d').query
 
 ## addQueryParam
 
-### Signature
-
-```js
-url.addQueryParam(url, params, options = {})
-```
-
-### Description
-
 Adds query parameters to an existing URL. Only defined values are added. When a key already exists, its first occurrence is updated in place and any subsequent occurrences of that key are removed. Other existing parameters retain their order and original percent-encoding.
 
 New keys and values are encoded using `encodeURIComponent()`. Existing URL text, including placeholders and encoded braces, is not globally re-encoded. Rebuilding the query string can, however, normalize its structure (for example, a parameter without `=` becomes `key=`).
 
 By default, placeholders in newly added values are encoded. With `preservePlaceholders: true`, recognized placeholders such as `{TileMatrix}` or `{-y}` remain literal while surrounding text is encoded. Braces that do not match the supported placeholder syntax are encoded.
 
+### Signature
+
+```js
+url.addQueryParam(url, params, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `url` | `string \| URL` | yes | URL to extend |
-| `params` | `object` | yes | Non-empty object containing query parameters |
-| `options` | `object` | no | Query construction options |
-| `options.preservePlaceholders` | `boolean` | no | Preserve recognized placeholders in new values (default: `false`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `url` | `string \| URL` | yes | — | URL to extend |
+| `params` | `object` | yes | — | Non-empty object containing query parameters |
+| `options` | `object` | no | `{}` | Query construction options |
+| `options.preservePlaceholders` | `boolean` | no | `false` | Preserve recognized placeholders in new values |
 
 ### Returns
 
@@ -186,27 +180,25 @@ url.addQueryParam(
 
 ## encode
 
-### Signature
-
-```js
-url.encode(url, options = {})
-```
-
-### Description
-
 Encodes a URL with `encodeURI()`. Spaces, non-ASCII characters, and braces are percent-encoded by default, while URL structural characters recognized by `encodeURI()` are preserved.
 
 With `preservePlaceholders: true`, recognized template placeholders such as `{z}`, `{-y}`, `{TileMatrix}`, and `{bbox-epsg-3857}` remain literal, while the surrounding text is encoded. This is not a general-purpose template parser.
 
 The operation can encode an existing `%` character again; it is not intended to be idempotent on already encoded URLs.
 
+### Signature
+
+```js
+url.encode(url, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `url` | `string \| URL` | yes | URL to encode |
-| `options` | `object` | no | Encoding options |
-| `options.preservePlaceholders` | `boolean` | no | Preserve recognized URL placeholders (default: `false`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `url` | `string \| URL` | yes | — | URL to encode |
+| `options` | `object` | no | `{}` | Encoding options |
+| `options.preservePlaceholders` | `boolean` | no | `false` | Preserve recognized URL placeholders |
 
 ### Returns
 
@@ -233,24 +225,22 @@ url.encode('https://example.com/my tiles/{z}/{x}/{y}.png', { preservePlaceholder
 
 ## obfuscate
 
+Replaces the username and password in a URL's authority with the given mask. If both are present, each is masked separately; if only the username exists, it is masked once. Supports single-host and multi-host connection strings.
+
+**Only credentials in the URL authority are masked.** Query parameters, paths, and fragments are preserved unchanged and may still contain secrets. Do not assume the result is safe to log if credentials or tokens occur elsewhere in the URL.
+
 ### Signature
 
 ```js
 url.obfuscate(url, mask = '*****')
 ```
 
-### Description
-
-Replaces the username and password in a URL's authority with the given mask. If both are present, each is masked separately; if only the username exists, it is masked once. Supports single-host and multi-host connection strings.
-
-**Only credentials in the URL authority are masked.** Query parameters, paths, and fragments are preserved unchanged and may still contain secrets. Do not assume the result is safe to log if credentials or tokens occur elsewhere in the URL.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `url` | `string \| URL` | yes | URL to obfuscate |
-| `mask` | `string` | no | Credential replacement text (default: `'*****'`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `url` | `string \| URL` | yes | — | URL to obfuscate |
+| `mask` | `string` | no | `'*****'` | Credential replacement text |
 
 ### Returns
 
@@ -280,14 +270,6 @@ url.obfuscate('https://user:pass@example.com/path?token=secret#frag')
 
 ## isWithin
 
-### Signature
-
-```js
-url.isWithin(value, baseUrl)
-```
-
-### Description
-
 Checks whether a URL belongs to the scope defined by a base URL. Both URLs must have the same protocol, host, and effective port. The target path must equal the base path or be its descendant on a path-segment boundary.
 
 The WHATWG `URL` parser normalizes default ports and path segments such as `.` and `..` before comparison. Scheme and host comparisons follow WHATWG normalization; path comparisons remain case-sensitive. A single trailing slash in the base path is ignored. Query parameters and fragments do not affect the result.
@@ -296,12 +278,18 @@ Both arguments must be absolute URL strings with one host. Relative URLs, multi-
 
 Invalid **targets** return `false`; invalid **base URLs** throw. The operation is not restricted to HTTP(S).
 
+### Signature
+
+```js
+url.isWithin(value, baseUrl)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | Target URL to check |
-| `baseUrl` | `string` | yes | Base URL defining the allowed scope |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | Target URL to check |
+| `baseUrl` | `string` | yes | — | Base URL defining the allowed scope |
 
 ### Returns
 

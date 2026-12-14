@@ -3,11 +3,11 @@ title: event-bus
 description: EventBus class with independent subscriptions and synchronous dispatch.
 ---
 
-# event-bus
+# EventBus
 
 `EventBus` dispatches events synchronously in subscription order. Subscriptions are independent, even when the same callback is registered several times. Listener errors and rejected promises are logged without interrupting other listeners.
 
-## EventBus
+## Constructor
 
 ### Signature
 
@@ -15,41 +15,151 @@ description: EventBus class with independent subscriptions and synchronous dispa
 new EventBus()
 ```
 
-### Properties
+## Properties
 
-| Property | Type | Description |
-|---|---|---|
-| `destroyed` | `boolean` | Read-only destruction state. |
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `destroyed` | `boolean` | yes | Destruction state. |
 
-### Methods
+## Methods
 
-| Method | Description |
-|---|---|
-| `on(event, callback)` | Subscribes to an event and returns an unsubscribe function. |
-| `once(event, callback)` | Subscribes to a single invocation and returns an unsubscribe function. |
-| `off(event, callback)` | Removes the first matching subscription. |
-| `offAll(event)` | Removes all subscriptions for the event. |
-| `emit(event, data)` | Synchronously dispatches an event. |
-| `listenerCount(event)` | Returns the number of subscriptions for the event. |
-| `destroy()` | Permanently destroys the bus and clears its listeners. |
+### on
 
-`event` must be a non-empty string or a symbol. A listener receives an envelope:
+Adds an independent subscription, even if the same callback is already registered.
+
+#### Signature
 
 ```js
-const envelope = {
-  type: event,
-  timestamp: Date.now(),
-  data
-}
+bus.on(event, callback)
 ```
 
-`data` can be any value, including `undefined`.
+#### Parameters
 
-A returned unsubscribe function removes only its own subscription. Listeners added during an emission are excluded from that emission; listeners removed before their turn are skipped. A `once()` subscription is removed before the callback runs, including in nested emissions.
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+| `callback` | `function` | yes | — | Listener receiving the event envelope. |
 
-After `destroy()`, emissions are ignored and new subscriptions throw an error. Existing subscriptions cannot be restored.
+#### Returns
 
-### Example
+| Type | Description |
+|---|---|
+| `function` | Unsubscribe function that removes only this subscription. |
+
+#### Throws
+
+Throws `Error` after destruction. Development assertions reject invalid event names and callbacks.
+
+### once
+
+Removes this subscription before invoking the callback, including during nested emissions.
+
+#### Signature
+
+```js
+bus.once(event, callback)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+| `callback` | `function` | yes | — | Listener receiving the event envelope. |
+
+#### Returns
+
+| Type | Description |
+|---|---|
+| `function` | Unsubscribe function that removes only this subscription. |
+
+#### Throws
+
+Throws `Error` after destruction. Development assertions reject invalid event names and callbacks.
+
+### off
+
+Removes the first matching subscription, including one registered with `once()`.
+
+#### Signature
+
+```js
+bus.off(event, callback)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+| `callback` | `function` | yes | — | Listener receiving the event envelope. |
+
+### offAll
+
+Removes every subscription for the event.
+
+#### Signature
+
+```js
+bus.offAll(event)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+
+### emit
+
+Calls listeners synchronously with `{ type: event, timestamp: Date.now(), data }`. New listeners wait for the next emission. Listeners removed before their turn are skipped. The bus logs exceptions and promise rejections without awaiting callbacks.
+
+#### Signature
+
+```js
+bus.emit(event, data)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+| `data` | `any` | no | `undefined` | Payload delivered to listeners. |
+
+### listenerCount
+
+Counts current subscriptions for one event.
+
+#### Signature
+
+```js
+bus.listenerCount(event)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `string \| symbol` | yes | — | Non-empty event name or symbol. |
+
+#### Returns
+
+| Type | Description |
+|---|---|
+| `number` | Active subscriptions, including duplicates. |
+
+### destroy
+
+Clears all subscriptions and stops any emission in progress. Further emissions are ignored. The bus cannot be restarted.
+
+#### Signature
+
+```js
+bus.destroy()
+```
+
+## Examples
 
 ```js
 import { EventBus } from '@kalisio/common-core/runtime'
@@ -64,4 +174,4 @@ stop()
 bus.destroy()
 ```
 
-Applications can pass a bus to the [locale manager](./locales.md#initialization). To subscribe to several events or await the next matching emission, see [event-listeners](./event-listeners.md).
+Applications can pass a bus to the [locale manager](./locales.md#createlocales). To subscribe to several events or await the next matching emission, see [event-listeners](./event-listeners.md).

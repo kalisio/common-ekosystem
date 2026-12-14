@@ -19,14 +19,6 @@ The `csv` namespace also exposes the error codes inherited from the `source` mod
 
 ## csv.parse
 
-### Signature
-
-```js
-csv.parse(text, options = {})
-```
-
-### Description
-
 Parses CSV text using PapaParse and resolves with the result after any row validation finishes.
 
 By default, rows are returned as arrays.
@@ -43,18 +35,24 @@ Pass additional PapaParse configuration through `parser`. Use the top-level `hea
 
 Pass a JSON Schema through `rowSchema` to validate each parsed row with the [`validate` operator](../operators/validate.md). Ajv collects all errors per row and coerces values in place according to the schema. Schemas with `$async: true` are supported. Boolean schemas `true` and `false` accept or reject every row, respectively.
 
-Invalid rows remain in `data`, including any values already coerced. `validationErrors` groups errors by row in input order. Set `locale` to localize validation messages. By default, validation uses the current application locale when available. The [operator’s localization rules](../operators/validate.md#error-localization) also apply to CSV.
+Invalid rows remain in `data`, including any values already coerced. `validationErrors` groups errors by row in input order. Set `locale` to localize validation messages. By default, validation uses the current application locale when available. The [operator’s localization rules](../operators/validate.md) also apply to CSV.
+
+### Signature
+
+```js
+csv.parse(text, options = {})
+```
 
 ### Parameters
 
-| Name                | Type               | Required | Description                                                                                                                                      |
-| ------------------- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `text`              | `string`           | yes      | CSV content to parse                                                                     |
-| `options`           | `object`           | no       | Parsing options                                                                          |
-| `options.header`    | `true \| string[]` | no       | If `true`, uses the first CSV row as the header. If an array is provided, uses these values as column names without consuming a row from the CSV |
-| `options.parser`    | `object`           | no       | PapaParse configuration options. `skipEmptyLines` defaults to `true` but can be overridden.                      |
-| `options.rowSchema` | `object \| boolean` | no | JSON Schema applied to every parsed row. |
-| `options.locale` | `string` | no | Locale for JSON Schema validation messages. Defaults to the current application locale when configured. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | — | CSV content to parse |
+| `options` | `object` | no | `{}` | Parsing options |
+| `options.header` | `true \| string[]` | no | — | If `true`, uses the first CSV row as the header. If an array is provided, uses these values as column names without consuming a row from the CSV |
+| `options.parser` | `object` | no | — | PapaParse configuration options. `skipEmptyLines` defaults to `true` but can be overridden. |
+| `options.rowSchema` | `object \| boolean` | no | — | JSON Schema applied to every parsed row. |
+| `options.locale` | `string` | no | — | Locale for JSON Schema validation messages. Defaults to the current application locale when configured. |
 
 Header names supplied as an array must be non-empty strings and must be unique.
 
@@ -116,7 +114,7 @@ const validationError = {
 
 The `row` property is the zero-based index of the parsed row.
 
-### Rejections
+### Throws
 
 Development assertions check that `text` is a string and validate the options object. Ajv reports schema compilation errors.
 
@@ -274,31 +272,29 @@ Paris,invalid,48.8566
 
 ## csv.read
 
-### Signature
-
-```js
-csv.read(input, options = {})
-```
-
-### Description
-
 Reads a source as text using `source.readAsText`, then parses the resulting CSV content using `csv.parse`.
 
 All options accepted by `csv.parse` are supported.
 
 The following source reading options are also supported:
 
-| Name       | Type     | Description                                                       |
-| ---------- | -------- | ----------------------------------------------------------------- |
-| `encoding` | `string` | Text encoding used when reading local files. Defaults to `utf-8`. |
-| `request`  | `object` | Options forwarded to `request` when reading a remote source.      |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `encoding` | `string` | no | `utf-8` | Text encoding used when reading local files |
+| `request` | `object` | no | — | Options forwarded to `request` when reading a remote source. |
+
+### Signature
+
+```js
+csv.read(input, options = {})
+```
 
 ### Parameters
 
-| Name      | Type     | Required | Description                             |
-| --------- | -------- | -------- | --------------------------------------- |
-| `input` | `string \| URL \| Blob \| File` | yes | HTTP(S) URL, Node.js filesystem path or `file:` URL, or `Blob`/`File`. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL. |
-| `options` | `object` | no       | CSV parsing and source reading options. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `input` | `string \| URL \| Blob \| File` | yes | — | HTTP(S) URL, Node.js filesystem path or `file:` URL, or `Blob`/`File`. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL. |
+| `options` | `object` | no | `{}` | CSV parsing and source reading options. |
 
 ### Returns
 

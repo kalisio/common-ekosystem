@@ -5,8 +5,6 @@ description: HTTP runtime with configurable retries, per-attempt timeouts and ca
 
 # requester
 
-## Description
-
 Provides a stateful wrapper around native `fetch` for multiple HTTP requests sharing default options and a
 cancellation lifecycle. It supports configurable retry policies, exponential backoff with jitter, `Retry-After`,
 per-attempt timeouts and per-call overrides.
@@ -18,7 +16,7 @@ Successful responses are never retried. Retry diagnostics use the shared logger 
 
 ### createRequester
 
-Creates a reusable HTTP requester.
+Creates a reusable HTTP requester. See [HTTP requests](../index.md#http-requests) for the shared retry and cancellation rules.
 
 #### Signature
 
@@ -28,14 +26,14 @@ createRequester(options = {})
 
 #### Parameters
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `retries` | Integer | `3` | Additional attempts after the first request |
-| `retryDelay` | Integer or Function | Exponential backoff | Delay in milliseconds or `(retry) => milliseconds`; retry starts at `1` |
-| `maxRetryAfter` | Integer | `60000` | Maximum accepted `Retry-After` delay in milliseconds |
-| `shouldRetry` | Function | `shouldRetryByDefault` | Policy receiving `{ error, response, method, headers, attempt }` |
-| `timeout` | Integer or Function | `undefined` | Positive timeout in milliseconds per attempt, or `(attempt) => milliseconds` |
-| `signal` | AbortSignal | `undefined` | External cancellation signal for the entire requester |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `retries` | Integer | no | `3` | Additional attempts after the first request |
+| `retryDelay` | Integer or Function | no | Exponential backoff | Delay in milliseconds or `(retry) => milliseconds`; retry starts at `1` |
+| `maxRetryAfter` | Integer | no | `60000` | Maximum accepted `Retry-After` delay in milliseconds |
+| `shouldRetry` | Function | no | `shouldRetryByDefault` | Policy receiving `{ error, response, method, headers, attempt }` |
+| `timeout` | Integer or Function | no | `undefined` | Positive timeout in milliseconds per attempt, or `(attempt) => milliseconds` |
+| `signal` | AbortSignal | no | `undefined` | External cancellation signal for the entire requester |
 
 Other options (`method`, `headers`, `body`, etc.) are forwarded as default `fetch` options. Options passed to
 `fetch(input, options)` override requester defaults. Headers are merged by name, with per-call values taking
@@ -55,25 +53,6 @@ A timeout function may return `undefined` to disable the timeout for an attempt.
 `abort()` is permanent. An aborted requester cannot be reused. Per-call signals and the signal of a `Request`
 input are also respected.
 
-#### Retry behavior
-
-The default policy only retries eligible methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`) or requests with
-a non-empty `Idempotency-Key`. The server must actually enforce that key for non-idempotent methods.
-
-Eligible requests are retried on `408`, `429`, `500`, `502`, `503`, `504`, network failures and timeouts.
-A custom `shouldRetry` replaces the default policy; compose with `shouldRetryByDefault` to extend it.
-
-The default backoff doubles between attempts, is capped at 30 seconds, and uses 50–100% jitter. A valid
-`Retry-After` header takes precedence over `retryDelay`. If its delay exceeds `maxRetryAfter`, the response
-is returned without retrying.
-
-With retries enabled, the body must be replayable: string, `ArrayBuffer`, typed array, `Blob`, `URLSearchParams`,
-`FormData` or no body. Streams and a `Request` input already carrying a body are rejected with a `TypeError`,
-in production too.
-
-`timeout` only covers waiting for the response headers, not subsequent body consumption. To bound the complete
-exchange, pass a signal such as `AbortSignal.timeout(5000)`.
-
 ### shouldRetryByDefault
 
 Exposes the default retry policy so it can be composed with a custom one.
@@ -84,10 +63,28 @@ Exposes the default retry policy so it can be composed with a custom one.
 shouldRetryByDefault({ error, response, method, headers })
 ```
 
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `method` | `string` | yes | — | Uppercase HTTP method. |
+| `headers` | `Headers` | no | — | Headers checked for an idempotency key. |
+| `response` | `Response` | no | — | HTTP response. Its status takes precedence over an error. |
+| `error` | `Error` | no | — | Request failure when there is no response. |
+
 #### Returns
 
-`true` when the request is eligible for retry and the response status or error is retryable; otherwise `false`.
-The requester separately enforces the retry limit and never retries successful responses.
+| Type | Description |
+|---|---|
+| `boolean` | Whether the method and response or failure qualify for retry. The requester enforces the retry limit separately. |
+
+#### Examples
+
+```js
+import { shouldRetryByDefault } from '@kalisio/common-core/runtime'
+
+shouldRetryByDefault({ method: 'GET', response: new Response(null, { status: 503 }) }) // true
+```
 
 ## Examples
 

@@ -21,9 +21,9 @@ locales.getMessages(code)
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `code` | `string` | no | Requested locale code, for example `fr` or `fr-CA`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `code` | `string` | no | — | Requested locale code, for example `fr` or `fr-CA`. |
 
 ### Returns
 

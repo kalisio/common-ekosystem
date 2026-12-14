@@ -43,23 +43,21 @@ COLOR_BREWER.Spectral[0]
 
 ## is
 
+Returns `true` if `value` is a valid color recognized by chroma.js.
+
+Supports hexadecimal strings, CSS color names, RGB/HSL notation, numeric color values, and other formats supported by chroma.js.
+
 ### Signature
 
 ```js
 color.is (value)
 ```
 
-### Description
-
-Returns `true` if `value` is a valid color recognized by chroma.js.
-
-Supports hexadecimal strings, CSS color names, RGB/HSL notation, numeric color values, and other formats supported by chroma.js.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | The value to test |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | The value to test |
 
 ### Returns
 
@@ -91,21 +89,19 @@ color.is(null)
 
 ## hex
 
+Normalizes a color supported by chroma.js to lowercase hexadecimal. Opaque colors use `#rrggbb`. Colors with an alpha byte below full opacity use `#rrggbbaa`. Invalid colors throw an error.
+
 ### Signature
 
 ```js
 color.hex(value)
 ```
 
-### Description
-
-Normalizes a color supported by chroma.js to lowercase hexadecimal. Opaque colors use `#rrggbb`. Colors with an alpha byte below full opacity use `#rrggbbaa`. Invalid colors throw an error.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | A color representation supported by chroma.js |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | A color representation supported by chroma.js |
 
 ### Returns
 
@@ -125,21 +121,19 @@ color.hex('rgba(255, 0, 0, 0.5)')
 
 ## rgba
 
+Converts a color to red, green, blue, and alpha channels. The channels use the same byte values as the normalized hexadecimal color from [`color.hex()`](#hex). Invalid colors throw an error.
+
 ### Signature
 
 ```js
 color.rgba(value)
 ```
 
-### Description
-
-Converts a color to red, green, blue, and alpha channels. The channels use the same byte values as the normalized hexadecimal color from [`color.hex()`](#hex). Invalid colors throw an error.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `any` | yes | A color representation supported by chroma.js |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | A color representation supported by chroma.js |
 
 ### Returns
 
@@ -159,14 +153,6 @@ color.rgba('#ff000080')
 
 ## contrast
 
-### Signature
-
-```js
-color.contrast(value, light = 'white', dark = 'black', method = 'wcag')
-```
-
-### Description
-
 Returns the foreground candidate with the higher contrast score against the background color `value`.
 
 Useful for selecting a readable foreground color for a given background.
@@ -177,14 +163,20 @@ If both candidates have the same contrast score, the first candidate (`light`) i
 
 Throws for an invalid color or an unsupported method.
 
+### Signature
+
+```js
+color.contrast(value, light = 'white', dark = 'black', method = 'wcag')
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The background color |
-| `light` | `string` | no | The light foreground candidate. Defaults to `'white'` |
-| `dark` | `string` | no | The dark foreground candidate. Defaults to `'black'` |
-| `method` | `string` | no | `'wcag'` for the WCAG contrast ratio or `'apca'` for APCA perceptual contrast. Defaults to `'wcag'` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The background color |
+| `light` | `string` | no | `'white'` | The light foreground candidate |
+| `dark` | `string` | no | `'black'` | The dark foreground candidate |
+| `method` | `string` | no | `'wcag'` | `'wcag'` for the WCAG contrast ratio or `'apca'` for APCA perceptual contrast |
 
 ### Returns
 
@@ -215,14 +207,6 @@ APCA is experimental and does not guarantee WCAG 2.2 compliance. With either met
 
 ## nearest
 
-### Signature
-
-```js
-color.nearest(value, colors = COLORS, options = {})
-```
-
-### Description
-
 Returns the color from `colors` that is perceptually closest to `value`.
 
 Uses the Euclidean distance implemented by `chroma.distance`. The default is CIELAB (Delta E 1976). Use `options.mode` to select RGB or OKLab. These comparisons use color channels and ignore alpha.
@@ -233,13 +217,19 @@ If multiple candidates have the same distance, the first one is returned.
 
 Throws if `value` is not a valid color or `colors` is not a non-empty array.
 
+### Signature
+
+```js
+color.nearest(value, colors = COLORS, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The reference color |
-| `colors` | `string[]` | no | The candidate colors. Defaults to `COLORS` |
-| `options.mode` | `string` | no | Color space for distance measurement. Supports `'lab'` (default), `'rgb'`, and `'oklab'` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The reference color |
+| `colors` | `string[]` | no | `COLORS` | The candidate colors |
+| `options.mode` | `string` | no | `'lab'` | Color space for distance measurement. Supports `'lab'`, `'rgb'`, and `'oklab'` |
 
 ### Returns
 
@@ -263,14 +253,6 @@ color.nearest('#ff0000')
 
 ## farthest
 
-### Signature
-
-```js
-color.farthest(value, colors = COLORS, options = {})
-```
-
-### Description
-
 Returns the color from `colors` that is perceptually farthest from `value`.
 
 Uses the same distance measurement and color-space options as [`color.nearest()`](#nearest).
@@ -283,13 +265,19 @@ If multiple candidates have the same distance, the first one is returned.
 
 Throws if `value` is not a valid color or `colors` is not a non-empty array.
 
+### Signature
+
+```js
+color.farthest(value, colors = COLORS, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The reference color |
-| `colors` | `string[]` | no | The candidate colors. Defaults to `COLORS` |
-| `options.mode` | `string` | no | Color space for distance measurement. Supports `'lab'` (default), `'rgb'`, and `'oklab'` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The reference color |
+| `colors` | `string[]` | no | `COLORS` | The candidate colors |
+| `options.mode` | `string` | no | `'lab'` | Color space for distance measurement. Supports `'lab'`, `'rgb'`, and `'oklab'` |
 
 ### Returns
 
@@ -313,14 +301,6 @@ color.farthest('#1976d2')
 
 ## scale
 
-### Signature
-
-```js
-color.scale (options = {})
-```
-
-### Description
-
 Creates a chroma.js color scale from a set of colors or a named ColorBrewer palette. When colors are omitted, the scale uses `'Spectral'`.
 
 The scale optionally supports a numeric domain, discrete classes, and an interpolation mode.
@@ -333,15 +313,21 @@ When `options.classes` is a number, `options.domain` determines the range over w
 
 Invalid configurations may produce errors from chroma.js.
 
+### Signature
+
+```js
+color.scale (options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `options` | `object` | no | Scale configuration |
-| `options.colors` | `string[] \| string` | no | Array of colors or a named ColorBrewer palette. Defaults to `'Spectral'` |
-| `options.domain` | `number[]` | no | Input domain. Defaults to `[0, 1]`. Ignored when `classes` is an array |
-| `options.classes` | `number \| number[]` | no | Number of discrete classes or explicit class breakpoints |
-| `options.mode` | `string` | no | Chroma interpolation mode. Defaults to `'rgb'`. See [supported modes](../models/color-scale.md#constructor) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `options` | `object` | no | `{}` | Scale configuration |
+| `options.colors` | `string[] \| string` | no | `'Spectral'` | Array of colors or a named ColorBrewer palette |
+| `options.domain` | `number[]` | no | `[0, 1]` | Input domain. Ignored when `classes` is an array |
+| `options.classes` | `number \| number[]` | no | — | Number of discrete classes or explicit class breakpoints |
+| `options.mode` | `string` | no | `'rgb'` | Chroma interpolation mode. See [supported modes](../models/color-scale.md#constructor) |
 
 ### Returns
 

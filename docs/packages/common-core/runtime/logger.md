@@ -5,8 +5,6 @@ description: Dependency-free logging facade with hierarchical categories and app
 
 # logger
 
-## Description
-
 Provides a shared logging facade without depending on a particular logging library. Each component requests a named category, and the application can provide a factory that resolves categories to logger implementations (for example, LogTape or loglevel).
 
 Implementations are resolved lazily and cached by category. Existing facades use new implementations after `setLogger()` is called. The default implementation is `console`; logging failures never interrupt the caller.
@@ -25,9 +23,9 @@ getLogger(category = [])
 
 #### Parameters
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `category` | String or Array | `[]` | Category path, such as `['common-core', 'event-bus']` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `category` | String or Array | no | `[]` | Category path, such as `['common-core', 'event-bus']` |
 
 #### Returns
 
@@ -53,9 +51,9 @@ setLogger(factory)
 
 #### Parameters
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `factory` | Function | `() => console` | Receives a copy of the category array and returns a logger |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `factory` | Function | no | `() => console` | Receives a copy of the category array and returns a logger |
 
 Calling `setLogger()` or `setLogger(null)` resets logging to `console`. A new configuration clears the cache, including for facades created earlier. If the factory throws or returns `null` or `undefined`, resolution falls back to `console`.
 

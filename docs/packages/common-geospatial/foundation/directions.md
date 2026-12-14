@@ -15,21 +15,19 @@ import { getLocales } from '@kalisio/common-core/runtime'
 
 ## getDirections
 
+Returns the list of cardinal directions for a given axis, or all four directions if no axis is provided. Uses the current locale.
+
 ### Signature
 
 ```js
 getDirections (axis = null)
 ```
 
-### Description
-
-Returns the list of cardinal directions for a given axis, or all four directions if no axis is provided. Uses the current locale.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `axis` | `string` | no | An axis value from `AXES`. If provided, filters directions to that axis |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string` | no | `null` | An axis value from `AXES`. If provided, filters directions to that axis |
 
 ### Returns
 
@@ -59,6 +57,8 @@ getDirections(AXES.LONGITUDE)
 
 ## getNorth / getSouth / getEast / getWest
 
+Returns the direction object for the corresponding cardinal direction in the current locale.
+
 ### Signature
 
 ```js
@@ -67,10 +67,6 @@ getSouth ()
 getEast ()
 getWest ()
 ```
-
-### Description
-
-Returns the direction object for the corresponding cardinal direction in the current locale.
 
 ### Returns
 
@@ -92,21 +88,19 @@ getWest()    // { label: 'Ouest', symbol: 'O' }
 
 ## isValidDirection
 
+Returns `true` if `dir` matches any cardinal direction (North, South, East, or West), either by label or symbol, in the catalogs resolved for registered locales. The comparison is case-insensitive.
+
 ### Signature
 
 ```js
 isValidDirection (dir)
 ```
 
-### Description
-
-Returns `true` if `dir` matches any cardinal direction (North, South, East, or West), either by label or symbol, in the catalogs resolved for registered locales. The comparison is case-insensitive.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `dir` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `dir` | `string` | yes | — | Value to check |
 
 ### Returns
 
@@ -129,6 +123,8 @@ isValidDirection('W')      // true — English is registered
 
 ## isNorth / isSouth / isEast / isWest
 
+Returns `true` if `dir` matches the corresponding cardinal direction, either by label or symbol, in the catalogs resolved for registered locales. The comparison is case-insensitive.
+
 ### Signature
 
 ```js
@@ -138,15 +134,11 @@ isEast (dir)
 isWest (dir)
 ```
 
-### Description
-
-Returns `true` if `dir` matches the corresponding cardinal direction, either by label or symbol, in the catalogs resolved for registered locales. The comparison is case-insensitive.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `dir` | `string` | yes | Value to check |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `dir` | `string` | yes | — | Value to check |
 
 ### Returns
 
@@ -173,21 +165,19 @@ isWest('W')        // true — English is registered
 
 ## getDirectionAxis
 
+Returns the axis associated with a cardinal direction. East and West map to `AXES.LONGITUDE`, North and South map to `AXES.LATITUDE`. Recognizes directions from the catalogs resolved for registered locales.
+
 ### Signature
 
 ```js
 getDirectionAxis (dir)
 ```
 
-### Description
-
-Returns the axis associated with a cardinal direction. East and West map to `AXES.LONGITUDE`, North and South map to `AXES.LATITUDE`. Recognizes directions from the catalogs resolved for registered locales.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `dir` | `string` | yes | A recognized cardinal direction label or symbol |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `dir` | `string` | yes | — | A recognized cardinal direction label or symbol |
 
 ### Returns
 
@@ -213,23 +203,21 @@ getDirectionAxis('O')   // 'LON' — Ouest
 
 ## getDirectionSymbols
 
+Returns the direction symbols recognized for the specified axis across the catalogs resolved for registered locales.
+
+When no axis is specified, symbols for all directions are returned.
+
 ### Signature
 
 ```js
 getDirectionSymbols(axis = null)
 ```
 
-### Description
-
-Returns the direction symbols recognized for the specified axis across the catalogs resolved for registered locales.
-
-When no axis is specified, symbols for all directions are returned.
-
 ### Parameters
 
-| Name   | Type             | Required | Description                                                                                     |
-| ------ | ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `axis` | `string \| null` | no       | Axis used to filter direction symbols (`AXES.LATITUDE` or `AXES.LONGITUDE`), or `null` for all directions |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string \| null` | no | `null` | Axis used to filter direction symbols (`AXES.LATITUDE` or `AXES.LONGITUDE`), or `null` for all directions |
 
 ### Returns
 
@@ -260,9 +248,9 @@ getDirectionPattern(axis = null)
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `axis` | `string \| null` | no | Axis from `AXES`, or `null` for all directions. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `axis` | `string \| null` | no | `null` | Axis from `AXES`, or `null` for all directions. |
 
 ### Returns
 
@@ -270,7 +258,7 @@ getDirectionPattern(axis = null)
 |---|---|
 | `string` | Recognized direction symbols escaped for use in a regular expression and joined with `\|`. The altitude axis returns an empty string. |
 
-### Example
+### Examples
 
 ```js
 getDirectionPattern(AXES.LATITUDE) // 'N|S' with the built-in catalogs

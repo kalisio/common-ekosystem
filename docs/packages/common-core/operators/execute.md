@@ -5,14 +5,6 @@ description: Run dynamically submitted tasks in FIFO order with a concurrency li
 
 # execute
 
-## Signature
-
-```js
-execute(options = {})
-```
-
-## Description
-
 Creates a runner for synchronous or asynchronous task functions. `run(task)` queues a function and invokes it without arguments in a microtask once a slot is available. Tasks start in submission order. With more than one slot, they can finish in a different order. The runner continues processing tasks after a failure.
 
 The concurrency limit accepts a positive safe integer or `Infinity` for unlimited concurrency.
@@ -25,13 +17,19 @@ The concurrency limit accepts a positive safe integer or `Infinity` for unlimite
 
 The callback may submit tasks with `run()`. The runner processes those submissions after the callback returns. It proceeds without awaiting the callback's return value and reports thrown errors and asynchronous rejections through the [runtime logger](../runtime/logger.md).
 
+## Signature
+
+```js
+execute(options = {})
+```
+
 ## Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `options` | `object` | no | Plain object with runner options |
-| `options.concurrency` | `number` | no | Maximum number of occupied execution slots. Defaults to `1` |
-| `options.onChange` | `(state) => any` | no | State change callback |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `options` | `object` | no | `{}` | Plain object with runner options |
+| `options.concurrency` | `number` | no | `1` | Maximum number of occupied execution slots |
+| `options.onChange` | `(state) => any` | no | — | State change callback |
 
 ## Returns
 

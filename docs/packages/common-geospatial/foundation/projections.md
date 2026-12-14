@@ -30,23 +30,21 @@ Additional projections can be registered using `defineProjection()`.
 
 ## normalizeCrsName
 
+Normalizes an OGC EPSG URN to its short `EPSG:<code>` form.
+
+Other CRS names are returned unchanged.
+
 ### Signature
 
 ```js
 normalizeCrsName(name)
 ```
 
-### Description
-
-Normalizes an OGC EPSG URN to its short `EPSG:<code>` form.
-
-Other CRS names are returned unchanged.
-
 ### Parameters
 
-| Name   | Type     | Required | Description           |
-| ------ | -------- | -------- | --------------------- |
-| `name` | `string` | yes      | CRS name to normalize |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | CRS name to normalize |
 
 ### Returns
 
@@ -73,18 +71,16 @@ normalizeCrsName('CRS:84')
 
 ## listProjections
 
+Returns the names of all registered projections.
+
+This includes projections provided by proj4, projections registered by
+`common-geospatial`, and projections added through `defineProjection()`.
+
 ### Signature
 
 ```js
 listProjections()
 ```
-
-### Description
-
-Returns the names of all registered projections.
-
-This includes projections provided by proj4, projections registered by
-`common-geospatial`, and projections added through `defineProjection()`.
 
 ### Returns
 
@@ -101,25 +97,23 @@ listProjections()
 
 ## defineProjection
 
+Defines a projection under the given name.
+
+The definition may be either a Proj4 definition string or a Proj4 definition object.
+If a projection with the same name already exists, it is replaced.
+
 ### Signature
 
 ```js
 defineProjection(name, definition)
 ```
 
-### Description
-
-Defines a projection under the given name.
-
-The definition may be either a Proj4 definition string or a Proj4 definition object.
-If a projection with the same name already exists, it is replaced.
-
 ### Parameters
 
-| Name         | Type               | Required | Description                                  |
-| ------------ | ------------------ | -------- | -------------------------------------------- |
-| `name`       | `string`           | yes      | Projection name, for example `EPSG:2154`     |
-| `definition` | `string \| object` | yes      | Proj4 definition string or definition object |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Projection name, for example `EPSG:2154` |
+| `definition` | `string \| object` | yes | — | Proj4 definition string or definition object |
 
 ### Throws
 
@@ -136,21 +130,19 @@ defineProjection(
 
 ## hasProjection
 
+Returns whether a projection with the given name is defined.
+
 ### Signature
 
 ```js
 hasProjection(name)
 ```
 
-### Description
-
-Returns whether a projection with the given name is defined.
-
 ### Parameters
 
-| Name   | Type     | Required | Description     |
-| ------ | -------- | -------- | --------------- |
-| `name` | `string` | yes      | Projection name |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Projection name |
 
 ### Returns
 
@@ -174,21 +166,19 @@ hasProjection('UNKNOWN')
 
 ## getProjection
 
+Returns the Proj4 definition associated with the given projection name.
+
 ### Signature
 
 ```js
 getProjection(name)
 ```
 
-### Description
-
-Returns the Proj4 definition associated with the given projection name.
-
 ### Parameters
 
-| Name   | Type     | Required | Description     |
-| ------ | -------- | -------- | --------------- |
-| `name` | `string` | yes      | Projection name |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Projection name |
 
 ### Returns
 
@@ -212,25 +202,23 @@ getProjection('UNKNOWN')
 
 ## isWGS84Projection
 
-### Signature
-
-```js
-isWGS84Projection(name)
-```
-
-### Description
-
 Returns whether the registered projection is recognized as a WGS84 geographic projection based on its projection and datum definitions.
 
 ::: info
 The comparison is performed against the registered `EPSG:4326` definition.
 :::
 
+### Signature
+
+```js
+isWGS84Projection(name)
+```
+
 ### Parameters
 
-| Name   | Type     | Required | Description     |
-| ------ | -------- | -------- | --------------- |
-| `name` | `string` | yes      | Projection name |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Projection name |
 
 ### Returns
 
@@ -270,9 +258,9 @@ denormalizeCrsName(name)
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `name` | `string` | yes | Non-blank CRS name. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Non-blank CRS name. |
 
 ### Returns
 
@@ -280,7 +268,7 @@ denormalizeCrsName(name)
 |---|---|
 | `string` | OGC URN for a name of the form `EPSG:<code>`. Other names are returned unchanged. |
 
-### Example
+### Examples
 
 ```js
 denormalizeCrsName('EPSG:2154') // 'urn:ogc:def:crs:EPSG::2154'

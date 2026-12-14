@@ -5,6 +5,8 @@ description: Coordinate parsing, conversion, truncation, normalization and preci
 
 # coordinate
 
+Before parsing or formatting coordinates with localized direction symbols, [initialize the shared registry and direction catalogs](../setup.md).
+
 ## Constants
 
 ### DEFAULT_COORDINATE_PRECISION
@@ -37,7 +39,7 @@ COORDINATE_TRUNCATION_FACTORS = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000
 
 ### COORDINATE_FORMATS
 
-Re-exported from `coordinate-formats`. Enum of supported coordinate string formats.
+Use `DD` for decimal degrees, `DDM` for degrees and decimal minutes, `DDM_AERO` for compact aeronautical coordinates or `DMS` for degrees, minutes and seconds. Each key maps to the string of the same name.
 
 ### COORDINATE_MODELS
 
@@ -45,22 +47,20 @@ Re-exported from `coordinate-formats`. Parsers keyed by format, each returning a
 
 ## guessCoordinateAxis
 
+Infers the axis of a coordinate value. If a direction is provided, the axis is derived from the direction. Otherwise, if the absolute value exceeds 90, the coordinate is assumed to be a longitude.
+
 ### Signature
 
 ```js
 guessCoordinateAxis(coord, dir)
 ```
 
-### Description
-
-Infers the axis of a coordinate value. If a direction is provided, the axis is derived from the direction. Otherwise, if the absolute value exceeds 90, the coordinate is assumed to be a longitude.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `coord` | `number` | yes | Coordinate value |
-| `dir` | `string` | no | A cardinal direction label or symbol |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `coord` | `number` | yes | — | Coordinate value |
+| `dir` | `string` | no | — | A cardinal direction label or symbol |
 
 ### Returns
 
@@ -83,21 +83,19 @@ guessCoordinateAxis(45)           // undefined — ambiguous
 
 ## getCoordinatePrecision
 
+Returns the number of decimal places in a coordinate.
+
 ### Signature
 
 ```js
 getCoordinatePrecision(coord)
 ```
 
-### Description
-
-Returns the number of decimal places in a coordinate.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `coord` | `number` | yes | Coordinate value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `coord` | `number` | yes | — | Coordinate value |
 
 ### Returns
 
@@ -119,22 +117,20 @@ getCoordinatePrecision(100)          // 0
 
 ## truncateCoordinate
 
+Reduces the precision of a coordinate to the specified number of decimal places.
+
 ### Signature
 
 ```js
 truncateCoordinate(coord, precision = DEFAULT_COORDINATE_PRECISION)
 ```
 
-### Description
-
-Reduces the precision of a coordinate to the specified number of decimal places.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `coord` | `number` | yes | Coordinate value |
-| `precision` | `number` | no | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` (default: `DEFAULT_COORDINATE_PRECISION`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `coord` | `number` | yes | — | Coordinate value |
+| `precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` |
 
 The `precision`, i.e. number of decimal digits, in GPS coordinates directly determines location precision:
 
@@ -170,22 +166,20 @@ truncateCoordinate(48.123456789, 0)   // 48
 
 ## normalizeCoordinate
 
+Normalizes a coordinate value to its valid range for the given axis. Latitude values are clamped to `[-90, 90]`. Longitude values are wrapped to `[-180, 180]`.
+
 ### Signature
 
 ```js
 normalizeCoordinate(coord, axis)
 ```
 
-### Description
-
-Normalizes a coordinate value to its valid range for the given axis. Latitude values are clamped to `[-90, 90]`. Longitude values are wrapped to `[-180, 180]`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `coord` | `number` | yes | Coordinate value |
-| `axis` | `string` | yes | `AXES.LATITUDE` or `AXES.LONGITUDE` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `coord` | `number` | yes | — | Coordinate value |
+| `axis` | `string` | yes | — | `AXES.LATITUDE` or `AXES.LONGITUDE` |
 
 ### Returns
 
@@ -210,22 +204,20 @@ normalizeCoordinate(0, 'LON')     // 0
 
 ## convertCoordinate
 
+Converts a coordinate model instance from its current format to the target format. The `from` value must be a valid coordinate model with an `isValid()` method. Internally converts to DD first, then to the target format.
+
 ### Signature
 
 ```js
 convertCoordinate(from, to)
 ```
 
-### Description
-
-Converts a coordinate model instance from its current format to the target format. The `from` value must be a valid coordinate model with an `isValid()` method. Internally converts to DD first, then to the target format.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `from` | `object` | yes | A valid coordinate model instance |
-| `to` | `string` | yes | Target format, one of `COORDINATE_FORMATS` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `from` | `object` | yes | — | A valid coordinate model instance |
+| `to` | `string` | yes | — | Target format, one of `COORDINATE_FORMATS` |
 
 ### Returns
 
@@ -247,21 +239,19 @@ convertCoordinate(coord, COORDINATE_FORMATS.DMS)
 
 ## parseCoordinate
 
+Parses a coordinate string and returns the first matching coordinate model. Tries all known formats in order. Returns `null` if no format matches.
+
 ### Signature
 
 ```js
 parseCoordinate(pattern)
 ```
 
-### Description
-
-Parses a coordinate string and returns the first matching coordinate model. Tries all known formats in order. Returns `null` if no format matches.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `pattern` | `string` | yes | A non-empty coordinate string |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pattern` | `string` | yes | — | A non-empty coordinate string |
 
 ### Returns
 

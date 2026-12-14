@@ -22,6 +22,69 @@ It is organized around six modules:
 
 Application-level services can be installed through [setup](./setup.md).
 
+### Shared services
+
+| Service | Access | Behavior |
+|---|---|---|
+| Logger | `getLogger(category)` | Returns a facade forwarding calls to the configured logger factory. Defaults to `console`. |
+| Locales | `getLocales()` | Returns the shared locale manager or throws `AssertionError` before initialization. |
+
+Configure shared services before initializing dependent packages. Dependent packages can retrieve the configured services with `getLogger()` and `getLocales()`.
+
+See [logger](./runtime/logger.md), [Locales](./runtime/locales.md), and [EventBus](./runtime/event-bus.md).
+
+### HTTP requests
+
+Use [request](./operators/request.md) for a single URL or [createRequester](./runtime/requester.md) for multiple targets. Both accept shared defaults and per-call overrides. The retry count excludes the initial attempt, so `retries: 2` allows three attempts.
+
+The default policy only retries eligible methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`) or requests with
+a non-empty `Idempotency-Key`. The server must actually enforce that key for non-idempotent methods.
+
+Eligible requests are retried on `408`, `429`, `500`, `502`, `503`, `504`, network failures and timeouts.
+A custom `shouldRetry` replaces the default policy; compose with `shouldRetryByDefault` to extend it.
+
+The default backoff doubles between attempts, is capped at 30 seconds, and uses 50–100% jitter. A valid
+`Retry-After` header takes precedence over `retryDelay`. If its delay exceeds `maxRetryAfter`, the response
+is returned without retrying.
+
+With retries enabled, the body must be replayable: string, `ArrayBuffer`, typed array, `Blob`, `URLSearchParams`,
+`FormData` or no body. Streams and a `Request` input already carrying a body are rejected with a `TypeError`,
+in production too.
+
+`timeout` only covers waiting for the response headers, not subsequent body consumption. To bound the complete
+exchange, pass a signal such as `AbortSignal.timeout(5000)`.
+
+The timeout applies separately to each attempt. A signal supplied to `fetch()` cancels only that call. A signal supplied at creation or a call to `abort()` permanently cancels the shared operation, including active response streams and retry delays. Create another operation to resume making requests.
+
+### Path syntax and object safety
+
+The [path utilities](./utilities/path.md) parse and compare paths without accessing the target object.
+
+A syntactically valid path can contain any property name, including `__proto__`, `constructor`,
+`prototype` or names inherited from `Object.prototype` such as `toString`. These functions do not
+reject them, since they only describe paths: `path.parse('__proto__.polluted')` returns
+`['__proto__', 'polluted']`.
+
+The [object utilities](./utilities/object.md) document how they handle property access and mutation.
+When implementing your own property access, apply the following rules:
+
+- Before assigning a property, reject at least `__proto__`, whose assignment replaces the prototype
+instead of creating a property.
+- When reading or traversing, only follow own properties, for instance with `Object.hasOwn()`, so
+that `constructor`, `prototype` or `toString` never resolve to inherited values.
+- [`is.safePropertyName()`](./predicates/is.md#safepropertyname) rejects these names, the empty name
+and names inherited from `Object.prototype`. It suits keys chosen by the program, but rejects names
+that are valid in JSON data, such as `''` or `toString`.
+
+Filesystem predicates such as [`is.safePathSegment()`](./predicates/is.md#safepathsegment) do not
+apply to property paths: `.`, `..`, `/` and `\` are valid property names.
+
+### Locale selection and resources
+
+[Create the shared locale manager](./runtime/locales.md#createlocales) once. A selectable locale and a translation catalog serve different purposes. Registration makes a locale selectable, while a resource contribution makes data available to a package. Resource lookup tries specific tags before their parents and then the fallback. For each matching tag, the most recent contribution comes first.
+
+The [geospatial catalogs](../common-geospatial/setup.md) provide direction labels and validation messages. [Time locales](../common-time/runtime/locales.md) supply formatting resources on demand.
+
 ## Installation
 
 ::: code-group

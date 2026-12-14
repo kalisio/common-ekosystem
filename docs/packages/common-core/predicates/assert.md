@@ -27,23 +27,21 @@ try {
 
 ## that
 
+Assert that a value passes a validator function. Throws an `AssertionError` with the given message if the validator returns `false`.
+
 ### Signature
 
 ```js
 assert.that (value, validator, message)
 ```
 
-### Description
-
-Assert that a value passes a validator function. Throws an `AssertionError` with the given message if the validator returns `false`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | * | yes | The value to validate |
-| `validator` | `function` | yes | A function that returns true if the value is valid |
-| `message` | `string` | yes | The error message thrown if validation fails |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | * | yes | — | The value to validate |
+| `validator` | `function` | yes | — | A function that returns true if the value is valid |
+| `message` | `string` | yes | — | The error message thrown if validation fails |
 
 ### Returns
 
@@ -61,24 +59,22 @@ assert.that('hello', is.string, 'Must be a string')     // passes
 
 ## all
 
+Assert multiple validations at once. Iterates through the array and throws an `AssertionError` at the first failing validation. An empty array passes.
+
 ### Signature
 
 ```js
 assert.all (validations)
 ```
 
-### Description
-
-Assert multiple validations at once. Iterates through the array and throws an `AssertionError` at the first failing validation. An empty array passes.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `validations` | `Array` | yes | Array of validation objects |
-| `validations[].value` | * | yes | The value to validate |
-| `validations[].validator` | `function` | yes | The validator function |
-| `validations[].message` | `string` | yes | The error message if validation fails |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `validations` | `Array` | yes | — | Array of validation objects |
+| `validations[].value` | * | yes | — | The value to validate |
+| `validations[].validator` | `function` | yes | — | The validator function |
+| `validations[].message` | `string` | yes | — | The error message if validation fails |
 
 ### Returns
 
@@ -106,24 +102,22 @@ assert.all([
 
 ## any
 
+Assert that at least one validation passes. Iterates through the array and throws an `AssertionError` if none of the validators return `true`. The error message is built by joining all validation messages with ` or `. An empty array passes (no validation to satisfy).
+
 ### Signature
 
 ```js
 assert.any (validations)
 ```
 
-### Description
-
-Assert that at least one validation passes. Iterates through the array and throws an `AssertionError` if none of the validators return `true`. The error message is built by joining all validation messages with ` or `. An empty array passes (no validation to satisfy).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `validations` | `Array` | yes | Array of validation objects |
-| `validations[].value` | * | yes | The value to validate |
-| `validations[].validator` | `function` | yes | The validator function |
-| `validations[].message` | `string` | yes | The error message if this validation fails |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `validations` | `Array` | yes | — | Array of validation objects |
+| `validations[].value` | * | yes | — | The value to validate |
+| `validations[].validator` | `function` | yes | — | The validator function |
+| `validations[].message` | `string` | yes | — | The error message if this validation fails |
 
 ### Returns
 

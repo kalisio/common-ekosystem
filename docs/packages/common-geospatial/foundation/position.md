@@ -15,8 +15,11 @@ Mean Earth radius in meters used by geodesic computations.
 
 ```js
 EARTH_RADIUS // 6371008.8
+```
 
 ## parsePosition
+
+Parses a position string into a `[longitude, latitude]` array. Accepts comma, semicolon or pipe separators. When both values carry explicit directions the position is reordered to `[longitude, latitude]` regardless of input order. When both values are ambiguous, two candidate positions are returned.
 
 ### Signature
 
@@ -24,15 +27,11 @@ EARTH_RADIUS // 6371008.8
 parsePosition(pattern)
 ```
 
-### Description
-
-Parses a position string into a `[longitude, latitude]` array. Accepts comma, semicolon or pipe separators. When both values carry explicit directions the position is reordered to `[longitude, latitude]` regardless of input order. When both values are ambiguous, two candidate positions are returned.
-
 ### Parameters
 
-| Name      | Type     | Required | Description                 |
-| --------- | -------- | -------- | --------------------------- |
-| `pattern` | `string` | yes      | A non-empty position string |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pattern` | `string` | yes | — | A non-empty position string |
 
 ### Returns
 
@@ -55,23 +54,21 @@ parsePosition('invalid')          // null
 
 ## isValidPosition
 
+Returns whether the value is a valid position representation: an array of 2 or 3 numbers.
+
+This function only checks the structure and type of the coordinates. It does not check longitude or latitude ranges.
+
 ### Signature
 
 ```js
 isValidPosition(position)
 ```
 
-### Description
-
-Returns whether the value is a valid position representation: an array of 2 or 3 numbers.
-
-This function only checks the structure and type of the coordinates. It does not check longitude or latitude ranges.
-
 ### Parameters
 
-| Name       | Type  | Required | Description   |
-| ---------- | ----- | -------- | ------------- |
-| `position` | `any` | yes      | Value to test |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position` | `any` | yes | — | Value to test |
 
 ### Returns
 
@@ -91,21 +88,19 @@ isValidPosition([2.3522, '48.8566'])    // false
 
 ## is3DPosition
 
+Returns whether a valid position carries an altitude, i.e. has a length of 3.
+
 ### Signature
 
 ```js
 is3DPosition(position)
 ```
 
-### Description
-
-Returns whether a valid position carries an altitude, i.e. has a length of 3.
-
 ### Parameters
 
-| Name       | Type    | Required | Description      |
-| ---------- | ------- | -------- | ---------------- |
-| `position` | `Array` | yes      | A valid position |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position` | `Array` | yes | — | A valid position |
 
 ### Returns
 
@@ -126,26 +121,24 @@ is3DPosition([2.3522, 48.8566])      // false
 
 ## isSamePosition
 
+Returns whether two positions are equal at a given precision. Comparison is done after rounding each coordinate to the requested precision.
+
+By default only longitude and latitude are compared; altitude is ignored.
+
 ### Signature
 
 ```js
 isSamePosition(position1, position2, options = {})
 ```
 
-### Description
-
-Returns whether two positions are equal at a given precision. Comparison is done after rounding each coordinate to the requested precision.
-
-By default only longitude and latitude are compared; altitude is ignored.
-
 ### Parameters
 
-| Name                 | Type      | Required | Description                                                                       |
-| -------------------- | --------- | -------- | --------------------------------------------------------------------------------- |
-| `position1`          | `Array`   | yes      | A valid position                                                                  |
-| `position2`          | `Array`   | yes      | A valid position                                                                  |
-| `options.precision`  | `number`  | no       | Decimal precision used for comparison. Defaults to `DEFAULT_COORDINATE_PRECISION` |
-| `options.consider3D` | `boolean` | no       | Compare altitude as well. Defaults to `false`                                     |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position1` | `Array` | yes | — | A valid position |
+| `position2` | `Array` | yes | — | A valid position |
+| `options.precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Decimal precision used for comparison |
+| `options.consider3D` | `boolean` | no | `false` | Compare altitude as well |
 
 ### Returns
 
@@ -176,24 +169,22 @@ isSamePosition(
 
 ## truncatePosition
 
+Truncates every coordinate of a position to the requested number of decimal places.
+
+The input position is modified in place and returned.
+
 ### Signature
 
 ```js
 truncatePosition(position, precision = DEFAULT_COORDINATE_PRECISION)
 ```
 
-### Description
-
-Truncates every coordinate of a position to the requested number of decimal places.
-
-The input position is modified in place and returned.
-
 ### Parameters
 
-| Name        | Type     | Required | Description                                                          |
-| ----------- | -------- | -------- | -------------------------------------------------------------------- |
-| `position`  | `Array`  | yes      | A valid position                                                     |
-| `precision` | `number` | no       | Number of decimal places. Defaults to `DEFAULT_COORDINATE_PRECISION` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position` | `Array` | yes | — | A valid position |
+| `precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Number of decimal places |
 
 ### Returns
 
@@ -213,15 +204,7 @@ truncatePosition(position, 3)
 // [2.352, 48.856]
 ```
 
-### reprojectPosition
-
-### Signature
-
-```js
-reprojectPosition(position, source, target = WGS84)
-```
-
-### Description
+## reprojectPosition
 
 Reprojects a 2D or 3D position from a source projection to a target projection using proj4.
 
@@ -229,13 +212,19 @@ The target projection defaults to WGS84 (`EPSG:4326`). Both projections must alr
 
 When source and target projections are identical, the function returns a copy of the original position without performing any transformation.
 
+### Signature
+
+```js
+reprojectPosition(position, source, target = WGS84)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `position` | `Array` | yes | A valid 2D or 3D position |
-| `source` | `string` | yes | Source projection name |
-| `target` | `string` | no | Target projection name (defaults to WGS84) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position` | `Array` | yes | — | A valid 2D or 3D position |
+| `source` | `string` | yes | — | Source projection name |
+| `target` | `string` | no | — | Target projection name (defaults to WGS84) |
 
 ### Returns
 
@@ -262,25 +251,23 @@ reprojectPosition([2.3522, 48.8566, 100], 'EPSG:4326', 'EPSG:4326')
 
 ## destinationFromPosition
 
+Computes a destination position from an initial geographic position, a bearing, and a distance on a spherical Earth.
+
+The bearing is expressed in degrees and the distance in meters.
+
 ### Signature
 
 ```js
 destinationFromPosition(position, bearing, distance)
 ```
 
-### Description
-
-Computes a destination position from an initial geographic position, a bearing, and a distance on a spherical Earth.
-
-The bearing is expressed in degrees and the distance in meters.
-
 ### Parameters
 
-| Name       | Type     | Required | Description                  |
-| ---------- | -------- | -------- | ---------------------------- |
-| `position` | `Array`  | yes      | Starting geographic position |
-| `bearing`  | `number` | yes      | Bearing in degrees           |
-| `distance` | `number` | yes      | Distance in meters           |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position` | `Array` | yes | — | Starting geographic position |
+| `bearing` | `number` | yes | — | Bearing in degrees |
+| `distance` | `number` | yes | — | Distance in meters |
 
 ### Returns
 
@@ -301,24 +288,22 @@ destinationFromPosition([2.3522, 48.8566], 90, 1000)
 
 ## distanceBetweenPositions
 
+Computes the great-circle distance between two geographic positions on a spherical Earth.
+
+The returned distance is expressed in meters.
+
 ### Signature
 
 ```js
 distanceBetweenPositions(position1, position2)
 ```
 
-### Description
-
-Computes the great-circle distance between two geographic positions on a spherical Earth.
-
-The returned distance is expressed in meters.
-
 ### Parameters
 
-| Name        | Type    | Required | Description                |
-| ----------- | ------- | -------- | -------------------------- |
-| `position1` | `Array` | yes      | First geographic position  |
-| `position2` | `Array` | yes      | Second geographic position |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `position1` | `Array` | yes | — | First geographic position |
+| `position2` | `Array` | yes | — | Second geographic position |
 
 ### Returns
 

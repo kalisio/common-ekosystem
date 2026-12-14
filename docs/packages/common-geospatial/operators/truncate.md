@@ -7,14 +7,6 @@ description: Reduces  the coordinates of any GeoJSON object and remove duplicate
 
 ## truncateGeoJson
 
-### Signature
-
-```js
-truncateGeoJson(geoJson, options = {})
-```
-
-### Description
-
 Reduces the precision of every coordinate in a GeoJSON object to the specified number of decimal places
 and removes duplicate consecutive vertices from polygon rings.
 
@@ -35,13 +27,19 @@ of the `validate` and `fix` operators.
 `truncateGeoJson` mutates the input GeoJSON object in place and returns the same reference.
 :::
 
+### Signature
+
+```js
+truncateGeoJson(geoJson, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
-| `options.precision` | `number` | no | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` (default: `DEFAULT_COORDINATE_PRECISION`) |
-| `options.consider3D` | `boolean` | no | When `true`, altitude is taken into account when deduplicating ring vertices (default: `false`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
+| `options.precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Number of decimal digits to keep, in range `[0, MAX_COORDINATE_PRECISION]` |
+| `options.consider3D` | `boolean` | no | `false` | When `true`, altitude is taken into account when deduplicating ring vertices |
 
 ::: tip Note on `consider3D`
 

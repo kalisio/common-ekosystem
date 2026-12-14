@@ -7,28 +7,28 @@ description: Authorization hooks, role management and ability caching.
 
 Manages an authorization policy for an application. Each instance owns its [RoleRegistry](./role-registry.md), its authorization hooks, and an optional cache of computed rules. It does not authenticate actors or enforce access on application resources by itself.
 
+See [role inheritance and hooks](../index.md#role-inheritance-and-hooks) and [ability caching](../index.md#ability-caching) before configuring a policy.
+
 ## Constructor
+
+Creates an independent authorization instance. Aliases are copied at construction. Caching is disabled unless a cache configuration is supplied.
 
 ### Signature
 
 ```js
-new Authorization(options)
+new Authorization(options = {})
 ```
-
-### Description
-
-Creates an independent authorization instance. Aliases are copied at construction. Caching is disabled unless a cache configuration is supplied.
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `options` | `Object` | no | Authorization options |
-| `options.aliases` | `Object` | no | Action aliases as arrays of action names |
-| `options.cache` | `Object` | no | Enables rule caching |
-| `options.cache.key` | `Function` | yes, if cache is enabled | `(actor, context) => Array<string \| number \| ObjectId>`, returning a non-empty list of key parts |
-| `options.cache.max` | `number` | no | Maximum number of entries; positive integer or Infinity (default) |
-| `options.cache.ttl` | `number` | no | Entry lifetime in milliseconds; defaults to 60000, 0 disables expiration |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `options` | `Object` | no | `{}` | Authorization options |
+| `options.aliases` | `Object` | no | — | Action aliases as arrays of action names |
+| `options.cache` | `Object` | no | — | Enables rule caching |
+| `options.cache.key` | `Function` | yes, if cache is enabled | — | `(actor, context) => Array<string \| number \| ObjectId>`, returning a non-empty list of key parts |
+| `options.cache.max` | `number` | no | `Infinity` | Maximum entry count. Use a positive integer or `Infinity` |
+| `options.cache.ttl` | `number` | no | `60000` | Entry lifetime in milliseconds. Use `0` to disable expiration |
 
 ### Examples
 
@@ -47,27 +47,183 @@ const authorization = new Authorization({
 
 ## Properties
 
-| Name | Type | Description |
-|------|------|-------------|
-| `roles` | `RoleRegistry` | Role registry owned by the instance |
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `roles` | `RoleRegistry` | yes | Role registry owned by the instance |
 
-## Authorization hooks
+## Methods
 
-Hooks contribute rules to a shared builder and can be synchronous or asynchronous. Their signature is:
+### registerHook
+
+Registers a named hook. Names must be unique. Registration makes previously cached rules stale.
+
+#### Signature
 
 ```js
-(actor, { can, cannot, defineRoleAbilities }, context) => {}
+authorization.registerHook(name, hook)
 ```
 
-`actor` is the identity supplied by the caller (which may be null for anonymous access). `context` is the object supplied to ability computation, defaulting to `{}`. It is not automatically added to rule conditions.
+#### Parameters
 
-`can` and `cannot` are CASL rule-definition functions. `defineRoleAbilities(roles, definitions, scope)` delegates to [abilities.defineRoleAbilities()](../utilities/abilities.md#defineroleabilities) using the instance's builder and registry. A scope is a condition object or a function of each generated rule, combined with that rule's conditions.
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Hook name |
+| `hook` | `Function` | yes | — | Rule-definition hook |
 
-Hooks run sequentially in registration order. Rules from later hooks take precedence when applicable. Hooks registered during a computation apply only to subsequent computations. Errors from hooks, role definitions, and scope functions reject the ability computation.
+#### Returns
 
-Authorization waits for role calls started by each hook before moving to the next hook, even if the hook omits `await`. Role calls on the same builder run in call order. Await pending role calls before adding direct rules in the same hook. The rule-definition functions `can` and `cannot` throw while role calls are pending. Return or await any other asynchronous work that contributes rules so it completes within the hook. Once the hook returns or its returned promise settles, its rule-definition functions reject further calls by throwing. Use an awaited loop or return the promise for asynchronous membership processing.
+| Type | Description |
+|------|-------------|
+| `void` | No return value |
 
-`actor.memberships.forEach(async membership => { … })` discards the promises returned by its callbacks. A callback that defines rules after the hook has finished throws into a detached promise. Under Node.js's default unhandled-rejection behavior, that can terminate the process. Use `for...of` and await the work inside the hook:
+#### Examples
+
+```js
+authorization.registerHook('public', (actor, { can }) => {
+  can('read', 'publications')
+})
+```
+
+### unregisterHook
+
+Removes a named hook. Successful removal makes previously cached rules stale.
+
+#### Signature
+
+```js
+authorization.unregisterHook(name)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | — | Hook name |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `boolean` | Whether a hook was removed |
+
+#### Examples
+
+```js
+authorization.unregisterHook('public')
+```
+
+### defineAbility
+
+Runs the registered hooks and builds a new CASL ability. Always computes rules directly, bypassing the cache.
+
+#### Signature
+
+```js
+authorization.defineAbility(actor, context) // Promise<Ability>
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `actor` | `any` | yes | — | Actor supplied to hooks |
+| `context` | `Object` | no | `{}` | Hook context |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `Promise<Ability>` | Resolves to a new ability |
+
+#### Examples
+
+```js
+const ability = await authorization.defineAbility({ _id: 'user-1' })
+```
+
+### getAbility
+
+Retrieves rules from the cache or computes them on a miss. When caching is disabled, it delegates to `defineAbility()`. Each call returns an independent ability, even when several calls share cached rules.
+
+#### Signature
+
+```js
+authorization.getAbility(actor, context) // Promise<Ability>
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `actor` | `any` | yes | — | Actor supplied to hooks |
+| `context` | `Object` | no | `{}` | Hook context |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `Promise<Ability>` | Resolves to a new ability with the computed or cached rules |
+
+#### Examples
+
+```js
+const ability = await authorization.getAbility({ _id: 'user-1' })
+```
+
+### invalidateAbility
+
+Removes the cached entry for the key computed from the actor and context. Returns false when no cache is configured or no entry was removed.
+
+#### Signature
+
+```js
+authorization.invalidateAbility(actor, context)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `actor` | `any` | yes | — | Actor supplied to hooks |
+| `context` | `Object` | no | `{}` | Hook context |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `boolean` | Whether a cache entry was removed |
+
+#### Examples
+
+```js
+authorization.invalidateAbility({ _id: 'user-1' })
+```
+
+### clearAbilities
+
+Clears the entire rule cache. Has no effect when caching is disabled.
+
+#### Signature
+
+```js
+authorization.clearAbilities()
+```
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `void` | No return value |
+
+#### Examples
+
+```js
+authorization.clearAbilities()
+```
+
+## Examples
+
+Wait for each membership scope before defining the next set of rules.
 
 ```js
 authorization.registerHook('memberships', async (actor, { defineRoleAbilities }) => {
@@ -78,187 +234,7 @@ authorization.registerHook('memberships', async (actor, { defineRoleAbilities })
 })
 ```
 
-## registerHook
-
-### Signature
-
-```js
-authorization.registerHook(name, hook)
-```
-
-### Description
-
-Registers a named hook. Names must be unique. Registration makes previously cached rules stale.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | Hook name |
-| `hook` | `Function` | yes | Rule-definition hook |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `void` | No return value |
-
-### Examples
-
-```js
-authorization.registerHook('public', (actor, { can }) => {
-  can('read', 'publications')
-})
-```
-
-## unregisterHook
-
-### Signature
-
-```js
-authorization.unregisterHook(name)
-```
-
-### Description
-
-Removes a named hook. Successful removal makes previously cached rules stale.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `name` | `string` | yes | Hook name |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `boolean` | Whether a hook was removed |
-
-### Examples
-
-```js
-authorization.unregisterHook('public')
-```
-
-## defineAbility
-
-### Signature
-
-```js
-authorization.defineAbility(actor, context) // Promise<Ability>
-```
-
-### Description
-
-Runs the registered hooks and builds a new CASL ability. Always computes rules directly, bypassing the cache.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `actor` | `any` | yes | Actor supplied to hooks |
-| `context` | `Object` | no | Hook context; defaults to `{}` |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `Promise<Ability>` | Resolves to a new ability |
-
-### Examples
-
-```js
-const ability = await authorization.defineAbility({ _id: 'user-1' })
-```
-
-## getAbility
-
-### Signature
-
-```js
-authorization.getAbility(actor, context) // Promise<Ability>
-```
-
-### Description
-
-Retrieves rules from the cache or computes them on a miss. When caching is disabled, it delegates to `defineAbility()`. Each call returns an independent ability, even when several calls share cached rules.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `actor` | `any` | yes | Actor supplied to hooks |
-| `context` | `Object` | no | Hook context; defaults to `{}` |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `Promise<Ability>` | Resolves to a new ability with the computed or cached rules |
-
-### Examples
-
-```js
-const ability = await authorization.getAbility({ _id: 'user-1' })
-```
-
-## invalidateAbility
-
-### Signature
-
-```js
-authorization.invalidateAbility(actor, context)
-```
-
-### Description
-
-Removes the cached entry for the key computed from the actor and context. Returns false when no cache is configured or no entry was removed.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `actor` | `any` | yes | Actor supplied to hooks |
-| `context` | `Object` | no | Hook context; defaults to `{}` |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `boolean` | Whether a cache entry was removed |
-
-### Examples
-
-```js
-authorization.invalidateAbility({ _id: 'user-1' })
-```
-
-## clearAbilities
-
-### Signature
-
-```js
-authorization.clearAbilities()
-```
-
-### Description
-
-Clears the entire rule cache. Has no effect when caching is disabled.
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `void` | No return value |
-
-### Examples
-
-```js
-authorization.clearAbilities()
-```
-
-## Scoped role definitions
+Apply different role definitions to each organization.
 
 ```js
 const authorization = new Authorization()
@@ -282,21 +258,7 @@ permissions.can(ability, 'update', 'projects', { organizationId: 'org-1' })
 // true
 ```
 
-## Cache behavior
-
-- The cache stores promises for private copies of the rules. Concurrent lookups for the same live entry share one computation. Each caller receives its own copied rules and ability.
-- A failed computation removes its entry if it is still current. Completion cannot restore an invalidated, expired, or evicted entry.
-- Entries are evicted in least-recently-used order when the size limit is exceeded. TTL is measured from insertion of the pending promise. Access and completion leave the expiration time unchanged. It defaults to one minute: a safety net, not a revocation mechanism.
-- Changes to role definitions or hooks cause stale entries to be recomputed on the next access.
-- Changes to an actor's memberships, permissions or external policy data require explicit invalidation, an appropriate key change, or expiration.
-
-::: warning
-The cache key must include the trusted actor identity and every context field that affects hook results. Return each value as a separate part to let Authorization validate and encode it. Parts can be non-empty strings, finite numbers, or BSON ObjectIds. Missing parts are rejected, including in production. Numbers and their string representations share a key, including `-0`, `0`, and `'0'`. A BSON ObjectId shares a key with its canonical lowercase hexadecimal string. If two identifier namespaces can contain the same text, include the namespace as its own key part. Use a separate key for anonymous access.
-
-Invalidation affects future lookups. Callers already awaiting a computation still receive its result or error, and previously returned abilities remain usable. The cache is local to the process: in multi-process deployments, the application is responsible for invalidating the abilities of every instance, for instance on changes to users or their permissions, and for computing them from an up-to-date actor.
-:::
-
-For example, when the organization in the hook context affects rule generation:
+When the organization in the hook context affects rule generation:
 
 ```js
 const authorization = new Authorization({

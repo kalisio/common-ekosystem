@@ -30,16 +30,16 @@ random.integer(min, max)
 
 ### Parameters
 
-| Parameter | Type     | Description           |
-| --------- | -------- | --------------------- |
-| `min`     | `number` | Minimum integer value |
-| `max`     | `number` | Maximum integer value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `min` | `number` | yes | — | Minimum integer value |
+| `max` | `number` | yes | — | Maximum integer value |
 
 ### Returns
 
 A random integer between `min` and `max`, inclusive.
 
-### Example
+### Examples
 
 ```js
 const value = random.integer(1, 10)
@@ -58,16 +58,16 @@ random.number(min, max)
 
 ### Parameters
 
-| Parameter | Type     | Description   |
-| --------- | -------- | ------------- |
-| `min`     | `number` | Minimum value |
-| `max`     | `number` | Maximum value |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `min` | `number` | yes | — | Minimum value |
+| `max` | `number` | yes | — | Maximum value |
 
 ### Returns
 
-A random number greater than or equal to `min` and lower than `max`.
+A number in `[min, max)` for distinct bounds. Equal bounds return that value.
 
-### Example
+### Examples
 
 ```js
 const value = random.number(0, 1)
@@ -86,15 +86,15 @@ random.choice(array)
 
 ### Parameters
 
-| Parameter | Type    | Description                    |
-| --------- | ------- | ------------------------------ |
-| `array`   | `Array` | Non-empty array to select from |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `array` | `Array` | yes | — | Non-empty array to select from |
 
 ### Returns
 
 A randomly selected element from `array`.
 
-### Example
+### Examples
 
 ```js
 const value = random.choice(['red', 'green', 'blue'])
@@ -113,16 +113,16 @@ random.sample(generator, count)
 
 ### Parameters
 
-| Parameter   | Type       | Description                                                  |
-| ----------- | ---------- | ------------------------------------------------------------ |
-| `generator` | `Function` | Function invoked to generate each value                      |
-| `count`     | `number`   | Number of values to generate. Must be a non-negative integer |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `generator` | `Function` | yes | — | Function invoked to generate each value |
+| `count` | `number` | yes | — | Number of values to generate. Must be a non-negative integer |
 
 ### Returns
 
 An array containing `count` generated values.
 
-### Example
+### Examples
 
 ```js
 const values = random.sample(() => random.integer(1, 6), 3)
@@ -144,15 +144,15 @@ random.shuffle(array)
 
 ### Parameters
 
-| Parameter | Type    | Description      |
-| --------- | ------- | ---------------- |
-| `array`   | `Array` | Array to shuffle |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `array` | `Array` | yes | — | Array to shuffle |
 
 ### Returns
 
 A new array containing the same elements in randomized order.
 
-### Example
+### Examples
 
 ```js
 const source = [1, 2, 3, 4]
@@ -168,7 +168,19 @@ Returns a cryptographically secure version 4 UUID as a 36-character string using
 
 Browsers require a secure context, such as a page served over HTTPS. [MDN reference for randomUUID](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID)
 
-### Example
+### Signature
+
+```js
+random.uuid()
+```
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `string` | Version 4 UUID |
+
+### Examples
 
 ```js
 const id = random.uuid()
@@ -186,15 +198,25 @@ random.password(options = {})
 
 ### Parameters
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `length` | Integer | `20` | Total number of characters |
-| `lowercase` | Boolean | `true` | Enable ASCII lowercase letters (`a-z`) |
-| `uppercase` | Boolean | `true` | Enable ASCII uppercase letters (`A-Z`) |
-| `digits` | Boolean | `true` | Enable ASCII digits (`0-9`) |
-| `symbols` | Boolean | `true` | Enable the 32 printable ASCII punctuation characters |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `length` | Integer | no | `20` | Total number of characters |
+| `lowercase` | Boolean | no | `true` | Enable ASCII lowercase letters (`a-z`) |
+| `uppercase` | Boolean | no | `true` | Enable ASCII uppercase letters (`A-Z`) |
+| `digits` | Boolean | no | `true` | Enable ASCII digits (`0-9`) |
+| `symbols` | Boolean | no | `true` | Enable the 32 printable ASCII punctuation characters |
 
 The password includes at least one character from each enabled category. Remaining characters are drawn from the combined enabled character sets. Rejection sampling avoids modulo bias, and a secure Fisher-Yates shuffle randomizes character positions.
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `string` | Generated password. |
+
+### Throws
+
+The optional argument must be a plain object. The length must be a positive integer and category options must be booleans. At least one category must be enabled, and the length must be at least the number of enabled categories.
 
 ### Examples
 
@@ -203,7 +225,3 @@ random.password()
 random.password({ length: 24 })
 random.password({ length: 8, lowercase: false, uppercase: false, symbols: false })
 ```
-
-### Validation
-
-The optional argument must be a plain object. The length must be a positive integer and category options must be booleans. At least one category must be enabled, and the length must be at least the number of enabled categories.

@@ -9,14 +9,6 @@ Functions to validate an object against a schema.
 
 ## schema
 
-### Signature
-
-```js
-conform.schema (obj, schema)
-```
-
-### Description
-
 Checks whether a plain object matches a schema. Extra properties are allowed. Use [`optional()`](./optional.md) to allow a property to be absent.
 The schema is an object where keys are property names and values are either:
 
@@ -27,12 +19,18 @@ Returns `true` if the object conform to the schema, `false` otherwise.
 Development assertions raise an [`AssertionError`](./assert.md) if `obj` or `schema` are not plain objects.
 Throws a `TypeError` through [`ensure`](./ensure.md), in production too, if the check reaches a property whose schema value is neither a function nor a nested schema object.
 
+### Signature
+
+```js
+conform.schema (obj, schema)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The object to validate |
-| `schema` | `object` | yes | The schema describing expected keys and their validators |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The object to validate |
+| `schema` | `object` | yes | — | The schema describing expected keys and their validators |
 
 ### Returns
 

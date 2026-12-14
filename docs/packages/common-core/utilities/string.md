@@ -34,9 +34,9 @@ string.charset(pattern)
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `pattern` | `string \| RegExp` | yes | Regular expression defining the characters to match |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pattern` | `string \| RegExp` | yes | — | Regular expression defining the characters to match |
 
 ### Returns
 
@@ -115,26 +115,24 @@ string.charset(/é/)
 
 ## normalize
 
+Normalizes a string by optionally collapsing whitespace, stripping diacritics, and lowercasing. Transformations are applied in order: spaces → diacritics → case.
+
 ### Signature
 
 ```js
 string.normalize (str, options = {})
 ```
 
-### Description
-
-Normalizes a string by optionally collapsing whitespace, stripping diacritics, and lowercasing. Transformations are applied in order: spaces → diacritics → case.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `str` | `string` | yes | The string to normalize |
-| `options` | `object` | no | Normalization options |
-| `options.ignoreSpaces` | `boolean` | no | Collapse consecutive whitespace and trim. Defaults to `false` |
-| `options.ignoreDiacritics` | `boolean` | no | Strip diacritics using NFKD decomposition. Defaults to `false` |
-| `options.ignoreCase` | `boolean` | no | Convert to lowercase. Defaults to `false` |
-| `options.locale` | `string` | no | Locale passed to `toLocaleLowerCase` (e.g. `'fr-FR'`). Defaults to system locale |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to normalize |
+| `options` | `object` | no | `{}` | Normalization options |
+| `options.ignoreSpaces` | `boolean` | no | `false` | Collapse consecutive whitespace and trim |
+| `options.ignoreDiacritics` | `boolean` | no | `false` | Strip diacritics using NFKD decomposition |
+| `options.ignoreCase` | `boolean` | no | `false` | Convert to lowercase |
+| `options.locale` | `string` | no | — | Locale passed to `toLocaleLowerCase` (e.g. `'fr-FR'`). Defaults to system locale |
 
 ### Returns
 
@@ -164,31 +162,29 @@ string.normalize('  Héllo  ', { ignoreSpaces: true, ignoreDiacritics: true, ign
 
 ## compare
 
-### Signature
-
-```js
-string.compare (str1, str2, options = {})
-```
-
-### Description
-
 Compares two strings for sorting purposes, using locale-aware collation (`String.prototype.localeCompare`) rather than raw Unicode code point comparison. This ensures accented characters sort in their expected linguistic position (e.g. `'été'` sorts before `'zoo'`, not after).
 
 Internally normalizes both strings via `string.normalize` before comparing. Unlike `normalize`, diacritics and case are ignored by default, since this reflects the typical intent when sorting user-facing labels.
 
 Can be passed directly as the callback to `Array.prototype.sort`.
 
+### Signature
+
+```js
+string.compare (str1, str2, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `str1` | `string` | yes | The first string to compare |
-| `str2` | `string` | yes | The second string to compare |
-| `options` | `object` | no | Comparison options |
-| `options.ignoreSpaces` | `boolean` | no | Collapse consecutive whitespace and trim before comparing. Defaults to `false` |
-| `options.ignoreDiacritics` | `boolean` | no | Ignore diacritics when comparing. Defaults to `true` |
-| `options.ignoreCase` | `boolean` | no | Ignore case when comparing. Defaults to `true` |
-| `options.locale` | `string` | no | Locale passed to `localeCompare` (e.g. `'fr-FR'`). Defaults to system locale |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str1` | `string` | yes | — | The first string to compare |
+| `str2` | `string` | yes | — | The second string to compare |
+| `options` | `object` | no | `{}` | Comparison options |
+| `options.ignoreSpaces` | `boolean` | no | `false` | Collapse consecutive whitespace and trim before comparing |
+| `options.ignoreDiacritics` | `boolean` | no | `true` | Ignore diacritics when comparing |
+| `options.ignoreCase` | `boolean` | no | `true` | Ignore case when comparing |
+| `options.locale` | `string` | no | — | Locale passed to `localeCompare` (e.g. `'fr-FR'`). Defaults to system locale |
 
 ### Returns
 
@@ -218,25 +214,23 @@ string.compare('été', 'ete', { ignoreDiacritics: false })
 
 ## makeDiacriticPattern
 
+Converts a string into a regex-compatible pattern where each character is expanded to match all its diacritic variants. Useful for building case/accent-insensitive search patterns.
+
+By default (`reverse: false`), only base characters (e.g. `a`) are expanded to their variants (`[aáàäâã]`). With `reverse: true`, any diacritic variant in the pattern is also expanded.
+
 ### Signature
 
 ```js
 string.makeDiacriticPattern (pattern, options = {})
 ```
 
-### Description
-
-Converts a string into a regex-compatible pattern where each character is expanded to match all its diacritic variants. Useful for building case/accent-insensitive search patterns.
-
-By default (`reverse: false`), only base characters (e.g. `a`) are expanded to their variants (`[aáàäâã]`). With `reverse: true`, any diacritic variant in the pattern is also expanded.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `pattern` | `string` | yes | The string to convert into a diacritic pattern |
-| `options` | `object` | no | Options |
-| `options.reverse` | `boolean` | no | If `true`, expands diacritic variants back to their family. Defaults to `false` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pattern` | `string` | yes | — | The string to convert into a diacritic pattern |
+| `options` | `object` | no | `{}` | Options |
+| `options.reverse` | `boolean` | no | `false` | If `true`, expands diacritic variants back to their family |
 
 ### Returns
 
@@ -264,22 +258,20 @@ new RegExp(pattern, 'i').test('Café') // true
 
 ## slugify
 
+Converts a string into a URL-friendly slug by stripping diacritics, lowercasing, and replacing non-alphanumeric characters with a separator. Leading and trailing separators are removed.
+
 ### Signature
 
 ```js
 string.slugify (str, separator = '-')
 ```
 
-### Description
-
-Converts a string into a URL-friendly slug by stripping diacritics, lowercasing, and replacing non-alphanumeric characters with a separator. Leading and trailing separators are removed.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `str` | `string` | yes | The string to slugify |
-| `separator` | `string` | no | A single character used as separator. Defaults to `'-'` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to slugify |
+| `separator` | `string` | no | `'-'` | A single character used as separator |
 
 ### Returns
 
@@ -309,23 +301,21 @@ string.slugify('Hello World', '_')
 
 ## initials
 
+Extracts the initials of a string by taking the first character of each word, uppercased.
+
 ### Signature
 
 ```js
 string.initials (str, options = {})
 ```
 
-### Description
-
-Extracts the initials of a string by taking the first character of each word, uppercased.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `str` | `string` | yes | The string to extract initials from |
-| `options` | `object` | no | Options |
-| `options.max` | `number` | no | Maximum number of initials to return |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to extract initials from |
+| `options` | `object` | no | `{}` | Options |
+| `options.max` | `number` | no | — | Maximum number of initials to return |
 
 ### Returns
 
@@ -348,23 +338,21 @@ string.initials('john doe')                        // 'JD'
 
 ## words
 
-### Signature
-
-```js
-string.words (str)
-````
-
-### Description
-
 Splits a string into words using Unicode-aware rules.
 
 The function recognizes words from common naming conventions such as camel case, Pascal case, acronyms, separators, spaces, and digits.
 
+### Signature
+
+```js
+string.words (str)
+```
+
 ### Parameters
 
-| Name  | Type     | Required | Description                    |
-| ----- | -------- | -------- | ------------------------------ |
-| `str` | `string` | yes      | The string to split into words |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to split into words |
 
 ### Returns
 
@@ -397,21 +385,19 @@ string.words('star5')
 
 ## capitalize
 
+Capitalizes the first character of a string and lowercases the remaining characters.
+
 ### Signature
 
 ```js
 string.capitalize (str)
 ```
 
-### Description
-
-Capitalizes the first character of a string and lowercases the remaining characters.
-
 ### Parameters
 
-| Name  | Type     | Required | Description              |
-| ----- | -------- | -------- | ------------------------ |
-| `str` | `string` | yes      | The string to capitalize |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to capitalize |
 
 ### Returns
 
@@ -438,24 +424,22 @@ string.capitalize('hELLO')
 
 ## camelCase
 
+Converts a string to camel case.
+
+The input is split using `string.words`. Detected words are normalized by removing diacritics.
+The first word is lowercased and subsequent words are capitalized.
+
 ### Signature
 
 ```js
 string.camelCase (str)
 ```
 
-### Description
-
-Converts a string to camel case.
-
-The input is split using `string.words`. Detected words are normalized by removing diacritics.
-The first word is lowercased and subsequent words are capitalized.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -482,24 +466,22 @@ string.camelCase('Éléphant Bleu')
 
 ## pascalCase
 
+Converts a string to Pascal case.
+
+The input is split using `string.words`. Detected words are normalized by removing diacritics
+and each word is capitalized.
+
 ### Signature
 
 ```js
 string.pascalCase (str)
 ```
 
-### Description
-
-Converts a string to Pascal case.
-
-The input is split using `string.words`. Detected words are normalized by removing diacritics
-and each word is capitalized.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -526,24 +508,22 @@ string.pascalCase('éléphant bleu')
 
 ## kebabCase
 
+Converts a string to kebab case.
+
+The input is split using `string.words`. Detected words are normalized by removing
+diacritics, lowercased, and joined with `-`.
+
 ### Signature
 
 ```js
 string.kebabCase (str)
 ```
 
-### Description
-
-Converts a string to kebab case.
-
-The input is split using `string.words`. Detected words are normalized by removing
-diacritics, lowercased, and joined with `-`.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -570,24 +550,22 @@ string.kebabCase('ÉléphantBleu')
 
 ## snakeCase
 
+Converts a string to snake case.
+
+The input is split using `string.words`. Detected words are normalized by
+removing diacritics, lowercased, and joined with `_`.
+
 ### Signature
 
 ```js
 string.snakeCase (str)
 ```
 
-### Description
-
-Converts a string to snake case.
-
-The input is split using `string.words`. Detected words are normalized by
-removing diacritics, lowercased, and joined with `_`.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -614,24 +592,22 @@ string.snakeCase('ÉléphantBleu')
 
 ## constantCase
 
+Converts a string to constant case.
+
+The input is split using `string.words`. Detected words are normalized by
+removing diacritics, uppercased, and joined with `_`.
+
 ### Signature
 
 ```js
 string.constantCase (str)
 ```
 
-### Description
-
-Converts a string to constant case.
-
-The input is split using `string.words`. Detected words are normalized by
-removing diacritics, uppercased, and joined with `_`.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -658,24 +634,22 @@ string.constantCase('ÉléphantBleu')
 
 ## dotCase
 
+Converts a string to dot case.
+
+The input is split using `string.words`. Detected words are normalized by
+removing diacritics, lowercased, and joined with `.`.
+
 ### Signature
 
 ```js
 string.dotCase (str)
 ```
 
-### Description
-
-Converts a string to dot case.
-
-The input is split using `string.words`. Detected words are normalized by
-removing diacritics, lowercased, and joined with `.`.
-
 ### Parameters
 
-| Name  | Type     | Required | Description           |
-| ----- | -------- | -------- | --------------------- |
-| `str` | `string` | yes      | The string to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | The string to convert |
 
 ### Returns
 
@@ -702,21 +676,19 @@ string.dotCase('ÉléphantBleu')
 
 ## upperCase
 
+Converts a string to upper case.
+
 ### Signature
 
 ```js
 string.upperCase(str)
 ```
 
-### Description
-
-Converts a string to upper case.
-
 ### Parameters
 
-| Name  | Type     | Description       |
-| ----- | -------- | ----------------- |
-| `str` | `string` | String to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | String to convert |
 
 ### Returns
 
@@ -740,21 +712,19 @@ string.upperCase('éléphant')
 
 ## lowerCase
 
+Converts a string to lower case.
+
 ### Signature
 
 ```js
 string.lowerCase(str)
 ```
 
-### Description
-
-Converts a string to lower case.
-
 ### Parameters
 
-| Name  | Type     | Description       |
-| ----- | -------- | ----------------- |
-| `str` | `string` | String to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | String to convert |
 
 ### Returns
 
@@ -778,25 +748,23 @@ string.lowerCase('ÉLÉPHANT')
 
 ## startCase
 
-### Signature
-
-```js
-string.startCase(str)
-```
-
-### Description
-
 Converts a string to start case.
 
 The input is split using `string.words()`. The first character of each detected word is uppercased and words are joined with spaces.
 
 Unlike the other case conversion helpers based on `transformWords`, `startCase()` preserves diacritics and does not lowercase the remaining characters.
 
+### Signature
+
+```js
+string.startCase(str)
+```
+
 ### Parameters
 
-| Name  | Type     | Description       |
-| ----- | -------- | ----------------- |
-| `str` | `string` | String to convert |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `str` | `string` | yes | — | String to convert |
 
 ### Returns
 
@@ -826,4 +794,3 @@ string.startCase('éléphantBleu')
 string.startCase('XML HTTP parser')
 // 'XML HTTP Parser'
 ```
-

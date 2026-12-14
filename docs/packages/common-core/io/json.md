@@ -18,23 +18,21 @@ It exposes the following error codes:
 
 ## parse
 
+Parses a JSON string and returns the resulting JavaScript value.
+
 ### Signature
 
 ```js
 json.parse(text, options = {})
 ```
 
-### Description
-
-Parses a JSON string and returns the resulting JavaScript value.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `text` | `string` | yes | JSON text to parse |
-| `options` | `object` | no | Parsing options |
-| `options.reviver` | `function` | no | Function passed to `JSON.parse` to transform parsed values |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | — | JSON text to parse |
+| `options` | `object` | no | `{}` | Parsing options |
+| `options.reviver` | `function` | no | — | Function passed to `JSON.parse` to transform parsed values |
 
 ### Returns
 
@@ -59,27 +57,25 @@ const data = json.parse('{"name":"station-01"}')
 
 ## read
 
+Reads an external source as text, then parses the resulting content as JSON.
+
+Accepts HTTP(S) URLs as strings or `URL` objects, Node.js filesystem paths or `file:` URLs, and `Blob`/`File` objects. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL.
+
 ### Signature
 
 ```js
 json.read(input, options = {})
 ```
 
-### Description
-
-Reads an external source as text, then parses the resulting content as JSON.
-
-Accepts HTTP(S) URLs as strings or `URL` objects, Node.js filesystem paths or `file:` URLs, and `Blob`/`File` objects. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL.
-
 ### Parameters
 
-| Name               | Type                            | Required | Description                                                                         |
-| ------------------ | ------------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `input`            | `string \| URL \| Blob \| File` | yes      | Source containing JSON data                                                         |
-| `options`          | `object`                        | no       | Reading and parsing options                                                         |
-| `options.encoding` | `string`                        | no       | Character encoding used when reading a local file in Node.js. Defaults to `'utf-8'` |
-| `options.request`  | `object`                        | no       | Options passed to `request` when reading a remote source                            |
-| `options.reviver`  | `function`                      | no       | Function passed to `JSON.parse` to transform parsed values                          |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `input` | `string \| URL \| Blob \| File` | yes | — | Source containing JSON data |
+| `options` | `object` | no | `{}` | Reading and parsing options |
+| `options.encoding` | `string` | no | `'utf-8'` | Character encoding used when reading a local file in Node.js |
+| `options.request` | `object` | no | — | Options passed to `request` when reading a remote source |
+| `options.reviver` | `function` | no | — | Function passed to `JSON.parse` to transform parsed values |
 
 ### Returns
 
@@ -113,4 +109,3 @@ const data = await json.read('https://example.com/data.json', {
   }
 })
 ```
-

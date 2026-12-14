@@ -10,14 +10,6 @@ This module provides a reader to load JSON sources and validate the decoded cont
 
 ## readGeoJson
 
-### Signature
-
-```js
-readGeoJson(source, options)
-```
-
-### Description
-
 Reads a JSON source using `json.read` from `@kalisio/common-core/io/json`, then validates the
 decoded content using `validateGeoJson`.
 
@@ -26,15 +18,21 @@ The decoded value is always returned in the `geojson` property when reading and 
 Invalid GeoJSON content does not cause the reader to throw. It is reported through the validation
 result with `valid: false` and the corresponding `errors` and `warnings`.
 
+### Signature
+
+```js
+readGeoJson(source, options)
+```
+
 ### Parameters
 
-| Name               | Type                            | Req | Description                   |
-| ------------------ | ------------------------------- | --- | ----------------------------- |
-| `source`           | `string \| URL \| Blob \| File` | yes | JSON source                   |
-| `options`          | `object`                        | no  | Options passed to `json.read` |
-| `options.encoding` | `string`                        | no  | File encoding                 |
-| `options.request`  | `object`                        | no  | Options passed to `request`   |
-| `options.reviver`  | `function`                      | no  | JSON reviver                  |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `source` | `string \| URL \| Blob \| File` | yes | — | JSON source |
+| `options` | `object` | no | — | Options passed to `json.read` |
+| `options.encoding` | `string` | no | — | File encoding |
+| `options.request` | `object` | no | — | Options passed to `request` |
+| `options.reviver` | `function` | no | — | JSON reviver |
 
 ### Returns
 

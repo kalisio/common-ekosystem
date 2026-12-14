@@ -9,14 +9,6 @@ This module provides operators to reproject GeoJSON objects between coordinate r
 
 ## reprojectGeoJson
 
-### Signature
-
-```js
-reprojectGeoJson (geoJson, target)
-```
-
-### Description
-
 Reprojects a GeoJSON object in place to the specified target coordinate reference
 system.
 
@@ -44,12 +36,18 @@ The operator checks that the input is GeoJSON-like and that both source and targ
 projections are registered. It does not perform the full coordinate and topology validation
 provided by `validateGeoJson`; validate external or untrusted data before reprojection.
 
+### Signature
+
+```js
+reprojectGeoJson (geoJson, target)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
-| `target` | `string` | yes | Name of a registered target projection |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
+| `target` | `string` | yes | — | Name of a registered target projection |
 
 ### Returns
 

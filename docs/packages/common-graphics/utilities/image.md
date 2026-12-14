@@ -17,9 +17,11 @@ Outputs are returned as a `Blob` in the browser and a `Buffer` in Node.js.
 In Node.js, reading image metadata, resizing images, encoding data URLs, and rasterizing SVG (including shape rendering to PNG) require the optional peer dependency [`sharp`](https://sharp.pixelplumbing.com/) (`npm install sharp`).
 :::
 
-## Supported formats
+```js
+import { image } from '@kalisio/common-graphics/utilities'
+```
 
-Supported output formats for `fromSVG` depend on the runtime:
+The output formats for `fromSVG` depend on the runtime. In Node.js, `image.SUPPORTED_FORMATS` lists the available format names. The browser build keeps this list private.
 
 | Environment | Formats |
 |-------------|---------|
@@ -28,25 +30,23 @@ Supported output formats for `fromSVG` depend on the runtime:
 
 ## resolve
 
-### Signature
-
-```js
-image.resolve(img)
-```
-
-### Description
-
 Resolves an image source to the native binary representation used by the current environment.
 
 In the browser, an existing `Blob` is returned as-is. String inputs are retrieved using `fetch()` and converted to a `Blob`.
 
 In Node.js, an existing `Buffer` is returned as-is. String inputs are interpreted either as file paths or as base64-encoded data URLs.
 
+### Signature
+
+```js
+image.resolve(img)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | The image source |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | — | The image source |
 
 ### Returns
 
@@ -60,13 +60,19 @@ In Node.js, an existing `Buffer` is returned as-is. String inputs are interprete
 ```js
 // Browser
 const blob = await image.resolve('/images/photo.png')
+```
 
+```js
 // Browser — existing Blob
 const sameBlob = await image.resolve(blob)
+```
 
+```js
 // Node.js — file path
 const buffer = await image.resolve('/path/to/photo.jpg')
+```
 
+```js
 // Node.js — base64 data URL
 const buffer = await image.resolve('data:image/png;base64,...')
 ```
@@ -75,27 +81,29 @@ const buffer = await image.resolve('data:image/png;base64,...')
 
 ## metadata
 
-### Signature
-
-```js
-image.metadata(img)
-```
-
-### Description
-
 Returns the dimensions and basic metadata of an image.
 
 In the browser, the returned object contains the image dimensions, size, and MIME subtype.
 
 In Node.js, the full metadata object returned by `sharp` is exposed, with a guaranteed `size` field that falls back to the resolved buffer size when necessary.
 
+### Signature
+
+```js
+image.metadata(img)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | The source image |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | — | The source image |
 
 ### Returns
+
+| Type | Description |
+|---|---|
+| `Promise<object>` | Image metadata with runtime-specific fields. |
 
 **Browser**
 
@@ -116,11 +124,15 @@ Returns the full [sharp metadata object](https://sharp.pixelplumbing.com/api-inp
 // Browser
 const meta = await image.metadata(blob)
 // { width: 1920, height: 1080, size: 204800, format: 'jpeg' }
+```
 
+```js
 // Node.js
 const meta = await image.metadata('/path/to/photo.jpg')
 // { width: 1920, height: 1080, format: 'jpeg', size: 204800, channels: 3, density: 72, ... }
+```
 
+```js
 // From a data URL
 const meta = await image.metadata('data:image/png;base64,...')
 // { width: 800, height: 600, format: 'png', size: 12043, ... }
@@ -128,31 +140,29 @@ const meta = await image.metadata('data:image/png;base64,...')
 
 ## resize
 
+Resizes an image to the given dimensions while preserving its input format. In the browser, resizing uses `createImageBitmap()` and `OffscreenCanvas`. In Node.js, resizing is performed by `sharp`.
+
 ### Signature
 
 ```js
 image.resize(img, width, height, quality = 0.8)
 ```
 
-### Description
-
-Resizes an image to the given dimensions while preserving its input format. In the browser, resizing uses `createImageBitmap()` and `OffscreenCanvas`. In Node.js, resizing is performed by `sharp`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | The source image |
-| `width` | `number` | yes | Target width in pixels. Must be a positive integer |
-| `height` | `number` | yes | Target height in pixels. Must be a positive integer |
-| `quality` | `number` | no | Compression quality between `0` and `1`. Defaults to `0.8` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | — | The source image |
+| `width` | `number` | yes | — | Target width in pixels. Must be a positive integer |
+| `height` | `number` | yes | — | Target height in pixels. Must be a positive integer |
+| `quality` | `number` | no | `0.8` | Compression quality between `0` and `1` |
 
 ### Returns
 
 | Type | Description |
 |------|-------------|
-| `Blob` (browser) | Resized image as a Blob |
-| `Buffer` (Node.js) | Resized image as a Buffer |
+| `Promise<Blob>` (browser) | Resized image as a Blob |
+| `Promise<Buffer>` (Node.js) | Resized image as a Buffer |
 
 ### Examples
 
@@ -160,16 +170,24 @@ Resizes an image to the given dimensions while preserving its input format. In t
 // Browser
 const resized = await image.resize(blob, 320, 240)
 // Blob { type: 'image/jpeg', size: ... }
+```
 
+```js
 // Browser — high quality PNG
 const resized = await image.resize(pngBlob, 1280, 720, 1.0)
+```
 
+```js
 // Node.js — from a file path
 const buffer = await image.resize('/photos/original.jpg', 800, 600)
+```
 
+```js
 // Node.js — lower quality for thumbnail
 const thumb = await image.resize(inputBuffer, 128, 128, 0.6)
+```
 
+```js
 // Throws if arguments are invalid
 await image.resize(blob, -1, 240)
 // Error: width must be a positive integer
@@ -180,27 +198,25 @@ await image.resize(blob, 320, 240, 1.5)
 
 ## toDataURL
 
+Converts an image to a base64-encoded data URL. In the browser, the MIME type comes from the resolved `Blob`. In Node.js, the image format is detected using `sharp`.
+
 ### Signature
 
 ```js
 image.toDataURL(img)
 ```
 
-### Description
-
-Converts an image to a base64-encoded data URL. In the browser, the MIME type comes from the resolved `Blob`. In Node.js, the image format is detected using `sharp`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | The source image |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `img` | `Blob \| string` (browser) or `Buffer \| string` (Node) | yes | — | The source image |
 
 ### Returns
 
 | Type | Description |
 |------|-------------|
-| `string` | A base64 data URL of the form `data:<mime>;base64,<data>` |
+| `Promise<string>` | A base64 data URL of the form `data:<mime>;base64,<data>` |
 
 ### Examples
 
@@ -208,16 +224,24 @@ Converts an image to a base64-encoded data URL. In the browser, the MIME type co
 // Browser
 const url = await image.toDataURL(blob)
 // 'data:image/jpeg;base64,/9j/4AAQSkZJRg...'
+```
 
+```js
 // Node.js — from a file path
 const url = await image.toDataURL('/path/to/photo.png')
 // 'data:image/png;base64,iVBORw0KGgo...'
+```
 
+```js
 // Useful for injecting into an <img> tag
 img.src = await image.toDataURL(blob)
 ```
 
 ## fromSVG
+
+Converts SVG markup to a raster image. In the browser, the SVG is loaded into an `Image` and rendered to an `OffscreenCanvas`. In Node.js, conversion is performed by `sharp`.
+
+Raster outputs use whole pixels and are subject to the backend’s size limits.
 
 ### Signature
 
@@ -225,46 +249,52 @@ img.src = await image.toDataURL(blob)
 image.fromSVG(svg, options = {})
 ```
 
-### Description
-
-Converts SVG markup to a raster image. In the browser, the SVG is loaded into an `Image` and rendered to an `OffscreenCanvas`. In Node.js, conversion is performed by `sharp`.
-
-Raster outputs use whole pixels and are subject to the backend’s size limits.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `svg` | `string` | yes | The SVG markup to convert |
-| `options` | `object` | no | Conversion options |
-| `options.format` | `string` | no | Output format. Defaults to `'png'`. Supported formats depend on the runtime |
-| `options.quality` | `number` | no | Compression quality between `0` and `1`. Defaults to `1` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `svg` | `string` | yes | — | The SVG markup to convert |
+| `options` | `object` | no | `{}` | Conversion options |
+| `options.format` | `string` | no | `'png'` | Output format. Supported formats depend on the runtime |
+| `options.quality` | `number` | no | `1` | Compression quality between `0` and `1` |
 
 ### Returns
 
 | Type | Description |
 |------|-------------|
-| `Blob` (browser) | Rasterized image as a Blob |
-| `Buffer` (Node.js) | Rasterized image as a Buffer |
+| `Promise<Blob>` (browser) | Rasterized image as a Blob |
+| `Promise<Buffer>` (Node.js) | Rasterized image as a Buffer |
 
 ### Examples
 
 ```js
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15"/></svg>'
+```
+
+```js
 // Browser — default PNG output
-const blob = await image.fromSVG('<svg .../>')
+const blob = await image.fromSVG(svg)
 // Blob { type: 'image/png', size: ... }
+```
 
+```js
 // Browser — JPEG output
-const blob = await image.fromSVG('<svg .../>', { format: 'jpeg', quality: 0.9 })
+const blob = await image.fromSVG(svg, { format: 'jpeg', quality: 0.9 })
 // Blob { type: 'image/jpeg', size: ... }
+```
 
+```js
 // Node.js — default PNG output
-const buffer = await image.fromSVG('<svg .../>')
+const buffer = await image.fromSVG(svg)
+```
 
+```js
 // Node.js — WebP output
-const buffer = await image.fromSVG('<svg .../>', { format: 'webp', quality: 0.8 })
+const buffer = await image.fromSVG(svg, { format: 'webp', quality: 0.8 })
+```
 
+```js
 // Combined with toDataURL
-const url = await image.toDataURL(await image.fromSVG('<svg .../>'))
+const url = await image.toDataURL(await image.fromSVG(svg))
 // 'data:image/png;base64,iVBORw0KGgo...'
 ```

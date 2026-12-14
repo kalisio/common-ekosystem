@@ -15,25 +15,23 @@ Rules are evaluated in reverse definition order: the last applicable rule takes 
 
 ## create
 
+Creates a CASL ability from a set of rules and copies the input array. Treat the individual rule objects as immutable after passing them in.
+
+An ability created without rules does not grant any permission.
+
 ### Signature
 
 ```js
 abilities.create(rules, options)
 ```
 
-### Description
-
-Creates a CASL ability from a set of rules and copies the input array. Treat the individual rule objects as immutable after passing them in.
-
-An ability created without rules does not grant any permission.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `rules` | `Object[]` | no | Authorization rules. Defaults to `[]` |
-| `options` | `Object` | no | Ability options |
-| `options.aliases` | `Object` | no | Mapping of action aliases to arrays of action names |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `rules` | `Object[]` | no | `[]` | Authorization rules |
+| `options` | `Object` | no | — | Ability options |
+| `options.aliases` | `Object` | no | — | Mapping of action aliases to arrays of action names |
 
 ### Returns
 
@@ -73,24 +71,22 @@ ability.can('find', 'projects')
 
 ## createBuilder
 
+Creates a CASL ability builder for defining authorization rules using the `can` and `cannot` functions.
+
+Ability options are configured when the builder is created. `build()` rejects options. Pass them to `abilities.createBuilder()`.
+
 ### Signature
 
 ```js
 abilities.createBuilder(options)
 ```
 
-### Description
-
-Creates a CASL ability builder for defining authorization rules using the `can` and `cannot` functions.
-
-Ability options are configured when the builder is created. `build()` rejects options. Pass them to `abilities.createBuilder()`.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `options` | `Object` | no | Ability options |
-| `options.aliases` | `Object` | no | Mapping of action aliases to arrays of action names |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `options` | `Object` | no | — | Ability options |
+| `options.aliases` | `Object` | no | — | Mapping of action aliases to arrays of action names |
 
 ### Returns
 
@@ -133,26 +129,24 @@ const ability = build()
 
 ## update
 
-### Signature
-
-```js
-abilities.update(ability, rules)
-```
-
-### Description
-
 Replaces the rules of an ability created by these utilities while preserving its instance and configuration. Like `create()`, it copies the input array.
 
 This is particularly useful when other components hold references to the ability.
 
 Frozen abilities cannot be updated.
 
+### Signature
+
+```js
+abilities.update(ability, rules)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `ability` | `Ability` | yes | The ability to update |
-| `rules` | `Object[]` | yes | The new authorization rules |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `ability` | `Ability` | yes | — | The ability to update |
+| `rules` | `Object[]` | yes | — | The new authorization rules |
 
 ### Returns
 
@@ -180,26 +174,24 @@ ability.can('update', 'projects')
 
 ## mergeConditions
 
-### Signature
-
-```js
-abilities.mergeConditions(left, right)
-```
-
-### Description
-
 Combines two sets of conditions using a logical AND.
 
 Conditions with disjoint keys are merged into a single object. When both conditions share a key, they are combined using the `$and` operator to preserve both constraints.
 
 Neither input object is modified.
 
+### Signature
+
+```js
+abilities.mergeConditions(left, right)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `left` | `Object` | no | The first set of conditions |
-| `right` | `Object` | no | The second set of conditions |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `left` | `Object` | no | — | The first set of conditions |
+| `right` | `Object` | no | — | The second set of conditions |
 
 ### Returns
 
@@ -241,29 +233,27 @@ abilities.mergeConditions({}, undefined)
 
 ## defineRoleAbilities
 
-### Signature
-
-```js
-abilities.defineRoleAbilities(builder, registry, roles, definitions, scope) // Promise<void>
-```
-
-### Description
-
 Resolves the supplied roles through the registry and awaits matching callbacks in resolution order. Definitions receive a temporary CASL builder containing only rules from the current call. They can be synchronous or asynchronous. Each resolved role is visited once, and roles without a definition are skipped. The last matching rule takes precedence. With [`RoleRegistry`](../models/role-registry.md#resolve), a descendant is always applied after its ancestors, regardless of their order in the input. Unrelated roles are visited in input order.
 
 A scope object or function adds conditions to each generated rule, including deny rules. A scope must provide non-empty conditions with defined top-level values. The function receives a copy of each rule in order and can return conditions or the exported `UNSCOPED` symbol, directly or through a promise. `UNSCOPED` preserves the original conditions on that rule. Omit the scope or pass nil or `UNSCOPED` as the scope to leave all rules in the call as defined. Invalid results cause a `TypeError`, including in production. Static scopes are copied at the start of the call.
 
 Calls targeting the same builder execute in call order. Each call appends its rules after all of its definitions and scopes succeed. Errors reject the promise without appending any rules from that call. Await the promise before calling `can`, `cannot`, or `build` on the destination builder. Those methods throw while role calls are pending.
 
+### Signature
+
+```js
+abilities.defineRoleAbilities(builder, registry, roles, definitions, scope) // Promise<void>
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `builder` | `AbilityBuilder` | yes | Builder returned by `abilities.createBuilder()` |
-| `registry` | `RoleRegistry` | yes | Role registry (or compatible resolver) |
-| `roles` | `string \| string[]` | yes | Role names to resolve |
-| `definitions` | `Object` | yes | Mapping of role names to definition functions |
-| `scope` | `Object \| Function \| symbol` | no | Conditions, `UNSCOPED`, or a function returning either directly or through a promise |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `builder` | `AbilityBuilder` | yes | — | Builder returned by `abilities.createBuilder()` |
+| `registry` | `RoleRegistry` | yes | — | Role registry (or compatible resolver) |
+| `roles` | `string \| string[]` | yes | — | Role names to resolve |
+| `definitions` | `Object` | yes | — | Mapping of role names to definition functions |
+| `scope` | `Object \| Function \| symbol` | no | — | Conditions, `UNSCOPED`, or a function returning either directly or through a promise |
 
 ### Returns
 

@@ -11,14 +11,6 @@ Permissions are evaluated against a CASL ability using an action, a subject type
 
 ## createSubject
 
-### Signature
-
-```js
-permissions.createSubject(subjectType, subject, attributes)
-```
-
-### Description
-
 Creates a typed subject that can be evaluated by CASL.
 
 The subject is shallow-copied before its type is assigned. The original object is not modified.
@@ -27,13 +19,19 @@ Additional attributes can be merged into the subject. When an attribute and a su
 
 The caller is responsible for ensuring that additional attributes originate from a trusted source.
 
+### Signature
+
+```js
+permissions.createSubject(subjectType, subject, attributes)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `subjectType` | `string` | yes | The subject type |
-| `subject` | `Object` | no | The subject instance |
-| `attributes` | `Object` | no | Additional subject attributes |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `subjectType` | `string` | yes | — | The subject type |
+| `subject` | `Object` | no | — | The subject instance |
+| `attributes` | `Object` | no | — | Additional subject attributes |
 
 ### Returns
 
@@ -66,14 +64,6 @@ const subject = permissions.createSubject(
 
 ## can
 
-### Signature
-
-```js
-permissions.can(ability, action, subjectType, subject, options)
-```
-
-### Description
-
 Checks whether an ability grants permission to perform an action on a subject.
 
 The evaluation depends on the provided arguments:
@@ -93,17 +83,23 @@ Resource-level authorization requires all relevant subject properties. Field-lev
 Missing properties are evaluated as absent. Conditions such as `$exists: false`, `$ne`, or `$nin` can match partial subjects; an applicable deny rule may also be missed. Use trusted attributes and complete resource instances. See [conditions-matcher](./conditions-matcher.md).
 :::
 
+### Signature
+
+```js
+permissions.can(ability, action, subjectType, subject, options)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `ability` | `Ability` | yes | The ability to evaluate |
-| `action` | `string` | yes | The action to perform |
-| `subjectType` | `string` | yes | The subject type |
-| `subject` | `Object` | no | The subject instance |
-| `options` | `Object` | no | Permission evaluation options |
-| `options.field` | `string` | no | The subject field to evaluate |
-| `options.attributes` | `Object` | no | Additional subject attributes |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `ability` | `Ability` | yes | — | The ability to evaluate |
+| `action` | `string` | yes | — | The action to perform |
+| `subjectType` | `string` | yes | — | The subject type |
+| `subject` | `Object` | no | — | The subject instance |
+| `options` | `Object` | no | — | Permission evaluation options |
+| `options.field` | `string` | no | — | The subject field to evaluate |
+| `options.attributes` | `Object` | no | — | Additional subject attributes |
 
 ### Returns
 
@@ -186,29 +182,27 @@ permissions.can(ability, 'update', 'projects', project, {
 
 ## cannot
 
+Checks whether an action is not allowed on a subject.
+
+Returns the logical inverse of `permissions.can()`, using the same evaluation options.
+
 ### Signature
 
 ```js
 permissions.cannot(ability, action, subjectType, subject, options)
 ```
 
-### Description
-
-Checks whether an action is not allowed on a subject.
-
-Returns the logical inverse of `permissions.can()`, using the same evaluation options.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `ability` | `Ability` | yes | The ability to evaluate |
-| `action` | `string` | yes | The action to perform |
-| `subjectType` | `string` | yes | The subject type |
-| `subject` | `Object` | no | The subject instance |
-| `options` | `Object` | no | Permission evaluation options |
-| `options.field` | `string` | no | The subject field to evaluate |
-| `options.attributes` | `Object` | no | Additional subject attributes |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `ability` | `Ability` | yes | — | The ability to evaluate |
+| `action` | `string` | yes | — | The action to perform |
+| `subjectType` | `string` | yes | — | The subject type |
+| `subject` | `Object` | no | — | The subject instance |
+| `options` | `Object` | no | — | Permission evaluation options |
+| `options.field` | `string` | no | — | The subject field to evaluate |
+| `options.attributes` | `Object` | no | — | Additional subject attributes |
 
 ### Returns
 
@@ -232,26 +226,32 @@ permissions.cannot(ability, 'update', 'projects')
 
 ## toMongoQuery
 
+Builds a MongoDB filter from the applicable rules, including aliases and rule priority. Deny conditions are incorporated as exclusions. With `options.field`, the filter selects documents on which the action is permitted for that field; it is not a projection. Without a field, it is not a guarantee that every field can be accessed.
+
+Additional attributes represent trusted values not stored in the collection, for example the organization of a request. The converter separates the top-level conjuncts (including nested `$and` branches) into attribute-only and stored-field conditions, using the first segment of each field path. Attribute-only conditions are evaluated in memory. If they fail, the entire rule is discarded; if they match, only its stored-field conditions remain.
+
+Logical expressions mixing virtual attributes and stored fields in the same `$or` or `$nor` cannot be separated by this converter and are rejected. For instance, a condition such as `{ $or: [{ context: 'org-1' }, { published: true }] }` is rejected when `context` is supplied as an attribute. Use separate rules or conjunctive conditions when appropriate, preserving the intended policy and rule priority.
+
+::: warning
+Never interpret `null` as `{}`. Always supply all required trusted virtual attributes. If an attribute is omitted, the corresponding condition may be emitted as a database field condition; missing fields can satisfy some negative or null conditions. Do not rely on this as a safe default. Use complete resource instances or the generated filters for server-side authorization, and enforce field restrictions independently for every relevant field.
+:::
+
 ### Signature
 
 ```js
 permissions.toMongoQuery(ability, action, subjectType, options)
 ```
 
-### Description
-
-Builds a MongoDB filter from the applicable rules, including aliases and rule priority. Deny conditions are incorporated as exclusions. With `options.field`, the filter selects documents on which the action is permitted for that field; it is not a projection. Without a field, it is not a guarantee that every field can be accessed.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `ability` | `Ability` | yes | Ability to evaluate; nil grants no access |
-| `action` | `string` | yes | Action to perform |
-| `subjectType` | `string` | yes | Subject type |
-| `options` | `Object` | no | Query options |
-| `options.field` | `string` | no | Field to evaluate |
-| `options.attributes` | `Object` | no | Trusted virtual subject attributes, not stored document fields |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `ability` | `Ability` | yes | — | Ability to evaluate; nil grants no access |
+| `action` | `string` | yes | — | Action to perform |
+| `subjectType` | `string` | yes | — | Subject type |
+| `options` | `Object` | no | — | Query options |
+| `options.field` | `string` | no | — | Field to evaluate |
+| `options.attributes` | `Object` | no | — | Trusted virtual subject attributes, not stored document fields |
 
 ### Returns
 
@@ -286,10 +286,6 @@ if (filter === null) {
 }
 ```
 
-### Resolving virtual attributes
-
-Additional attributes represent trusted values not stored in the collection, for example the organization of a request. The converter separates the top-level conjuncts (including nested `$and` branches) into attribute-only and stored-field conditions, using the first segment of each field path. Attribute-only conditions are evaluated in memory. If they fail, the entire rule is discarded; if they match, only its stored-field conditions remain.
-
 ```js
 const ability = abilities.create([{
   action: 'read',
@@ -307,9 +303,3 @@ permissions.toMongoQuery(ability, 'read', 'projects', {
 })
 // null
 ```
-
-Logical expressions mixing virtual attributes and stored fields in the same `$or` or `$nor` cannot be separated by this converter and are rejected. For instance, a condition such as `{ $or: [{ context: 'org-1' }, { published: true }] }` is rejected when `context` is supplied as an attribute. Use separate rules or conjunctive conditions when appropriate, preserving the intended policy and rule priority.
-
-::: warning
-Never interpret `null` as `{}`. Always supply all required trusted virtual attributes. If an attribute is omitted, the corresponding condition may be emitted as a database field condition; missing fields can satisfy some negative or null conditions. Do not rely on this as a safe default. Use complete resource instances or the generated filters for server-side authorization, and enforce field restrictions independently for every relevant field.
-:::

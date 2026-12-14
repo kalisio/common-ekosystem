@@ -13,7 +13,13 @@ import { timeSeries } from '@kalisio/common-time'
 
 ## findNearest, findNext, findPrevious
 
-### Signatures
+These functions use binary search on an already sorted array.
+
+- `findNearest` picks the closest instant, favoring the earlier instant on ties and the first index among duplicates.
+- `findNext` picks the first instant greater than or equal to the target.
+- `findPrevious` picks the last instant less than or equal to the target.
+
+### Signature
 
 ```js
 timeSeries.findNearest(times, value)
@@ -21,20 +27,12 @@ timeSeries.findNext(times, value)
 timeSeries.findPrevious(times, value)
 ```
 
-### Description
-
-These functions use binary search on an already sorted array.
-
-- `findNearest` picks the closest instant, favoring the earlier instant on ties and the first index among duplicates.
-- `findNext` picks the first instant greater than or equal to the target.
-- `findPrevious` picks the last instant less than or equal to the target.
-
 ### Parameters
 
-| Name | Type | Description |
-|------|------|-------------|
-| `times` | `Array<DateTime \| Date \| number \| string>` | Instants sorted in ascending order. Numbers are millisecond timestamps and strings use strict ISO 8601. |
-| `value` | `DateTime \| Date \| number \| string` | Target instant in one of the same formats. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `times` | `Array<DateTime \| Date \| number \| string>` | yes | — | Instants sorted in ascending order. Numbers are millisecond timestamps and strings use strict ISO 8601. |
+| `value` | `DateTime \| Date \| number \| string` | yes | — | Target instant in one of the same formats. |
 
 ### Returns
 
@@ -54,22 +52,20 @@ timeSeries.findNext(times, 4000) // null
 
 ## guessStep
 
+Returns the smallest or largest positive gap between consecutive samples. Duplicate timestamps contribute no gap.
+
 ### Signature
 
 ```js
 timeSeries.guessStep(times, { mode = 'minimum' } = {})
 ```
 
-### Description
-
-Returns the smallest or largest positive gap between consecutive samples. Duplicate timestamps contribute no gap.
-
 ### Parameters
 
-| Name | Type | Description |
-|------|------|-------------|
-| `times` | `Array<DateTime \| Date \| number \| string>` | Instants sorted in ascending order. |
-| `options.mode` | `'minimum' \| 'maximum'` | Optional. Defaults to `'minimum'`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `times` | `Array<DateTime \| Date \| number \| string>` | yes | — | Instants sorted in ascending order. |
+| `options.mode` | `'minimum' \| 'maximum'` | no | `'minimum'` | Select the smallest or largest positive interval. |
 
 ### Returns
 

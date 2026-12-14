@@ -21,6 +21,12 @@ To enable localized parsing or formatting, initialize the common-core locale reg
 
 The API uses native JavaScript values, ISO 8601 strings, and the temporal models below.
 
+### Instants, intervals and playback
+
+A [DateTime](./models/date-time.md) represents an instant in a timezone. A [TimeRange](./models/time-range.md) includes its start and excludes its end, so adjacent ranges can share a boundary. Its elapsed [Duration](./models/duration.md) can vary across daylight saving transitions.
+
+The [Clock](./runtime/clock.md) follows real time or simulates playback. Its window moves with the current instant, while its bounds limit playback. [Time series utilities](./utilities/time-series.md) locate samples around a given instant in an ascending series.
+
 ## Installation
 
 ::: code-group

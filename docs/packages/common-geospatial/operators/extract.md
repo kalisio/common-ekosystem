@@ -9,26 +9,24 @@ This module provides operators to extract information from GeoJSON objects.
 
 ## extractGeoJsonNode
 
-### Signature
-
-```js
-extractGeoJsonNode (geoJson, path)
-```
-
-### Description
-
 Extracts a node from a GeoJSON object. Paths can traverse own object properties and array elements.
 Use dot or bracket notation, a JSON Pointer, or an array of string segments.
 Use quoted brackets, an escaped JSON Pointer, or string segments for literal keys containing path punctuation.
 
 Returns `undefined` if the path cannot be resolved.
 
+### Signature
+
+```js
+extractGeoJsonNode (geoJson, path)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
-| `path` | `string \| string[]` | yes | Non-empty path in a format supported by [`path.parse()`](../../common-core/utilities/path.md#parse) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
+| `path` | `string \| string[]` | yes | — | Non-empty path in a format supported by [`path.parse()`](../../common-core/utilities/path.md#parse) |
 
 ### Returns
 
@@ -93,14 +91,6 @@ extractGeoJsonNode({
 
 ## extractGeoJsonBBox
 
-### Signature
-
-```js
-extractGeoJsonBBox (geoJson)
-```
-
-### Description
-
 Extracts the `bbox` member declared by a GeoJSON object.
 
 The bounding box is returned as stored in the GeoJSON object. No bounding box is 
@@ -109,11 +99,17 @@ computed when the `bbox` member is absent; in that case, `undefined` is returned
 Use `computeGeoJsonBoundingBox` when a bounding box must be computed from the 
 coordinates of a GeoJSON object.
 
+### Signature
+
+```js
+extractGeoJsonBBox (geoJson)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
 
 ### Returns
 
@@ -158,14 +154,6 @@ extractGeoJsonBBox({
 
 ## extractGeoJsonCRS
 
-### Signature
-
-```js
-extractGeoJsonCRS (geoJson)
-```
-
-### Description
-
 Extracts and resolves the coordinate reference system (CRS) declared by a GeoJSON object.
 
 When no `crs` member is declared, `WGS84` is returned.
@@ -177,11 +165,17 @@ For complete GeoJSON documents, `validateGeoJson` and `reprojectGeoJson` support
 CRS declaration on the root object. Nested CRS declarations are not supported by the validation 
 contract.
 
+### Signature
+
+```js
+extractGeoJsonCRS (geoJson)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `geoJson` | `object` | yes | Any valid GeoJSON object |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `geoJson` | `object` | yes | — | Any valid GeoJSON object |
 
 ### Returns
 

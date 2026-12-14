@@ -15,24 +15,22 @@ import { Duration } from '@kalisio/common-time'
 
 ## Constructor
 
+Creates a duration from an ISO 8601 string, a numeric amount with an explicit unit, or another `Duration`.
+
+ISO 8601 representations are normalized using Moment's duration rules. When copying a `Duration`, the unit must be omitted.
+
 ### Signature
 
 ```js
 new Duration(value, unit)
 ```
 
-### Description
-
-Creates a duration from an ISO 8601 string, a numeric amount with an explicit unit, or another `Duration`.
-
-ISO 8601 representations are normalized using Moment's duration rules. When copying a `Duration`, the unit must be omitted.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number \| Duration` | yes | ISO 8601 duration, numeric amount, or existing duration. |
-| `unit` | `string` | no | Required for numeric amounts; must be omitted otherwise. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number \| Duration` | yes | — | ISO 8601 duration, numeric amount, or existing duration. |
+| `unit` | `string` | no | — | Required for numeric amounts; must be omitted otherwise. |
 
 ### Throws
 
@@ -63,87 +61,41 @@ copy.toISOString()
 // 'PT2H'
 ```
 
-## from
+## Methods
 
-### Signature
-
-```js
-Duration.from(value, unit)
-```
-
-### Description
-
-Creates a `Duration` from the specified value.
-
-If `value` is already a `Duration` and `unit` is omitted, the existing instance is returned unchanged.
-
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number \| Duration` | yes | Duration to convert. |
-| `unit` | `string` | no | Required for numeric amounts. |
-
-### Returns
-
-| Type | Description |
-|------|-------------|
-| `Duration` | The existing instance or a new duration. |
-
-### Throws
-
-The same exceptions as the constructor.
-
-### Examples
-
-```js
-Duration.from('PT30M').toISOString()
-// 'PT30M'
-
-Duration.from(2, 'hours').toISOString()
-// 'PT2H'
-
-const value = new Duration('PT1H')
-
-Duration.from(value) === value
-// true
-```
-
-## add
-
-### Signature
-
-```js
-duration.add(value, unit)
-```
-
-### Description
+### add
 
 Adds another duration and returns a new `Duration`.
 
 Calendar components are preserved according to Moment's normalization rules. The original instance is not modified.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number \| Duration` | yes | Duration to add. |
-| `unit` | `string` | no | Required for numeric amounts. |
+```js
+duration.add(value, unit)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number \| Duration` | yes | — | Duration to add. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `Duration` | The resulting duration. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `TypeError` | Unsupported input or missing numeric unit. |
 | `RangeError` | Invalid duration or unit, or components of opposite signs. |
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT1H').add('PT30M').toISOString()
@@ -156,38 +108,36 @@ new Duration('P1M').add('P2D').toISOString()
 // 'P1M2D'
 ```
 
-## subtract
-
-### Signature
-
-```js
-duration.subtract(value, unit)
-```
-
-### Description
+### subtract
 
 Subtracts another duration and returns a new `Duration`.
 
 The original instance is not modified.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number \| Duration` | yes | Duration to subtract. |
-| `unit` | `string` | no | Required for numeric amounts. |
+```js
+duration.subtract(value, unit)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number \| Duration` | yes | — | Duration to subtract. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `Duration` | The resulting duration. |
 
-### Throws
+#### Throws
 
 The same exceptions as `add`.
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT2H').subtract('PT30M').toISOString()
@@ -200,25 +150,23 @@ new Duration('P1D').subtract('P1D').toISOString()
 // 'P0D'
 ```
 
-## negate
+### negate
 
-### Signature
+Returns a new `Duration` with the opposite sign.
+
+#### Signature
 
 ```js
 duration.negate()
 ```
 
-### Description
-
-Returns a new `Duration` with the opposite sign.
-
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `Duration` | The negated duration. |
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT3H').negate().toISOString()
@@ -228,15 +176,7 @@ new Duration('-PT1H').negate().toISOString()
 // 'PT1H'
 ```
 
-## equals
-
-### Signature
-
-```js
-duration.equals(value, unit)
-```
-
-### Description
+### equals
 
 Compares durations using their normalized ISO 8601 representations.
 
@@ -244,24 +184,30 @@ Equivalent normalized representations are equal, but calendar durations are not 
 
 For example, `PT60M` equals `PT1H`, while `P1D` does not equal `PT24H`.
 
-### Parameters
+#### Signature
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| number \| Duration` | yes | Duration to compare. |
-| `unit` | `string` | no | Required for numeric amounts. |
+```js
+duration.equals(value, unit)
+```
 
-### Returns
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number \| Duration` | yes | — | Duration to compare. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `boolean` | `true` if both normalized representations are equal. |
 
-### Throws
+#### Throws
 
 The same exceptions as the constructor for invalid comparison values.
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT1H').equals('PT60M')
@@ -277,33 +223,31 @@ new Duration('PT1H').equals('PT2H')
 // false
 ```
 
-## asMilliseconds
-
-### Signature
-
-```js
-duration.asMilliseconds()
-```
-
-### Description
+### asMilliseconds
 
 Returns the duration in milliseconds.
 
 Conversion rejects nonzero calendar components.
 
-### Returns
+#### Signature
+
+```js
+duration.asMilliseconds()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `number` | Duration in milliseconds. |
 
-### Throws
+#### Throws
 
 | Type | Description |
 |------|-------------|
 | `RangeError` | The duration contains calendar components that cannot be converted without a reference date. |
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT3H').asMilliseconds()
@@ -319,25 +263,23 @@ new Duration('P1D').asMilliseconds()
 // RangeError
 ```
 
-## toISOString
+### toISOString
 
-### Signature
+Returns the normalized ISO 8601 representation of the duration.
+
+#### Signature
 
 ```js
 duration.toISOString()
 ```
 
-### Description
-
-Returns the normalized ISO 8601 representation of the duration.
-
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | Normalized ISO 8601 duration. |
 
-### Examples
+#### Examples
 
 ```js
 new Duration('PT90M').toISOString()
@@ -350,25 +292,23 @@ new Duration('PT0S').toISOString()
 // 'P0D'
 ```
 
-## toString
+### toString
 
-### Signature
+Returns the same normalized ISO 8601 string as `toISOString`.
+
+#### Signature
 
 ```js
 duration.toString()
 ```
 
-### Description
-
-Returns the same normalized ISO 8601 string as `toISOString`.
-
-### Returns
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | Normalized ISO 8601 duration. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new Duration('PT2H')
@@ -380,27 +320,25 @@ String(value)
 // 'PT2H'
 ```
 
-## toJSON
-
-### Signature
-
-```js
-duration.toJSON()
-```
-
-### Description
+### toJSON
 
 Returns the normalized ISO 8601 string used when serializing the duration to JSON.
 
 A serialized duration can be restored using the constructor or `Duration.from`.
 
-### Returns
+#### Signature
+
+```js
+duration.toJSON()
+```
+
+#### Returns
 
 | Type | Description |
 |------|-------------|
 | `string` | Normalized ISO 8601 duration. |
 
-### Examples
+#### Examples
 
 ```js
 const value = new Duration('PT2H')
@@ -409,5 +347,51 @@ JSON.stringify(value)
 // '"PT2H"'
 
 Duration.from(JSON.parse(JSON.stringify(value))).equals(value)
+// true
+```
+
+## Static methods
+
+### from
+
+Creates a `Duration` from the specified value.
+
+If `value` is already a `Duration` and `unit` is omitted, the existing instance is returned unchanged.
+
+#### Signature
+
+```js
+Duration.from(value, unit)
+```
+
+#### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| number \| Duration` | yes | — | Duration to convert. |
+| `unit` | `string` | no | — | Required for numeric amounts. |
+
+#### Returns
+
+| Type | Description |
+|------|-------------|
+| `Duration` | The existing instance or a new duration. |
+
+#### Throws
+
+The same exceptions as the constructor.
+
+#### Examples
+
+```js
+Duration.from('PT30M').toISOString()
+// 'PT30M'
+
+Duration.from(2, 'hours').toISOString()
+// 'PT2H'
+
+const value = new Duration('PT1H')
+
+Duration.from(value) === value
 // true
 ```

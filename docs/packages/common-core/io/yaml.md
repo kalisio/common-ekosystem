@@ -18,23 +18,21 @@ It exposes the following error codes:
 
 ## parse
 
+Parses a YAML string using `js-yaml` and returns the resulting JavaScript value.
+
 ### Signature
 
 ```js
 yaml.parse(text, options = {})
 ```
 
-### Description
-
-Parses a YAML string using `js-yaml` and returns the resulting JavaScript value.
-
 ### Parameters
 
-| Name | Type | Req | Description |
-| --- | --- | --- | --- |
-| `text` | `string` | yes | YAML text to parse |
-| `options` | `object` | no | Parsing options |
-| `options.parser` | `object` | no | Options passed to `js-yaml` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | — | YAML text to parse |
+| `options` | `object` | no | `{}` | Parsing options |
+| `options.parser` | `object` | no | — | Options passed to `js-yaml` |
 
 ### Returns
 
@@ -73,27 +71,25 @@ const data = yaml.parse('name: Kalisio', {
 
 ## read
 
+Reads an external source as text, then parses the resulting content as YAML.
+
+Accepts HTTP(S) URLs as strings or `URL` objects, Node.js filesystem paths or `file:` URLs, and `Blob`/`File` objects. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL.
+
 ### Signature
 
 ```js
 yaml.read(input, options = {})
 ```
 
-### Description
-
-Reads an external source as text, then parses the resulting content as YAML.
-
-Accepts HTTP(S) URLs as strings or `URL` objects, Node.js filesystem paths or `file:` URLs, and `Blob`/`File` objects. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL.
-
 ### Parameters
 
-| Name | Type | Req | Description |
-| --- | --- | --- | --- |
-| `input` | `string \| URL \| Blob \| File` | yes | Source containing YAML data |
-| `options` | `object` | no | Reading and parsing options |
-| `options.encoding` | `string` | no | Character encoding used when reading a local file in Node.js. Defaults to `'utf-8'` |
-| `options.request` | `object` | no | Options passed to `request` when reading a remote source |
-| `options.parser` | `object` | no | Options passed to `js-yaml` |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `input` | `string \| URL \| Blob \| File` | yes | — | Source containing YAML data |
+| `options` | `object` | no | `{}` | Reading and parsing options |
+| `options.encoding` | `string` | no | `'utf-8'` | Character encoding used when reading a local file in Node.js |
+| `options.request` | `object` | no | — | Options passed to `request` when reading a remote source |
+| `options.parser` | `object` | no | — | Options passed to `js-yaml` |
 
 ### Returns
 

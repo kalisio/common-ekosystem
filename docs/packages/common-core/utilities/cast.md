@@ -28,10 +28,10 @@ cast.number(value, fallback)
 
 ### Parameters
 
-| Name | Description |
-|---|---|
-| `value` | Number or string to convert. |
-| `fallback` | Value returned when conversion fails. Defaults to `undefined`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | Number or string to convert. |
+| `fallback` | `any` | no | `undefined` | Value returned when conversion fails |
 
 ### Returns
 
@@ -91,10 +91,10 @@ cast.integer(value, fallback)
 
 ### Parameters
 
-| Name | Description |
-|---|---|
-| `value` | Number or numeric string to convert. |
-| `fallback` | Value returned when conversion fails. Defaults to `undefined`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | yes | — | Number or numeric string to convert. |
+| `fallback` | `any` | no | `undefined` | Value returned when conversion fails |
 
 ### Returns
 

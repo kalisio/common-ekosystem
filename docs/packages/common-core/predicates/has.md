@@ -9,23 +9,21 @@ Functions to check the presence of keys in an object.
 
 ## key
 
+Check if an object has a specific own property.
+Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `key` is not a non-empty string.
+
 ### Signature
 
 ```js
 has.key (obj, key)
 ```
 
-### Description
-
-Check if an object has a specific own property.
-Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `key` is not a non-empty string.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The object to check |
-| `key` | `string` | yes | The property name to look for |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The object to check |
+| `key` | `string` | yes | — | The property name to look for |
 
 ### Returns
 
@@ -43,23 +41,21 @@ has.key({ name: null }, 'name')    // true
 
 ## keys
 
+Check if an object has all of the specified own properties.
+Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `keys` is not a non-empty array of non-empty strings.
+
 ### Signature
 
 ```js
 has.keys (obj, keys)
 ```
 
-### Description
-
-Check if an object has all of the specified own properties.
-Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `keys` is not a non-empty array of non-empty strings.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The object to check |
-| `keys` | `string[]` | yes | Array of property names to look for |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The object to check |
+| `keys` | `string[]` | yes | — | Array of property names to look for |
 
 ### Returns
 
@@ -77,22 +73,20 @@ has.keys({ name: 'Alice', age: 25 }, ['name'])         // true
 
 ## keyWithValue
 
+Check if an object has a specific own property and its value is defined (not `null` or `undefined`).
+
 ### Signature
 
 ```js
 has.keyWithValue (obj, key)
 ```
 
-### Description
-
-Check if an object has a specific own property and its value is defined (not `null` or `undefined`).
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The object to check |
-| `key` | `string` | yes | The property name to look for |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The object to check |
+| `key` | `string` | yes | — | The property name to look for |
 
 ### Returns
 
@@ -111,23 +105,21 @@ has.keyWithValue({ age: 25 }, 'name')         // false
 
 ## path
 
+Check if an object has a nested property at the given dot-notation path.
+Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `path` is not a non-empty string.
+
 ### Signature
 
 ```js
 has.path (obj, path)
 ```
 
-### Description
-
-Check if an object has a nested property at the given dot-notation path.
-Throws an [`AssertionError`](./assert.md) if `obj` is not a plain object or `path` is not a non-empty string.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj` | `object` | yes | The object to check |
-| `path` | `string` | yes | Dot-notation path to the property (e.g. `'a.b.c'`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object` | yes | — | The object to check |
+| `path` | `string` | yes | — | Dot-notation path to the property (e.g. `'a.b.c'`) |
 
 ### Returns
 

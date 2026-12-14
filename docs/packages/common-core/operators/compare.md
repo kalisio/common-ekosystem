@@ -5,14 +5,6 @@ description: Deep comparison of two objects or arrays, with optional normalizati
 
 # compare
 
-## Signature
-
-```js
-compare (obj1, obj2, options = {})
-```
-
-## Description
-
 Deeply compares two objects or arrays after normalizing them. Returns whether they are equal and a detailed diff of their differences. Differences are reported using dot notation for object keys (`a.b.c`) and bracket notation for array indices (`[0]`, `[1][2].key`).
 
 Equality and difference detection use the same [structural equality rules](../utilities/object.md#isequal) as `object.isEqual`. Normalization sorts arrays it visits and leaves Maps and Sets intact. Map entries match one to one by key and value, and Set members match one to one by value. Insertion order is irrelevant in either collection. Arrays inside those collections retain their original order.
@@ -21,17 +13,23 @@ A hole and an explicit `undefined` at the same normalized array index produce a 
 
 Structural comparison requires matching prototypes and compares boxed primitives and errors by reference. DataViews compare by their visible bytes. Circular references are unsupported.
 
+## Signature
+
+```js
+compare (obj1, obj2, options = {})
+```
+
 ## Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `obj1` | `object \| array` | yes | The reference object or array |
-| `obj2` | `object \| array` | yes | The object or array to compare against |
-| `options` | `object` | no | Normalization options passed to `object.normalize` |
-| `options.ignoredKeys` | `string[]` | no | Keys to ignore during comparison |
-| `options.ignoreCase` | `boolean` | no | Ignore case on string values |
-| `options.ignoreDiacritics` | `boolean` | no | Ignore diacritics on string values |
-| `options.ignoreSpaces` | `boolean` | no | Normalize whitespace on string values |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj1` | `object \| array` | yes | — | The reference object or array |
+| `obj2` | `object \| array` | yes | — | The object or array to compare against |
+| `options` | `object` | no | `{}` | Normalization options passed to `object.normalize` |
+| `options.ignoredKeys` | `string[]` | no | — | Keys to ignore during comparison |
+| `options.ignoreCase` | `boolean` | no | — | Ignore case on string values |
+| `options.ignoreDiacritics` | `boolean` | no | — | Ignore diacritics on string values |
+| `options.ignoreSpaces` | `boolean` | no | — | Normalize whitespace on string values |
 
 ## Returns
 

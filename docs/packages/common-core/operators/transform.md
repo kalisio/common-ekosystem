@@ -6,37 +6,35 @@ description: Transform an object or array through a pipeline of mapping, filteri
 
 # transform
 
-## Signature
-
-```js
-transform(obj, options)
-```
-
-## Description
-
 Applies a pipeline of transformations to an object or array.
 
 Operations are applied in the following order: `toArray` → `toObjects` → `filter` → optional clone → `mapping` → `unitMapping` → `pick` / `omit` / `merge` → output normalization.
 
 By default, transformations are applied in place. Set `inPlace` to `false` to clone the data before applying `mapping`, `unitMapping`, `pick`, `omit`, and `merge`.
 
+## Signature
+
+```js
+transform(obj, options)
+```
+
 ## Parameters
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `obj`                 | `object \| array` | yes | The input to transform |
-| `options`             | `object` | yes | Transformation options |
-| `options.toArray`     | `boolean` | no | Convert a plain object to an array of its values |
-| `options.toObjects`   | `string[]` | no | Convert an array of arrays to an array of objects using the given keys |
-| `options.filter`      | `object` | no | A [sift](https://github.com/crcn/sift.js) query to filter array elements |
-| `options.inPlace`     | `boolean` | no | Whether transformations mutate existing objects. Defaults to `true` |
-| `options.mapping`     | `object` | no | Rename or remap keys — see [mapping](#mapping) |
-| `options.unitMapping` | `object` | no | Convert values — see [unitMapping](#unitmapping) |
-| `options.pick`        | `string[]` | no | Keep only the listed properties |
-| `options.omit`        | `string[]` | no | Remove the listed properties |
-| `options.merge`       | `object` | no | Merge additional properties into each element |
-| `options.asArray`     | `boolean` | no | Keep a single-object result wrapped in an array |
-| `options.asObject`    | `boolean` | no | Return the first element of an array result, or `{}` if it is empty |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `obj` | `object \| array` | yes | — | The input to transform |
+| `options` | `object` | yes | — | Transformation options |
+| `options.toArray` | `boolean` | no | — | Convert a plain object to an array of its values |
+| `options.toObjects` | `string[]` | no | — | Convert an array of arrays to an array of objects using the given keys |
+| `options.filter` | `object` | no | — | A [sift](https://github.com/crcn/sift.js) query to filter array elements |
+| `options.inPlace` | `boolean` | no | `true` | Whether transformations mutate existing objects |
+| `options.mapping` | `object` | no | — | Rename or remap keys — see [mapping](#mapping) |
+| `options.unitMapping` | `object` | no | — | Convert values — see [unitMapping](#unitmapping) |
+| `options.pick` | `string[]` | no | — | Keep only the listed properties |
+| `options.omit` | `string[]` | no | — | Remove the listed properties |
+| `options.merge` | `object` | no | — | Merge additional properties into each element |
+| `options.asArray` | `boolean` | no | — | Keep a single-object result wrapped in an array |
+| `options.asObject` | `boolean` | no | — | Return the first element of an array result, or `{}` if it is empty |
 
 ## Returns
 
@@ -138,8 +136,6 @@ options.unitMapping = {
 
 If no conversion option is provided, the original value is preserved before applying `asCase`.
 The fallback is applied when the input path is missing and the descriptor has its own `empty` property. An explicit `empty: undefined` creates the output property with an undefined value.
-
-### Case transformations
 
 `asCase` supports the following string utilities:
 

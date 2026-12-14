@@ -11,25 +11,23 @@ These helpers work with any emitter implementing `on(event, callback)` and retur
 
 ## listen
 
+Subscribes multiple handlers to their respective events and returns a function that removes all subscriptions.
+
+Supports string and symbol event names, automatic cleanup through an `AbortSignal`, and rollback if a subscription fails.
+
 ### Signature
 
 ```js
 listen(emitter, handlers, options = {})
 ```
 
-### Description
-
-Subscribes multiple handlers to their respective events and returns a function that removes all subscriptions.
-
-Supports string and symbol event names, automatic cleanup through an `AbortSignal`, and rollback if a subscription fails.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `emitter` | `object` | yes | An emitter implementing `on(event, callback)` |
-| `handlers` | `object` | yes | Map of event names to callback functions |
-| `options.signal` | `AbortSignal` | no | Signal used to automatically remove subscriptions |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `emitter` | `object` | yes | — | An emitter implementing `on(event, callback)` |
+| `handlers` | `object` | yes | — | Map of event names to callback functions |
+| `options.signal` | `AbortSignal` | no | — | Signal used to automatically remove subscriptions |
 
 ### Returns
 
@@ -67,28 +65,26 @@ controller.abort()
 
 ## waitFor
 
-### Signature
-
-```js
-waitFor(emitter, event, options = {})
-```
-
-### Description
-
 Returns a promise that resolves with the payload of the next emission of an event matching an optional synchronous filter.
 
 The promise rejects if the filter throws an error or the provided `AbortSignal` is aborted.
 
 The subscription is automatically removed when the promise settles.
 
+### Signature
+
+```js
+waitFor(emitter, event, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `emitter` | `object` | yes | An emitter implementing `on(event, callback)` |
-| `event` | `string \| symbol` | yes | Event to wait for |
-| `options.filter` | `function` | no | Synchronous predicate receiving the event payload |
-| `options.signal` | `AbortSignal` | no | Signal used to cancel the wait |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `emitter` | `object` | yes | — | An emitter implementing `on(event, callback)` |
+| `event` | `string \| symbol` | yes | — | Event to wait for |
+| `options.filter` | `function` | no | — | Synchronous predicate receiving the event payload |
+| `options.signal` | `AbortSignal` | no | — | Signal used to cancel the wait |
 
 ### Returns
 

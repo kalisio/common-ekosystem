@@ -11,23 +11,21 @@ This module provides utilities to validate, deduplicate, truncate and reproject 
 
 ## isValidPositions
 
+Returns whether a value is an array whose elements are all valid positions.
+
+An empty array is considered valid.
+
 ### Signature
 
 ```js
 isValidPositions(positions)
 ```
 
-### Description
-
-Returns whether a value is an array whose elements are all valid positions.
-
-An empty array is considered valid.
-
 ### Parameters
 
-| Name        | Type  | Required | Description   |
-| ----------- | ----- | -------- | ------------- |
-| `positions` | `any` | yes      | Value to test |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `positions` | `any` | yes | — | Value to test |
 
 ### Returns
 
@@ -56,27 +54,25 @@ isValidPositions([])
 
 ## deduplicatePositions
 
-### Signature
-
-```js
-deduplicatePositions(positions, options = {})
-```
-
-### Description
-
 Removes consecutive duplicate positions from a collection.
 
 Two consecutive positions are considered identical according to `isSamePosition()`. The first occurrence is preserved and subsequent consecutive duplicates are discarded.
 
 Only adjacent duplicates are removed; identical positions separated by other positions are left unchanged.
 
+### Signature
+
+```js
+deduplicatePositions(positions, options = {})
+```
+
 ### Parameters
 
-| Name                 | Type      | Required | Description                                                                       |
-| -------------------- | --------- | -------- | --------------------------------------------------------------------------------- |
-| `positions`          | `Array`   | yes      | Collection of positions                                                           |
-| `options.precision`  | `number`  | no       | Decimal precision used for comparison. Defaults to `DEFAULT_COORDINATE_PRECISION` |
-| `options.consider3D` | `boolean` | no       | Whether altitude is considered during comparison. Defaults to `false`             |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `positions` | `Array` | yes | — | Collection of positions |
+| `options.precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Decimal precision used for comparison |
+| `options.consider3D` | `boolean` | no | `false` | Whether altitude is considered during comparison |
 
 ### Returns
 
@@ -103,28 +99,26 @@ deduplicatePositions([
 
 ## truncatePositions
 
-### Signature
-
-```js
-truncatePositions(positions, options = {})
-```
-
-### Description
-
 Truncates every coordinate of every position to the requested precision.
 
 Each position is truncated using `truncatePosition()`. Because `truncatePosition()` mutates its input, the positions contained in the input array are modified in place.
 
 Consecutive duplicate positions can optionally be removed after truncation.
 
+### Signature
+
+```js
+truncatePositions(positions, options = {})
+```
+
 ### Parameters
 
-| Name                  | Type      | Required | Description                                                                  |
-| --------------------- | --------- | -------- | ---------------------------------------------------------------------------- |
-| `positions`           | `Array`   | yes      | Collection of positions                                                      |
-| `options.precision`   | `number`  | no       | Number of decimal places. Defaults to `DEFAULT_COORDINATE_PRECISION`         |
-| `options.deduplicate` | `boolean` | no       | Remove consecutive duplicate positions after truncation. Defaults to `false` |
-| `options.consider3D`  | `boolean` | no       | Consider altitude when deduplicating. Defaults to `false`                    |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `positions` | `Array` | yes | — | Collection of positions |
+| `options.precision` | `number` | no | `DEFAULT_COORDINATE_PRECISION` | Number of decimal places |
+| `options.deduplicate` | `boolean` | no | `false` | Remove consecutive duplicate positions after truncation |
+| `options.consider3D` | `boolean` | no | `false` | Consider altitude when deduplicating |
 
 ### Returns
 
@@ -156,14 +150,6 @@ truncatePositions([
 
 ## reprojectPositions
 
-### Signature
-
-```js
-reprojectPositions(positions, source, target = WGS84)
-```
-
-### Description
-
 Reprojects an array of 2D or 3D positions from a source projection to a target projection using `reprojectPosition()`.
 
 The target projection defaults to WGS84 (`EPSG:4326`). Both projections must already be registered.
@@ -172,13 +158,19 @@ When source and target projections are identical, the function returns a new arr
 
 An empty array is accepted and returns an empty array.
 
+### Signature
+
+```js
+reprojectPositions(positions, source, target = WGS84)
+```
+
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `positions` | `Array` | yes | Collection of positions |
-| `source` | `string` | yes | Source projection name |
-| `target` | `string` | no | Target projection name (defaults to WGS84) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `positions` | `Array` | yes | — | Collection of positions |
+| `source` | `string` | yes | — | Source projection name |
+| `target` | `string` | no | — | Target projection name (defaults to WGS84) |
 
 ### Returns
 

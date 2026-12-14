@@ -9,15 +9,15 @@ Stores values in first-in, first-out (FIFO) order. The queue accepts any JavaScr
 
 ## Constructor
 
+Creates an independent, empty queue. The constructor takes no parameters.
+
 ### Signature
 
 ```js
 new Queue()
 ```
 
-Creates an independent, empty queue. The constructor takes no parameters.
-
-### Example
+### Examples
 
 ```js
 import { Queue } from '@kalisio/common-core/structures'
@@ -27,42 +27,44 @@ const queue = new Queue()
 
 ## Properties
 
-| Property | Type | Description |
-|---|---|---|
-| `size` | `number` | Number of queued values (read-only). |
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `size` | `number` | yes | Number of queued values. |
 
-## enqueue
+## Methods
 
-### Signature
+### enqueue
+
+#### Signature
 
 ```js
 queue.enqueue(value)
 ```
 
-### Parameters
+#### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `value` | `any` | no | Value to add to the back of the queue. Omitting it queues `undefined`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `any` | no | — | Value to add to the back of the queue. Omitting it queues `undefined`. |
 
-### Returns
+#### Returns
 
 `undefined`.
 
-## dequeue and peek
+### dequeue and peek
 
-### Signatures
+#### Signature
 
 ```js
 queue.dequeue()
 queue.peek()
 ```
 
-### Returns
+#### Returns
 
 Both methods return the oldest queued value, or `undefined` when the queue is empty. Only `dequeue()` removes the value. Check `isEmpty()` before reading when you need to distinguish an empty queue from a queued `undefined`.
 
-### Example
+#### Examples
 
 ```js
 queue.enqueue('first')
@@ -75,15 +77,15 @@ queue.dequeue() // 'second'
 queue.isEmpty() // true
 ```
 
-## isEmpty and clear
+### isEmpty and clear
 
-### Signatures
+#### Signature
 
 ```js
 queue.isEmpty()
 queue.clear()
 ```
 
-### Returns
+#### Returns
 
 `isEmpty()` returns `true` when the queue contains no values and `false` otherwise. `clear()` removes all queued values and returns `undefined`. The queue can be reused immediately.

@@ -26,14 +26,6 @@ XML content is always validated before parsing, regardless of the selected outpu
 
 ## parse
 
-### Signature
-
-```js
-xml.parse(text, options = {})
-```
-
-### Description
-
 Parses an XML string and returns either JSON data or a DOM `Document`.
 
 JSON output is used by default.
@@ -42,15 +34,21 @@ Leading whitespace, including a potential BOM, is removed using `trimStart()` be
 
 The content is validated using `XMLValidator` before being passed to the selected parser. Validation and parsing operate on the same normalized content.
 
+### Signature
+
+```js
+xml.parse(text, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Req | Description |
-| --- | --- | --- | --- |
-| `text` | `string` | yes | XML text to parse |
-| `options` | `object` | no | Parsing options |
-| `options.output` | `'json' \| 'dom'` | no | Output format. Defaults to `'json'` |
-| `options.parser` | `object` | no | Options passed to `fast-xml-parser` when using JSON output |
-| `options.domParser` | `object` | no | DOM parser exposing a `parseFromString` function when using DOM output |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | — | XML text to parse |
+| `options` | `object` | no | `{}` | Parsing options |
+| `options.output` | `'json' \| 'dom'` | no | `'json'` | Output format |
+| `options.parser` | `object` | no | — | Options passed to `fast-xml-parser` when using JSON output |
+| `options.domParser` | `object` | no | — | DOM parser exposing a `parseFromString` function when using DOM output |
 
 The JSON parser preserves XML attributes by default (`ignoreAttributes: false`). Other `fast-xml-parser` options can be customized through `options.parser`.
 
@@ -150,14 +148,6 @@ try {
 
 ## read
 
-### Signature
-
-```js
-xml.read(input, options = {})
-```
-
-### Description
-
 Reads an external source as text, then parses the resulting content as XML.
 
 Accepts HTTP(S) URLs as strings or `URL` objects, Node.js filesystem paths or `file:` URLs, and `Blob`/`File` objects. String sources also accept `data:` and `blob:` URLs, plus relative URL references when the runtime provides a base URL.
@@ -166,17 +156,23 @@ Source reading is delegated to `source.readAsText()`, while XML parsing follows 
 
 JSON output is used by default.
 
+### Signature
+
+```js
+xml.read(input, options = {})
+```
+
 ### Parameters
 
-| Name | Type | Req | Description |
-| --- | --- | --- | --- |
-| `input` | `string \| URL \| Blob \| File` | yes | Source containing XML data |
-| `options` | `object` | no | Reading and parsing options |
-| `options.encoding` | `string` | no | Character encoding used when reading a local file in Node.js. Defaults to `'utf-8'` |
-| `options.request` | `object` | no | Options passed to `request` when reading a remote source |
-| `options.output` | `'json' \| 'dom'` | no | Output format. Defaults to `'json'` |
-| `options.parser` | `object` | no | Options passed to `fast-xml-parser` when using JSON output |
-| `options.domParser` | `object` | no | DOM parser exposing a `parseFromString` function when using DOM output |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `input` | `string \| URL \| Blob \| File` | yes | — | Source containing XML data |
+| `options` | `object` | no | `{}` | Reading and parsing options |
+| `options.encoding` | `string` | no | `'utf-8'` | Character encoding used when reading a local file in Node.js |
+| `options.request` | `object` | no | — | Options passed to `request` when reading a remote source |
+| `options.output` | `'json' \| 'dom'` | no | `'json'` | Output format |
+| `options.parser` | `object` | no | — | Options passed to `fast-xml-parser` when using JSON output |
+| `options.domParser` | `object` | no | — | DOM parser exposing a `parseFromString` function when using DOM output |
 
 ### Returns
 

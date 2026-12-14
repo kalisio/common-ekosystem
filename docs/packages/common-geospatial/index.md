@@ -14,11 +14,17 @@ _Geospatial utilities for the Kalisio ekosystem_
 - [foundation](./foundation/axes.md) — Coordinates, projections, and geometry primitives.
 - [operators](./operators/is-like.md) — GeoJSON validation and processing.
 - [io](./io/geojson.md) — Readers for GeoJSON, GPX, and KML.
-- [utilities](./io/locales.md) — Various utilities
+- [utilities](./utilities/locales.md) — Localized catalogs and [n-vector calculations](./utilities/nvector.md).
 
 Use [setup](./setup.md) to register the catalogs for direction labels and validation messages.
 
+### Geometry validation and repair
+
+[Validate a document](./operators/validate.md) before applying [repairs](./operators/fix.md). The root coordinate system determines which checks apply. The [GeoJSON validation rules](./operators/validation-rules.md) explain the checks, error and warning codes, and how to display localized diagnostics.
+
 ## Installation
+
+Node.js applications require Node.js 24 or later. Install the required peers `@kalisio/common-core`, `@turf/buffer`, `@turf/convex`, `@turf/helpers`, `@turf/meta`, `@xmldom/xmldom`, `heap-js` and `proj4` if your package manager does not install them automatically. The [GPX](./io/gpx.md) and [KML](./io/kml.md) readers also require `@tmcw/togeojson`.
 
 Install with your preferred package manager:
 
@@ -70,6 +76,7 @@ import {
   fixGeoJson
 } from '@kalisio/common-geospatial/operators'
 
+const geoJson = { type: 'Point', coordinates: [2.35, 48.86] }
 const validation = validateGeoJson(geoJson)
 if (!validation.valid && isGeoJsonFixable(validation)) {
   const fix = fixGeoJson(geoJson, { validation })

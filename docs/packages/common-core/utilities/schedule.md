@@ -26,10 +26,10 @@ schedule.delay(duration, options = {})
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `duration` | Non-negative integer delay in milliseconds. |
-| `options.signal` | Optional `AbortSignal` used to cancel the delay. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `duration` | `number` | yes | — | Non-negative integer delay in milliseconds. |
+| `options.signal` | `AbortSignal` | no | — | Optional `AbortSignal` used to cancel the delay. |
 
 ### Returns
 
@@ -80,10 +80,10 @@ schedule.at(date, options = {})
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `date` | Valid `Date` or non-negative integer timestamp in milliseconds. |
-| `options.signal` | Optional `AbortSignal` used to cancel the wait. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `date` | `Date \| number` | yes | — | Valid `Date` or non-negative integer timestamp in milliseconds. |
+| `options.signal` | `AbortSignal` | no | — | Optional `AbortSignal` used to cancel the wait. |
 
 ### Returns
 
@@ -117,11 +117,11 @@ schedule.until(predicate, options = {})
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `predicate` | Function evaluated until it returns a truthy value. May be asynchronous. |
-| `options.interval` | Non-negative integer delay between evaluations in milliseconds. Defaults to `1000`. |
-| `options.signal` | Optional `AbortSignal` used to cancel the operation. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `predicate` | `function` | yes | — | Function evaluated until it returns a truthy value. May be asynchronous. |
+| `options.interval` | `number` | no | `1000` | Non-negative integer delay between evaluations in milliseconds |
+| `options.signal` | `AbortSignal` | no | — | Optional `AbortSignal` used to cancel the operation. |
 
 ### Returns
 
@@ -129,7 +129,7 @@ A `Promise` resolved with the first truthy value returned by `predicate`.
 
 The promise is rejected with `signal.reason` if the signal is aborted.
 
-### Example
+### Examples
 
 ```js
 const service = await schedule.until(
@@ -157,11 +157,11 @@ schedule.repeat(callback, duration, options = {})
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `callback` | Function to execute. May be asynchronous. |
-| `duration` | Non-negative integer delay between executions in milliseconds. |
-| `options.signal` | Optional external `AbortSignal`. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `callback` | `function` | yes | — | Function to execute. May be asynchronous. |
+| `duration` | `number` | yes | — | Non-negative integer delay between executions in milliseconds. |
+| `options.signal` | `AbortSignal` | no | — | Optional external `AbortSignal`. |
 
 ### Returns
 
@@ -224,9 +224,9 @@ schedule.once(callback)
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `callback` | Function to execute once. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `callback` | `function` | yes | — | Function to execute once. |
 
 ### Returns
 
@@ -234,7 +234,7 @@ A function wrapping `callback`.
 
 Arguments and `this` are forwarded to the callback on the first invocation.
 
-### Example
+### Examples
 
 ```js
 const initialize = schedule.once(init)
@@ -259,10 +259,10 @@ schedule.debounce(callback, duration)
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `callback` | Function to execute. |
-| `duration` | Non-negative integer delay in milliseconds. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `callback` | `function` | yes | — | Function to execute. |
+| `duration` | `number` | yes | — | Non-negative integer delay in milliseconds. |
 
 ### Returns
 
@@ -306,10 +306,10 @@ schedule.throttle(callback, duration)
 
 ### Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `callback` | Function to execute. |
-| `duration` | Non-negative integer interval in milliseconds. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `callback` | `function` | yes | — | Function to execute. |
+| `duration` | `number` | yes | — | Non-negative integer interval in milliseconds. |
 
 ### Returns
 
@@ -317,7 +317,7 @@ A throttled function.
 
 Arguments and `this` are forwarded to the callback.
 
-### Example
+### Examples
 
 ```js
 const refresh = schedule.throttle(update, 1000)

@@ -17,7 +17,25 @@ It is organized into three groups.
 - Utilities for working with [colors](./utilities/color.md), [images](./utilities/image.md), and [SVG markup](./utilities/svg.md)
 - [Built-in shapes](./shapes/builtin-shapes.md) for markers that can render as SVG or PNG
 
+### Continuous scales
+
+A two-bound domain places reference colors uniformly between its endpoints. A domain with one number per reference color places each color at its specified stop. The scale interpolates between adjacent stops in the selected color space. A single reference color is constant across the domain.
+
+### Discrete scales
+
+A numerical class count divides the domain into equal-width intervals. An array of boundaries specifies the intervals directly. Its first and last entries define the effective bounds. A supplied domain must have matching bounds.
+
+Each interval includes its lower bound and excludes its upper bound. The last interval also includes the domain maximum.
+
+When the reference color count matches the class count, the scale assigns those colors directly in order. Otherwise, it samples the underlying continuous scale uniformly across the domain, including the endpoints. A single class uses the midpoint. With the same continuous scale and class count, changing the widths of the intervals leaves the assigned colors unchanged.
+
+### Missing and out-of-domain values
+
+Missing, non-numerical, and non-finite inputs return `noDataColor` or `undefined` when no color was configured. Strings, booleans, and `null` are never coerced to numbers. Finite out-of-domain values use the nearest boundary color by default. Set `clamp: false` to return the no-data value for them as well.
+
 ## Installation
+
+Node.js applications require Node.js 24 or later. The package requires `@kalisio/common-core`. Install the optional peer `sharp` for [Node.js image processing](./utilities/image.md) and PNG rendering.
 
 Install with your preferred package manager:
 
@@ -47,7 +65,7 @@ The package can be imported from its root entry point:
 import { color, COLORS, COLOR_BREWER, CSS_COLORS, image, ColorScale, Palette, ShapeFactory } from '@kalisio/common-graphics'
 ```
 
-Utilities and shape helpers are also available through their existing subpaths.
+Utilities and [shape helpers](./shapes/helpers.md) are also available through their existing subpaths.
 
 ```js
 import { image, svg } from '@kalisio/common-graphics/utilities'
@@ -104,7 +122,7 @@ const shape = factory.build({
   }
 })
 
-const svg = await shape.toSVG()
+const svg = shape.toSVG()
 ```
 
 Built-in shapes can be used directly without explicit registration.

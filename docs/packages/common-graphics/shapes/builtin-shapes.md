@@ -8,6 +8,9 @@ description: Built-in shapes provided by ShapeFactory.
 `ShapeFactory` automatically registers a collection of built-in shapes that can be used directly with `build()` without explicit registration.
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'flag',
   color: 'red'
@@ -15,7 +18,7 @@ const shape = factory.build({
 ```
 
 All built-in shapes support the common build parameters documented in [`ShapeFactory.build()`](../models/shape-factory.md#build).
-Both dimensions in `size: [width, height]` and the alternative sizing parameter `radius` accept finite, strictly positive numbers, including fractions. When both are supplied, `size` takes precedence. Radius-based dimensions use a shape-specific multiplier and retain their fractional values in SVG.
+Both dimensions in `size: [width, height]` and the alternative sizing parameter `radius` accept finite, strictly positive numbers, including fractions. When both are supplied, `size` takes precedence. Radius-based dimensions use a shape-specific multiplier and retain their fractional values in SVG unless you enable `roundSize`. See [shape sizing](./helpers.md#computestandardsize).
 
 Some shapes accept additional parameters or have specific behavior, as described [below](#parameterized-shapes).
 
@@ -66,24 +69,27 @@ Creates a donut chart from a collection of slices.
 
 #### Additional parameters
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `slices` | `object[]` | no | Slices composing the donut. Defaults to an empty array |
-| `slices[].value` | `number` | yes | Positive, finite value of the slice. Slice angles are computed relative to the sum of the included values |
-| `slices[].color` | `string` | no | Fill color of the slice |
-| `slices[].opacity` | `number` | no | Opacity of the slice |
-| `slices[].label` | `string \| number` | no | Plain text for the slice's SVG title |
-| `innerRadius` | `number` | no | Radius of the inner hole in the normalized `0..100` shape coordinate system. Defaults to `20` |
-| `center` | `object` | no | Center properties |
-| `center.color` | `string` | no | Color used to fill the center of the donut. If omitted or `transparent`, the center remains transparent |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `slices` | `object[]` | no | — | Slices composing the donut. Defaults to an empty array |
+| `slices[].value` | `number` | yes | — | Positive, finite value of the slice. Slice angles are computed relative to the sum of the included values |
+| `slices[].color` | `string` | no | — | Fill color of the slice |
+| `slices[].opacity` | `number` | no | — | Opacity of the slice |
+| `slices[].label` | `string \| number` | no | — | Plain text for the slice's SVG title |
+| `innerRadius` | `number` | no | `20` | Radius of the inner hole in the normalized `0..100` shape coordinate system |
+| `center` | `object` | no | — | Center properties |
+| `center.color` | `string` | no | — | Color used to fill the center of the donut. If omitted or `transparent`, the center remains transparent |
 
 The stroke defined on the shape is applied to each slice.
 
 The builder skips slices without a positive, finite value. Include at least one such slice to draw the chart.
 
-#### Example
+#### Examples
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'donut',
   slices: [
@@ -111,9 +117,12 @@ Creates a pie chart from a collection of slices.
 
 `pie` accepts the same parameters as [`donut`](#donut) and defaults its inner radius to `0`.
 
-#### Example
+#### Examples
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'pie',
   slices: [
@@ -137,16 +146,19 @@ Creates a closed star outline with evenly spaced outer tips, starting at the top
 
 #### Additional parameters
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `branches` | integer | `5` | Number of branches, greater than or equal to 3. |
-| `innerRadiusRatio` | number | `0.4` | Ratio between the inner and outer radii, strictly between 0 and 1. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `branches` | integer | no | `5` | Number of branches, greater than or equal to 3. |
+| `innerRadiusRatio` | number | no | `0.4` | Ratio between the inner and outer radii, strictly between 0 and 1. |
 
 Increasing `branches` adds more tips and decreases the angle between neighboring tips. The inner radius is the outer radius multiplied by `innerRadiusRatio`. Smaller ratios pull the inner vertices toward the center, creating deeper gaps between the tips. Larger ratios move the inner vertices toward the outer tips' radius, making the outline fuller.
 
 #### Examples
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'star',
   branches: 6,
@@ -183,11 +195,11 @@ Creates a meteorological wind barb representing wind speed.
 
 #### Additional parameters
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `speed` | `number` | no | Wind speed in knots. Defaults to `0` |
-| `direction` | `number` | no | Direction the wind comes from, measured clockwise in degrees from the upward-pointing shaft. Defaults to `0` |
-| `anchorRadius` | `number` | no | Radius of the anchor circle. Defaults to `8`. Set to `0` to omit the circle. |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `speed` | `number` | no | `0` | Wind speed in knots |
+| `direction` | `number` | no | `0` | Direction the wind comes from, measured clockwise in degrees from the upward-pointing shaft |
+| `anchorRadius` | `number` | no | `8` | Radius of the anchor circle. Set to `0` to omit the circle. |
 
 The speed is clamped to zero for negative values and rounded to the nearest multiple of `5` knots.
 
@@ -207,6 +219,9 @@ Use `direction` to orient the wind barb.
 #### Examples
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'wind-barb',
   speed: 25,
@@ -220,6 +235,9 @@ const shape = factory.build({
 A wind barb rotated by 225 degrees:
 
 ```js
+import { ShapeFactory } from '@kalisio/common-graphics'
+
+const factory = new ShapeFactory()
 const shape = factory.build({
   shape: 'wind-barb',
   speed: 25,

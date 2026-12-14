@@ -9,21 +9,19 @@ Utility functions for encoding and decoding binary data.
 
 ## toBase64
 
+Encodes a string, `ArrayBuffer`, or `ArrayBufferView` to a base64 string. Handles UTF-8 strings and large binary buffers safely via chunking.
+
 ### Signature
 
 ```js
 byte.toBase64 (value)
 ```
 
-### Description
-
-Encodes a string, `ArrayBuffer`, or `ArrayBufferView` to a base64 string. Handles UTF-8 strings and large binary buffers safely via chunking.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string \| ArrayBuffer \| ArrayBufferView` | yes | The value to encode |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string \| ArrayBuffer \| ArrayBufferView` | yes | — | The value to encode |
 
 ### Returns
 
@@ -50,21 +48,19 @@ byte.toBase64(new Uint8Array([104, 101, 108, 108, 111]))
 
 ## fromBase64
 
+Decodes a base64 string to a UTF-8 string.
+
 ### Signature
 
 ```js
 byte.fromBase64 (value)
 ```
 
-### Description
-
-Decodes a base64 string to a UTF-8 string.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The base64 string to decode |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The base64 string to decode |
 
 ### Returns
 
@@ -88,21 +84,19 @@ byte.fromBase64('Y2Fmw6k=')
 
 ## fromBase64Bytes
 
+Decodes a base64 string to a `Uint8Array`. Useful when working with binary data such as files or cryptographic keys.
+
 ### Signature
 
 ```js
 byte.fromBase64Bytes (value)
 ```
 
-### Description
-
-Decodes a base64 string to a `Uint8Array`. Useful when working with binary data such as files or cryptographic keys.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The base64 string to decode |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The base64 string to decode |
 
 ### Returns
 
@@ -123,21 +117,19 @@ byte.fromBase64Bytes ('aGVsbG8=')
 
 ## toHex
 
+Encodes an `ArrayBuffer` or `ArrayBufferView` to a lowercase hex string.
+
 ### Signature
 
 ```js
 byte.toHex (value)
 ```
 
-### Description
-
-Encodes an `ArrayBuffer` or `ArrayBufferView` to a lowercase hex string.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `ArrayBuffer \| ArrayBufferView` | yes | The binary data to encode |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `ArrayBuffer \| ArrayBufferView` | yes | — | The binary data to encode |
 
 ### Returns
 
@@ -158,21 +150,19 @@ byte.toHex(new Uint8Array([0, 1, 255]))
 
 ## fromHex
 
+Decodes a hex string to a `Uint8Array`. Accepts both lowercase and uppercase hex characters.
+
 ### Signature
 
 ```js
 byte.fromHex (value)
 ```
 
-### Description
-
-Decodes a hex string to a `Uint8Array`. Accepts both lowercase and uppercase hex characters.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | The hex string to decode |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | The hex string to decode |
 
 ### Returns
 
@@ -196,21 +186,19 @@ byte.fromHex('0001FF')
 
 ## dataUriToBlob
 
+Converts a base64-encoded data URI to a `Blob`. Automatically extracts the MIME type from the URI header.
+
 ### Signature
 
 ```js
 byte.dataUriToBlob(value)
 ```
 
-### Description
-
-Converts a base64-encoded data URI to a `Blob`. Automatically extracts the MIME type from the URI header.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `value` | `string` | yes | A valid base64 data URI (e.g. `data:image/png;base64,...`) |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `value` | `string` | yes | — | A valid base64 data URI (e.g. `data:image/png;base64,...`) |
 
 ### Returns
 

@@ -7,7 +7,13 @@ description: Utility functions for parsing file paths and formatting file sizes.
 
 Utility functions for parsing file paths and formatting file sizes.
 
+## SIZE_UNITS
+
+`file.SIZE_UNITS` maps each supported size unit to its label. The keys and values are `B`, `KB`, `MB` and `GB`.
+
 ## parse
+
+Parses a file path into its components. Supports both Unix and Windows path separators.
 
 ### Signature
 
@@ -15,15 +21,11 @@ Utility functions for parsing file paths and formatting file sizes.
 file.parse(filePath)
 ```
 
-### Description
-
-Parses a file path into its components. Supports both Unix and Windows path separators.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `filePath` | `string` | yes | The file path to parse |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `filePath` | `string` | yes | — | The file path to parse |
 
 ### Returns
 
@@ -66,21 +68,19 @@ file.parse('baz.txt')
 
 ## formatSize
 
+Converts a size in bytes into a human-readable value and unit. The unit is automatically selected based on the magnitude of the value.
+
 ### Signature
 
 ```js
 file.formatSize(bytes)
 ```
 
-### Description
-
-Converts a size in bytes into a human-readable value and unit. The unit is automatically selected based on the magnitude of the value.
-
 ### Parameters
 
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `bytes` | `number` | yes | The size in bytes |
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bytes` | `number` | yes | — | The size in bytes |
 
 ### Returns
 
