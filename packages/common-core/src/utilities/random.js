@@ -1,23 +1,20 @@
-import { assert, is, conform } from '../predicates/index.js'
+import { assert, is, conform, optional } from '../predicates/index.js'
 import { string } from './string.js'
 import { object } from './object.js'
 
 const PASSWORD_CHARSETS = {
-  lowercase: string.charset(/[a-z]/),
-  uppercase: string.charset(/[A-Z]/),
+  letters: string.charset(/[a-zA-Z]/),
   digits: string.charset(/\d/),
-  symbols: string.charset(/[^a-zA-Z\d]/)
+  specials: string.charset(/[^a-zA-Z\d]/)
 }
 
 const PASSWORD_OPTIONS_SCHEMA = {
-  length: is.positiveInteger,
-  lowercase: is.boolean,
-  uppercase: is.boolean,
-  digits: is.boolean,
-  symbols: is.boolean
+  length: optional(is.positiveInteger),
+  digits: optional(is.nonNegativeInteger),
+  specials: optional(is.nonNegativeInteger)
 }
 
-const PASSWORD_DEFAULTS = { length: 20, lowercase: true, uppercase: true, digits: true, symbols: true }
+const PASSWORD_DEFAULTS = { length: 12, digits: 1, specials: 1 }
 
 // Cryptographically secure random index in [0, size)
 function secureIndex (size) {
@@ -28,6 +25,11 @@ function secureIndex (size) {
     globalThis.crypto.getRandomValues(value)
   } while (value[0] >= limit)
   return value[0] % size
+}
+
+// Cryptographically secure draw of count characters among chars
+function draw (chars, count) {
+  return Array.from({ length: count }, () => chars[secureIndex(chars.length)])
 }
 
 export const random = {
@@ -81,18 +83,15 @@ export const random = {
   password (options) {
     const settings = object.defaults(PASSWORD_DEFAULTS, options)
     assert.that(settings, (v) => conform.schema(v, PASSWORD_OPTIONS_SCHEMA), 'invalid password options')
-    const { length } = settings
-    const charsets = Object.keys(PASSWORD_CHARSETS).filter(key => settings[key]).map(key => PASSWORD_CHARSETS[key])
-    assert.that(charsets, is.nonEmptyArray, 'at least one character category must be enabled')
-    assert.that(length, (v) => v >= charsets.length, 'length must be at least the number of enabled character categories')
+    const { length, digits, specials } = settings
+    assert.that(length, (v) => v >= digits + specials, 'length must be greater than or equal to digits plus specials')
     assert.that(globalThis.crypto?.getRandomValues, is.function, 'crypto.getRandomValues is unavailable')
-    const alphabet = charsets.flat()
-    const result = new Array(length)
-    for (let i = 0; i < length; i++) {
-      const chars = charsets[i] ?? alphabet
-      result[i] = chars[secureIndex(chars.length)]
-    }
-    // Secure Fisher-Yates shuffle randomizes the positions of the required characters
+    const result = [
+      ...draw(PASSWORD_CHARSETS.digits, digits),
+      ...draw(PASSWORD_CHARSETS.specials, specials),
+      ...draw(PASSWORD_CHARSETS.letters, length - digits - specials)
+    ]
+    // Secure Fisher-Yates shuffle so that digits and specials do not always come first
     for (let i = result.length - 1; i > 0; i--) {
       const j = secureIndex(i + 1)
       ;[result[i], result[j]] = [result[j], result[i]]

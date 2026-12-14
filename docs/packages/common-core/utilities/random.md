@@ -198,30 +198,36 @@ random.password(options = {})
 
 ### Parameters
 
-| Name | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `length` | Integer | no | `20` | Total number of characters |
-| `lowercase` | Boolean | no | `true` | Enable ASCII lowercase letters (`a-z`) |
-| `uppercase` | Boolean | no | `true` | Enable ASCII uppercase letters (`A-Z`) |
-| `digits` | Boolean | no | `true` | Enable ASCII digits (`0-9`) |
-| `symbols` | Boolean | no | `true` | Enable the 32 printable ASCII punctuation characters |
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `length` | Integer | `12` | Total number of characters |
+| `digits` | Integer | `1` | Exact number of digits |
+| `specials` | Integer | `1` | Exact number of special characters |
 
-The password includes at least one character from each enabled category. Remaining characters are drawn from the combined enabled character sets. Rejection sampling avoids modulo bias, and a secure Fisher-Yates shuffle randomizes character positions.
+Omitted or `undefined` options use their defaults. Unknown options are ignored.
 
 ### Returns
 
-| Type | Description |
-|---|---|
-| `string` | Generated password. |
+A string with exactly `digits` ASCII digits and `specials` characters from the 32 printable ASCII punctuation marks. The remaining characters are ASCII letters (`a-z`, `A-Z`). Spaces are excluded.
 
-### Throws
-
-The optional argument must be a plain object. The length must be a positive integer and category options must be booleans. At least one category must be enabled, and the length must be at least the number of enabled categories.
+Rejection sampling avoids modulo bias, and a secure Fisher-Yates shuffle randomizes character positions.
 
 ### Examples
 
 ```js
-random.password()
-random.password({ length: 24 })
-random.password({ length: 8, lowercase: false, uppercase: false, symbols: false })
+random.password() // 10 letters, 1 digit, 1 special character
+random.password({ length: 20 }) // 18 letters, 1 digit, 1 special character
+random.password({ length: 16, digits: 4, specials: 3 }) // 9 letters, 4 digits, 3 special characters
+random.password({ length: 16, digits: 0, specials: 0 }) // 16 letters
+random.password({ length: 8, digits: 8, specials: 0 }) // 8 digits
+random.password({ length: 12, digits: 6, specials: 6 }) // No letters
 ```
+
+### Validation
+
+- `options` must be a plain object.
+- `length` must be a positive integer.
+- `digits` and `specials` must be non-negative integers.
+- `length` must be greater than or equal to `digits + specials`.
+
+Invalid options throw an error.
