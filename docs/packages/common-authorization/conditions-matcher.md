@@ -5,7 +5,7 @@ description: Supported authorization conditions and matching semantics.
 
 # conditions-matcher
 
-All abilities created with [abilities](./abilities.md) use a common condition matcher. It defines the supported subset of MongoDB queries used by [permissions](./permissions.md) for in-memory evaluation and database filtering.
+All abilities created with [abilities](./utilities/abilities.md) use a common condition matcher. It defines the supported subset of MongoDB queries used by [permissions](./utilities/permissions.md) for in-memory evaluation and database filtering.
 
 The matcher is internal to the package. Use `abilities.create()`, `abilities.createBuilder()` or `abilities.update()` rather than importing it directly.
 
@@ -110,5 +110,5 @@ permissions.can(ability, 'read', 'projects', { published: true })
 ```
 
 ::: warning
-Missing properties are evaluated as missing, not unknown. Use complete resource instances for server-side checks and trusted attributes for contextual conditions. See [permissions](./permissions.md) for the rules governing additional attributes and MongoDB filters.
+Missing properties are evaluated as missing, not unknown. Use complete resource instances for server-side checks and trusted attributes for contextual conditions. See [permissions](./utilities/permissions.md) for the rules governing additional attributes and MongoDB filters.
 :::

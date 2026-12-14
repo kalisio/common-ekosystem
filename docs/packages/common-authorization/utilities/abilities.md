@@ -7,7 +7,7 @@ description: Utility functions for creating and manipulating authorization abili
 
 Utility functions for creating and manipulating CASL abilities.
 
-All abilities share the same [condition matcher](./conditions-matcher.md), supporting MongoDB-style conditions, including the `$and`, `$or` and `$nor` logical operators.
+All abilities share the same [condition matcher](../conditions-matcher.md), supporting MongoDB-style conditions, including the `$and`, `$or` and `$nor` logical operators.
 
 Rule shape and conditions are validated when abilities are created or updated, including in production. Each rule requires an action and an explicit subject, each a non-empty string or an array of non-empty strings. Use `all` for a wildcard subject. When supplied, `fields` follows the same format and `inverted` must be a boolean.
 

@@ -43,4 +43,4 @@ registry.setCurrent('fr')
 getWest() // { label: 'Ouest', symbol: 'O' }
 ```
 
-See [locales](./utilities/locales.md) for catalog lookup, [directions](./foundation/directions.md) for direction labels, and [localized validation messages](./operators/validation-rules.md#localized-messages) for validation codes.
+See [locales](./utilities/locales.md) for catalog lookup, [directions](./foundation/directions.md) for direction labels, and [localized validation messages](./validation-rules.md#localized-messages) for validation codes.

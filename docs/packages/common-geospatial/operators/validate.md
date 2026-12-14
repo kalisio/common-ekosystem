@@ -13,7 +13,7 @@ Validation results use stable codes from `VALIDATION_CODES` and can include erro
 
 Validates a GeoJSON geometry, `Feature`, or `FeatureCollection`.
 
-The set of checks applied depends on the document's coordinate reference system: CRS-independent checks always run, and geodesic checks run only when the root CRS is equivalent to WGS84. See [Coordinate reference systems](./validation-rules.md#coordinate-reference-systems) for how the CRS is resolved.
+The set of checks applied depends on the document's coordinate reference system: CRS-independent checks always run, and geodesic checks run only when the root CRS is equivalent to WGS84. See [Coordinate reference systems](../validation-rules.md#coordinate-reference-systems) for how the CRS is resolved.
 
 ### Signature
 

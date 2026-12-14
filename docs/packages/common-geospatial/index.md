@@ -20,7 +20,7 @@ Use [setup](./setup.md) to register the catalogs for direction labels and valida
 
 ### Geometry validation and repair
 
-[Validate a document](./operators/validate.md) before applying [repairs](./operators/fix.md). The root coordinate system determines which checks apply. The [GeoJSON validation rules](./operators/validation-rules.md) explain the checks, error and warning codes, and how to display localized diagnostics.
+[Validate a document](./operators/validate.md) before applying [repairs](./operators/fix.md). The root coordinate system determines which checks apply. The [GeoJSON validation rules](./validation-rules.md) explain the checks, error and warning codes, and how to display localized diagnostics.
 
 ## Installation
 

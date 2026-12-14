@@ -7,7 +7,7 @@ description: Automatic correction of common GeoJSON geometry issues (winding ord
 
 ## isGeoJsonFixable
 
-Returns whether all errors reported by a GeoJSON validation can be automatically fixed by `fixGeoJson`.
+Returns whether all errors in a [GeoJSON validation report](../validation-rules.md#errors) can be automatically fixed by `fixGeoJson`.
 
 Warnings are ignored.
 

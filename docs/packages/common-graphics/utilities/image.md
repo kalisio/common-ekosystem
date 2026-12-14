@@ -32,7 +32,7 @@ The output formats for `fromSVG` depend on the runtime. In Node.js, `image.SUPPO
 
 Resolves an image source to the native binary representation used by the current environment.
 
-In the browser, an existing `Blob` is returned as-is. String inputs are retrieved using `fetch()` and converted to a `Blob`.
+In the browser, an existing `Blob` is returned as-is. String inputs are retrieved using `fetch()` and converted to a `Blob`. The resolver reads the response body even for HTTP errors. If you need to check the status, fetch the URL yourself, check `response.ok` and pass the resulting blob to `image.resolve()`.
 
 In Node.js, an existing `Buffer` is returned as-is. String inputs are interpreted either as file paths or as base64-encoded data URLs.
 
@@ -54,6 +54,10 @@ image.resolve(img)
 |------|-------------|
 | `Promise<Blob>` (browser) | Resolved image as a Blob |
 | `Promise<Buffer>` (Node.js) | Resolved image as a Buffer |
+
+### Throws
+
+The promise rejects for unsupported input types, failed fetches and unreadable files. On Node.js it also rejects data URLs without a comma or a base64 marker.
 
 ### Examples
 

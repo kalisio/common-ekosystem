@@ -8,7 +8,7 @@ import { withBase } from 'vitepress'
 
 <iframe
   :src="withBase('/examples/geojson-validator/index.html')"
-  title="GeoJSon validator"
+  title="GeoJSON Validator"
   class="example-frame"
 />
 

@@ -17,11 +17,15 @@ setup(options = {})
 
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `logger` | `function` | no | — | Logger factory receiving a category path and returning a logger implementation. |
-| `locales` | `object` | no | — | Options for a new locale manager. Both `default` and `fallback` default to `'en'`. |
-| `locales.bus` | `EventBus` | no | — | Event bus used by the locale manager to emit `locale:changed`. |
+| `options` | `object` | no | `{}` | Shared service configuration. Omitted services keep their current settings. |
+| `options.logger` | `function` | no | — | Logger factory receiving a category path and returning a logger implementation. |
+| `options.locales` | `object` | no | — | [Locale options](./runtime/locales.md#createlocales) for the initial locale, fallback and optional event bus. |
 
-Each defined option configures its corresponding shared service. Supplying `locales` calls [`createLocales()`](./runtime/locales.md#createlocales) and throws `AssertionError` if the manager already exists. Omit `locales` on subsequent calls. Development assertions validate the options object before configuring services.
+When both options are present, `setup()` creates the locale manager before installing the [logger factory](./runtime/logger.md). You can update the logger later by passing only `options.logger`.
+
+## Throws
+
+Passing `options.locales` after the manager has been created throws `AssertionError` and leaves the logger unchanged. Development assertions also check the options before configuring either service.
 
 ## Examples
 

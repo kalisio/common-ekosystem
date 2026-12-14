@@ -12,7 +12,7 @@ description: Permission management for the Kalisio ekosystem
 `@kalisio/common-authorization` provides utilities and models for defining, managing, and evaluating authorization rules across frontend applications, backend services, and MCP servers.
 
 ::: tip
-`common-authorization` builds on [CASL](https://casl.js.org/) and provides a [MongoDB-compatible condition matcher](./utilities/conditions-matcher.md) for consistent permission evaluation and query generation within its supported subset.
+`common-authorization` builds on [CASL](https://casl.js.org/) and provides a [MongoDB-compatible condition matcher](./conditions-matcher.md) for consistent permission evaluation and query generation within its supported subset.
 :::
 
 It is organized around two modules:
@@ -122,7 +122,7 @@ cannot('update', 'projects', { locked: true })
 const ability = build()
 ```
 
-Rules support [MongoDB-style conditions](./utilities/conditions-matcher.md), logical operators, and field-level restrictions. The last applicable rule takes precedence.
+Rules support [MongoDB-style conditions](./conditions-matcher.md), logical operators, and field-level restrictions. The last applicable rule takes precedence.
 
 ### Evaluating permissions
 

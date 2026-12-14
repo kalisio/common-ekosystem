@@ -41,14 +41,14 @@ These options control playback and event timing.
 | `speed` | `number` | no | `1` | Finite nonzero multiplier; negative values reverse simulated time. Realtime requires `1`. |
 | `tickInterval` | `number` | no | `1000` | Integer from 0 to 2147483647 in real milliseconds. Zero disables the periodic timer. |
 | `window` | `object \| null` | no | `null` | `{ start, end }` offsets relative to the current instant, as ISO duration strings or `Duration` instances. |
-| `bounds` | `object \| null` | no | `null` | `{ start, end }` instants restricting playback. |
+| `bounds` | `object \| null` | no | `null` | `{ start, end }` instants restricting playback. The end must be strictly later than the start, even when looping is disabled. |
 | `loop` | `boolean` | no | `false` | Wrap at bounds rather than end; requires nonempty bounds. |
 
 `window` uses **time-based** ISO 8601 durations, such as `-PT3H` and `PT0S`. Calendar offsets (`P1D`, `P1M`, etc.) are not supported. Offsets must be ordered. The `bounds` range is half-open, `[start, end)`. With looping disabled, reaching `end` or crossing below `start` ends playback and leaves the clock at the corresponding bound.
 
 ### Throws
 
-`TypeError` for invalid option shapes or types; `RangeError` for invalid modes, speed, timezone, window, bounds, or starting time.
+`TypeError` for invalid option shapes or types; `RangeError` for unknown option names or invalid modes, speed, tick intervals, timezone, window, bounds or starting time.
 
 ### Examples
 
@@ -179,7 +179,7 @@ clock.dispose()
 
 ### configure
 
-Validates and applies partial configuration changes without replacing the instance. `undefined` values leave options unchanged; `window: null` or `bounds: null` clear those options. Validation failure keeps the previous configuration. A valid reconfiguration of an ended clock preserves its ended status. A successful change emits `change`, and may emit `end` if new bounds are reached.
+Validates and applies partial configuration changes without replacing the instance. `undefined` values leave options unchanged; `window: null` or `bounds: null` clear those options. Switching to `realtime` without specifying a speed resets the speed to `1`. Setting a speed other than `1` without specifying a mode selects `simulated`. Validation failure keeps the previous configuration. A valid reconfiguration of an ended clock preserves its ended status. A successful change emits `change`, and may emit `end` if new bounds are reached.
 
 #### Signature
 

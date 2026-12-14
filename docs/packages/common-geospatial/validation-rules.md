@@ -5,7 +5,7 @@ description: Coordinate systems, geometry checks and diagnostic codes for GeoJSO
 
 # GeoJSON validation rules
 
-Use the diagnostics from [validateGeoJson](./validate.md#validategeojson) to decide whether to accept a document or try [repairing it](./fix.md).
+Use the diagnostics from [validateGeoJson](./operators/validate.md#validategeojson) to decide whether to accept a document or try [repairing it](./operators/fix.md).
 
 ## Coordinate reference systems
 
@@ -115,7 +115,7 @@ These three related codes split by the object being checked:
 
 Validation results intentionally contain stable codes instead of localized messages.
 
-Initialize the catalogs with [setup](../setup.md), then resolve the preferred validation message with [locales.getMessages](../utilities/locales.md#getmessages). This example uses the current locale from `common-core`.
+Initialize the catalogs with [setup](./setup.md), then resolve the preferred validation message with [locales.getMessages](./utilities/locales.md#getmessages). This example uses the current locale from `common-core`.
 
 ```js
 import { getLocales } from '@kalisio/common-core/runtime'

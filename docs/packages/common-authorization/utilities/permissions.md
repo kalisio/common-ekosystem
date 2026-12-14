@@ -80,7 +80,7 @@ Type-level checks and checks on partial subjects are useful for user interface d
 
 Resource-level authorization requires all relevant subject properties. Field-level restrictions must also be checked when applicable.
 
-Missing properties are evaluated as absent. Conditions such as `$exists: false`, `$ne`, or `$nin` can match partial subjects; an applicable deny rule may also be missed. Use trusted attributes and complete resource instances. See [conditions-matcher](./conditions-matcher.md).
+Missing properties are evaluated as absent. Conditions such as `$exists: false`, `$ne`, or `$nin` can match partial subjects; an applicable deny rule may also be missed. Use trusted attributes and complete resource instances. See [conditions-matcher](../conditions-matcher.md).
 :::
 
 ### Signature
