@@ -1,6 +1,6 @@
 ---
 title: Clock
-description: Runtime clock supporting realtime and simulated time, temporal windows, bounds, and events.
+description: Clock supporting realtime and simulated time, temporal windows, bounds, and events.
 ---
 
 # Clock

@@ -1,8 +1,8 @@
 import { is } from '@kalisio/common-core/predicates'
 import { EventBus } from '@kalisio/common-core/runtime'
-import { DateTime } from '../models/date-time.js'
-import { Duration } from '../models/duration.js'
-import { TimeRange } from '../models/time-range.js'
+import { DateTime } from './date-time.js'
+import { Duration } from './duration.js'
+import { TimeRange } from './time-range.js'
 import { timezone } from '../utilities/timezone.js'
 
 const DEFAULT_CONFIG = {

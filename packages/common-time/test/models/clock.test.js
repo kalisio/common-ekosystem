@@ -1,5 +1,4 @@
-import { DateTime, TimeRange } from '../../src/models/index.js'
-import { Clock } from '../../src/runtime/index.js'
+import { Clock, DateTime, TimeRange } from '../../src/models/index.js'
 
 const NOW = '2026-11-20T12:00:00.000Z'
 const BOUNDS = { start: '2026-11-20T12:00:00.000Z', end: '2026-11-20T14:00:00.000Z' }

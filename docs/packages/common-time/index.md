@@ -14,8 +14,8 @@ description: Time utilities for the Kalisio ekosystem
 It is organized around three modules:
 
 - [utilities](./utilities/date.md) — Stateless helpers for dates, durations, timezones, and time series.
-- [models](./models/date-time.md) — Immutable temporal values and ranges.
-- [runtime](./runtime/clock.md) — Clocks, event listeners, and locale integration.
+- [models](./models/date-time.md) — Immutable temporal values and ranges, and the clock.
+- [runtime](./runtime/locales.md) — Locale integration.
 
 To enable localized parsing or formatting, initialize the common-core locale registry and [register the time locale resources](./runtime/locales.md).
 
@@ -25,7 +25,7 @@ The API uses native JavaScript values, ISO 8601 strings, and the temporal models
 
 A [DateTime](./models/date-time.md) represents an instant in a timezone. A [TimeRange](./models/time-range.md) includes its start and excludes its end, so adjacent ranges can share a boundary. Its elapsed [Duration](./models/duration.md) can vary across daylight saving transitions.
 
-The [Clock](./runtime/clock.md) follows real time or simulates playback. Its window moves with the current instant, while its bounds limit playback. [Time series utilities](./utilities/time-series.md) locate samples around a given instant in an ascending series.
+The [Clock](./models/clock.md) follows real time or simulates playback. Its window moves with the current instant, while its bounds limit playback. [Time series utilities](./utilities/time-series.md) locate samples around a given instant in an ascending series.
 
 ## Installation
 
@@ -90,7 +90,7 @@ Operations on temporal models return new instances without modifying the origina
 
 ### Using a clock
 
-Use [Clock](./runtime/clock.md) to manage application time, either in realtime or simulated mode.
+Use [Clock](./models/clock.md) to manage application time, either in realtime or simulated mode.
 
 Clocks support configurable playback speed, temporal windows, bounds, looping, and event notifications.
 
