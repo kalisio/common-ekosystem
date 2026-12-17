@@ -27,12 +27,12 @@ describe('locales.getMessages', () => {
 
     expect(locales.getMessages('fr')).toBe(custom)
   })
-  it('maps registered locale codes to their resolved catalogs when called without a code', () => {
+  it('maps registered locale codes to their resolved catalogs when called without a code', async () => {
     createLocales()
     const registry = getLocales()
     registry.register('fr-CA')
     setup()
-    registry.setCurrent('fr-CA')
+    await registry.setCurrent('fr-CA')
 
     expect(locales.getMessages()).toEqual({
       en: locales.getMessages('en'),

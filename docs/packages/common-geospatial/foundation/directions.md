@@ -82,7 +82,7 @@ getSouth()   // { label: 'South', symbol: 'S' }
 getEast()    // { label: 'East', symbol: 'E' }
 getWest()    // { label: 'West', symbol: 'W' }
 
-getLocales().setCurrent('fr')
+await getLocales().setCurrent('fr')
 getWest()    // { label: 'Ouest', symbol: 'O' }
 ```
 
@@ -116,7 +116,7 @@ isValidDirection('North')  // true
 isValidDirection('north')  // true
 isValidDirection('X')      // false
 
-getLocales().setCurrent('fr')
+await getLocales().setCurrent('fr')
 isValidDirection('O')      // true — current locale (Ouest)
 isValidDirection('W')      // true — English is registered
 ```
@@ -158,7 +158,7 @@ isSouth('S')       // true
 isEast('E')        // true
 isWest('W')        // true
 
-getLocales().setCurrent('fr')
+await getLocales().setCurrent('fr')
 isWest('O')        // true — current locale (Ouest)
 isWest('W')        // true — English is registered
 ```
@@ -197,7 +197,7 @@ getDirectionAxis('S')   // 'LAT'
 getDirectionAxis('E')   // 'LON'
 getDirectionAxis('W')   // 'LON'
 
-getLocales().setCurrent('fr')
+await getLocales().setCurrent('fr')
 getDirectionAxis('O')   // 'LON' — Ouest
 ```
 

@@ -17,7 +17,7 @@ It is organized around three modules:
 - [models](./models/date-time.md) — Immutable temporal values and ranges, and the clock.
 - [runtime](./runtime/locales.md) — Locale integration.
 
-To enable localized parsing or formatting, initialize the common-core locale registry and [register the time locale resources](./runtime/locales.md).
+To make dates follow the locale of the application, create the common-core locales and call [setup](./setup.md).
 
 The API uses native JavaScript values, ISO 8601 strings, and the temporal models below.
 
@@ -52,8 +52,9 @@ import {
   DateTime, Duration, TimeRange,
   date, duration, timezone, timeSeries,
   Clock,
-  registerTimeLocales, loadTimeLocale
+  getTimeLocale
 } from '@kalisio/common-time'
+import { setup } from '@kalisio/common-time/setup'
 ```
 
 ## Usage

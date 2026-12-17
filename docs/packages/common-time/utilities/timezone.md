@@ -319,7 +319,7 @@ timezone.format(name, at, pattern, options)
 | `name` | `string` | yes | — | IANA timezone name or link. |
 | `at` | `Date \| number \| string` | no | — | Native date, millisecond timestamp, or strict ISO 8601 string. Defaults to the current time. |
 | `pattern` | `string` | no | `Z` | Non-blank formatting pattern |
-| `options.locale` | `string` | no | `en` | Loaded [Moment locale](../runtime/locales.md) |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 ### Returns
 

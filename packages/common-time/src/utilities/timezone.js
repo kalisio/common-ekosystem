@@ -1,5 +1,6 @@
 import { is } from '@kalisio/common-core/predicates'
 import moment from 'moment-timezone'
+import { getTimeLocale } from '../runtime/locales.js'
 
 function isValid (value) {
   if (!is.string(value)) return false
@@ -67,7 +68,7 @@ function abbreviation (name, at = Date.now()) {
   return atMoment(name, at).zoneAbbr()
 }
 
-function format (name, at = Date.now(), pattern = 'Z', { locale = 'en' } = {}) {
+function format (name, at = Date.now(), pattern = 'Z', { locale = getTimeLocale() } = {}) {
   if (!is.nonEmptyString(pattern)) {
     throw new TypeError('Date format must be a non-empty string')
   }

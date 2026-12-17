@@ -56,8 +56,8 @@ describe('DD', () => {
   })
 
   describe('from string', () => {
-    beforeEach(() => {
-      getLocales().setCurrent('fr')
+    beforeEach(async () => {
+      await getLocales().setCurrent('fr')
     })
     it('should parse a signed negative value', () => {
       const dd = DD('-48.8566')

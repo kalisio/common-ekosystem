@@ -56,8 +56,8 @@ describe('DMS', () => {
   })
 
   describe('from string', () => {
-    beforeEach(() => {
-      getLocales().setCurrent('fr')
+    beforeEach(async () => {
+      await getLocales().setCurrent('fr')
     })
     it('should parse a signed value', () => {
       const dms = DMS("-48°51'23.76\"")

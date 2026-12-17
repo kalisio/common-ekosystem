@@ -46,5 +46,5 @@ getEventBus().on('locale:changed', ({ data }) => {
 getLogger('app').info('Application ready')
 const locales = getLocales()
 locales.register('fr', { label: 'Français' })
-locales.setCurrent('fr')
+await locales.setCurrent('fr')
 ```

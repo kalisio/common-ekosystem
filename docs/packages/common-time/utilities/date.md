@@ -44,7 +44,7 @@ date.parse(value, options)
 | `options` | `object` | no | — | Parsing options. |
 | `options.format` | `string` | no | — | Custom Moment parsing format. Defaults to strict ISO 8601 parsing. |
 | `options.timezone` | `string` | no | `UTC` | IANA timezone used to interpret local date strings |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale used by locale-sensitive format tokens |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale used by locale-sensitive format tokens |
 
 ### Returns
 
@@ -93,7 +93,7 @@ date.parse('invalid')
 
 Formats a date in the specified timezone and locale using Moment formatting tokens.
 
-The default format is `YYYY-MM-DDTHH:mm:ss.SSSZ`. The default timezone is UTC and the default locale is English.
+The default format is `YYYY-MM-DDTHH:mm:ss.SSSZ`. The default timezone is UTC and the default locale is the current [time locale](../runtime/locales.md).
 
 The requested [locale](../runtime/locales.md) must already be loaded in Moment.
 
@@ -111,7 +111,7 @@ date.format(value, pattern, options)
 | `pattern` | `string` | no | `YYYY-MM-DDTHH:mm:ss.SSSZ` | Moment formatting pattern |
 | `options` | `object` | no | — | Formatting options. |
 | `options.timezone` | `string` | no | `UTC` | IANA timezone |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 ### Returns
 
@@ -142,7 +142,7 @@ date.format('2026-11-20T13:00:00Z', 'HH:mm z', {
 })
 // '14:00 CET'
 
-// Load French as shown in Time locales before running this example.
+// French is loaded by the setup.
 date.format('2026-11-20T13:00:00Z', 'dddd D MMMM', {
   locale: 'fr'
 })
@@ -333,7 +333,7 @@ date.startOf(value, unit, options)
 | `unit` | `string` | yes | — | Calendar or time unit. |
 | `options` | `object` | no | — | Calculation options. |
 | `options.timezone` | `string` | no | `UTC` | IANA timezone |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 Supported units: `year`, `quarter`, `month`, `week`, `isoWeek`, `day`, `date`, `hour`, `minute`, `second`, and `millisecond`.
 
@@ -362,7 +362,7 @@ date.startOf('2026-11-20T13:00:00Z', 'month').toISOString()
 date.startOf('2026-11-20T13:00:00Z', 'isoWeek').toISOString()
 // '2026-11-16T00:00:00.000Z'
 
-// Load French as shown in Time locales before running this example.
+// French is loaded by the setup.
 date.startOf('2026-11-20T13:00:00Z', 'week', {
   locale: 'fr'
 }).toISOString()
@@ -389,7 +389,7 @@ date.endOf(value, unit, options)
 | `unit` | `string` | yes | — | Calendar or time unit. |
 | `options` | `object` | no | — | Calculation options. |
 | `options.timezone` | `string` | no | `UTC` | IANA timezone |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 ### Returns
 
@@ -416,7 +416,7 @@ date.endOf('2026-11-20T13:00:00Z', 'month').toISOString()
 date.endOf('2028-02-10T12:00:00Z', 'month').toISOString()
 // '2028-02-29T23:59:59.999Z'
 
-// Load French as shown in Time locales before running this example.
+// French is loaded by the setup.
 date.endOf('2026-11-20T13:00:00Z', 'week', {
   locale: 'fr'
 }).toISOString()

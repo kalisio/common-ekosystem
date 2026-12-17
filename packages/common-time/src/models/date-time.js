@@ -78,15 +78,15 @@ export class DateTime {
     }), { timezone: this.#timezone })
   }
 
-  /** Weeks follow the locale: Sunday in English, the default, Monday in French. */
-  startOf (unit, { locale = 'en' } = {}) {
+  /** Weeks follow the locale: Sunday in English, Monday in French. The current time locale by default. */
+  startOf (unit, { locale } = {}) {
     return new DateTime(date.startOf(this.#timestamp, unit, {
       timezone: this.#timezone,
       locale
     }), { timezone: this.#timezone })
   }
 
-  endOf (unit, { locale = 'en' } = {}) {
+  endOf (unit, { locale } = {}) {
     return new DateTime(date.endOf(this.#timestamp, unit, {
       timezone: this.#timezone,
       locale
@@ -116,7 +116,7 @@ export class DateTime {
     return this.#timestamp === other.#timestamp
   }
 
-  format (pattern, { locale = 'en' } = {}) {
+  format (pattern, { locale } = {}) {
     return date.format(this.#timestamp, pattern, {
       timezone: this.#timezone,
       locale

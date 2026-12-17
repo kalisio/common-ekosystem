@@ -14,8 +14,8 @@ import {
 
 const { DD, DDM, DMS, DDM_AERO } = COORDINATE_MODELS
 
-beforeEach(() => {
-  getLocales().setCurrent('en')
+beforeEach(async () => {
+  await getLocales().setCurrent('en')
 })
 
 describe('truncateCoordinate', () => {
@@ -146,8 +146,8 @@ describe('guessCoordinateAxis', () => {
     const result = guessCoordinateAxis(90)
     expect(result).toBeUndefined()
   })
-  it('should work with french locale directions', () => {
-    getLocales().setCurrent('fr')
+  it('should work with french locale directions', async () => {
+    await getLocales().setCurrent('fr')
     expect(guessCoordinateAxis(48, 'O')).toBe(AXES.LONGITUDE)
     expect(guessCoordinateAxis(48, 'Nord')).toBe(AXES.LATITUDE)
   })

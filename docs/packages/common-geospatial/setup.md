@@ -39,7 +39,7 @@ const registry = createLocales({ default: 'en', fallback: 'en' })
 registry.register('fr')
 setup()
 
-registry.setCurrent('fr')
+await registry.setCurrent('fr')
 getWest() // { label: 'Ouest', symbol: 'O' }
 ```
 

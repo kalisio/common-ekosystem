@@ -55,14 +55,14 @@ describe('setup', () => {
     expect(getLocales().getCurrent()).toBe('en')
     expect([...getLocales().list()]).toEqual(['en'])
   })
-  it('configures a logger and locales notifying the event bus', () => {
+  it('configures a logger and locales notifying the event bus', async () => {
     const implementation = { debug: vi.fn() }
     setup({ locales: { default: 'fr', fallback: 'en' }, logger: () => implementation })
     const listener = vi.fn()
     getEventBus().on('locale:changed', listener)
     expect(getLocales().getCurrent()).toBe('fr')
     expect([...getLocales().list()]).toEqual(['fr', 'en'])
-    getLocales().setCurrent('en')
+    await getLocales().setCurrent('en')
     expect(listener).toHaveBeenCalledWith(expect.objectContaining({
       type: 'locale:changed',
       data: { locale: 'en', previous: 'fr' }

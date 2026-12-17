@@ -7,7 +7,7 @@ description: Shared runtime management of supported locales and localized resour
 
 `Locales` manages supported locale codes, the current locale, locale resolution, and localized resource contributions. Locale codes are normalized with `Intl.getCanonicalLocales()` (BCP 47).
 
-Create the shared manager once at application startup with `createLocales(options)` or [`setup({ locales: options })`](../setup.md). Calling `setup()` without locale options leaves the manager unchanged. Packages retrieve it with `getLocales()` and contribute resources by namespace.
+Create the shared manager once at application startup with `createLocales(options)` or [`setup({ locales: options })`](../setup.md). Calling `setup()` without locale options leaves the manager unchanged. Packages retrieve it with `getLocales()`, contribute resources by namespace, and register a handler when they must prepare data before the locale changes.
 
 ## createLocales
 
@@ -107,14 +107,18 @@ locales.getCurrent()
 
 ## setCurrent
 
-Selects a previously registered locale. Throws `RangeError` for an unknown locale. Does nothing if the locale is already current.
+Selects a previously registered locale. Does nothing if the locale is already current.
+
+The change is all or nothing. The [handlers](#registerhandler) prepare the new locale in parallel, and the current locale switches only once all of them have succeeded. Until then, `getCurrent()` returns the previous locale. If a handler fails, the current locale is kept and nothing is emitted.
+
+Only one change can run at a time, so that a slow change cannot end on a locale that is not the last one requested. A user interface typically disables its locale selection until the change completes.
 
 When the [event bus of the application](./event-bus.md) exists, a successful change emits `locale:changed` on it with data `{ locale, previous }`. Listeners receive the standard event envelope `{ type, timestamp, data }`. The bus is looked up at each change, so it may be created after the locales. Without a bus, the locale changes without emitting an event.
 
 ### Signature
 
 ```js
-locales.setCurrent(code)
+await locales.setCurrent(code)
 ```
 
 ### Parameters
@@ -122,6 +126,16 @@ locales.setCurrent(code)
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `code` | `string` | yes | — | Locale tag. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `Promise<void>` | Resolves once the locale has switched, or immediately if it is already current. |
+
+### Throws
+
+Rejects with `RangeError` for an unknown locale, with `Error` while another change is in progress, and with the error of the first failing handler.
 
 ## getFallback
 
@@ -168,7 +182,7 @@ locales.resolve('fr-CA') // 'fr'
 locales.resolve('de', 'fr-FR') // 'fr'
 locales.resolve('de') // 'en'
 
-locales.setCurrent('fr')
+await locales.setCurrent('fr')
 locales.getCurrent() // 'fr'
 locales.getFallback() // 'en'
 ```
@@ -234,6 +248,72 @@ locales.getResources('messages', 'fr-CA')
 // ]
 ```
 
+## registerHandler
+
+Registers the handler of a package under a non-empty namespace. A handler prepares a locale, for instance by loading its resources, before the locale becomes current. It receives the normalized locale code and may return a promise. It must not switch any state itself: packages read `getCurrent()` when they use the locale.
+
+The handler is called immediately for the current locale, then for each new locale before it becomes current. If this first call fails, the handler is removed and the promise rejects.
+
+Register handlers during the setup of the packages, before the application lets the locale change. A namespace accepts a single handler.
+
+### Signature
+
+```js
+await locales.registerHandler(namespace, handler)
+```
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `namespace` | `string` | yes | — | Non-empty package namespace. |
+| `handler` | `function` | yes | — | `(code) => void \| Promise<void>`, called with the locale to prepare. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `Promise<void>` | Resolves once the current locale has been prepared. |
+
+### Throws
+
+Rejects if the namespace already has a handler, or with the error of the first call. Development assertions reject an empty namespace and a handler that is not a function.
+
+### Examples
+
+```js
+const formats = new Map()
+
+await locales.registerHandler('my-package', async code => {
+  if (!formats.has(code)) formats.set(code, await loadFormats(code))
+})
+
+await locales.setCurrent('fr')
+formats.get(locales.getCurrent())
+```
+
+## unregisterHandler
+
+Removes the handler of a namespace. A change already in progress still calls it.
+
+### Signature
+
+```js
+locales.unregisterHandler(namespace)
+```
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `namespace` | `string` | yes | — | Non-empty package namespace. |
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `boolean` | `true` if a handler was removed, `false` if the namespace had none. |
+
 ## getLocales
 
 Retrieves the manager created at startup.
@@ -267,7 +347,7 @@ getEventBus().on('locale:changed', ({ data }) => {
 
 const locales = getLocales()
 locales.register('fr', { label: 'Français' })
-locales.setCurrent('fr')
+await locales.setCurrent('fr')
 ```
 
 Locale changes are notified on the event bus shared by the packages. See [event bus](./event-bus.md) and [setup](../setup.md).

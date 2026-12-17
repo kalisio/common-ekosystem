@@ -57,8 +57,8 @@ describe('DDM', () => {
   })
 
   describe('from string', () => {
-    beforeEach(() => {
-      getLocales().setCurrent('fr')
+    beforeEach(async () => {
+      await getLocales().setCurrent('fr')
     })
     it('should parse a signed value', () => {
       const ddm = DDM("-48°51.396'")

@@ -16,8 +16,8 @@ import {
 } from '../../src/foundation/directions.js'
 import { AXES } from '../../src/foundation/axes.js'
 
-beforeEach(() => {
-  getLocales().setCurrent('en')
+beforeEach(async () => {
+  await getLocales().setCurrent('en')
 })
 
 describe('getDirections', () => {
@@ -42,8 +42,8 @@ describe('getDirections', () => {
   it('should throw if axis is not a valid axis', () => {
     expect(() => getDirections('UNKNOWN')).toThrow()
   })
-  it('should reflect locale change', () => {
-    getLocales().setCurrent('fr')
+  it('should reflect locale change', async () => {
+    await getLocales().setCurrent('fr')
     const result = getDirections(AXES.LONGITUDE)
     expect(result.some(d => d.symbol === 'O')).toBe(true)
   })
@@ -54,8 +54,8 @@ describe('getNorth', () => {
     expect(getNorth().symbol).toBe('N')
     expect(getNorth().label).toBe('North')
   })
-  it('should return the NORTH direction object in french', () => {
-    getLocales().setCurrent('fr')
+  it('should return the NORTH direction object in french', async () => {
+    await getLocales().setCurrent('fr')
     expect(getNorth().symbol).toBe('N')
     expect(getNorth().label).toBe('Nord')
   })
@@ -66,8 +66,8 @@ describe('getSouth', () => {
     expect(getSouth().symbol).toBe('S')
     expect(getSouth().label).toBe('South')
   })
-  it('should return the SOUTH direction object in french', () => {
-    getLocales().setCurrent('fr')
+  it('should return the SOUTH direction object in french', async () => {
+    await getLocales().setCurrent('fr')
     expect(getSouth().symbol).toBe('S')
     expect(getSouth().label).toBe('Sud')
   })
@@ -78,8 +78,8 @@ describe('getEast', () => {
     expect(getEast().symbol).toBe('E')
     expect(getEast().label).toBe('East')
   })
-  it('should return the EAST direction object in french', () => {
-    getLocales().setCurrent('fr')
+  it('should return the EAST direction object in french', async () => {
+    await getLocales().setCurrent('fr')
     expect(getEast().symbol).toBe('E')
     expect(getEast().label).toBe('Est')
   })
@@ -90,8 +90,8 @@ describe('getWest', () => {
     expect(getWest().symbol).toBe('W')
     expect(getWest().label).toBe('West')
   })
-  it('should return the WEST direction object in french', () => {
-    getLocales().setCurrent('fr')
+  it('should return the WEST direction object in french', async () => {
+    await getLocales().setCurrent('fr')
     expect(getWest().symbol).toBe('O')
     expect(getWest().label).toBe('Ouest')
   })
@@ -119,13 +119,13 @@ describe('isValidDirection', () => {
     expect(isValidDirection('O')).toBe(true)
     expect(isValidDirection('Ouest')).toBe(true)
   })
-  it('should recognize french symbols and labels', () => {
-    getLocales().setCurrent('fr')
+  it('should recognize french symbols and labels', async () => {
+    await getLocales().setCurrent('fr')
     expect(isValidDirection('O')).toBe(true)
     expect(isValidDirection('Ouest')).toBe(true)
   })
-  it('should still accept W in french locale', () => {
-    getLocales().setCurrent('fr')
+  it('should still accept W in french locale', async () => {
+    await getLocales().setCurrent('fr')
     expect(isValidDirection('W')).toBe(true)
   })
   it('should return false for an unknown direction', () => {
@@ -149,8 +149,8 @@ describe('isNorth', () => {
   it('should recognize french label Nord in english locale', () => {
     expect(isNorth('Nord')).toBe(true)
   })
-  it('should return true for french label Nord', () => {
-    getLocales().setCurrent('fr')
+  it('should return true for french label Nord', async () => {
+    await getLocales().setCurrent('fr')
     expect(isNorth('Nord')).toBe(true)
   })
   it('should be case insensitive', () => {
@@ -174,8 +174,8 @@ describe('isSouth', () => {
   it('should return true for label South', () => {
     expect(isSouth('South')).toBe(true)
   })
-  it('should return true for french label Sud', () => {
-    getLocales().setCurrent('fr')
+  it('should return true for french label Sud', async () => {
+    await getLocales().setCurrent('fr')
     expect(isSouth('Sud')).toBe(true)
   })
   it('should return false for other directions', () => {
@@ -195,8 +195,8 @@ describe('isEast', () => {
   it('should return true for label East', () => {
     expect(isEast('East')).toBe(true)
   })
-  it('should return true for french label Est', () => {
-    getLocales().setCurrent('fr')
+  it('should return true for french label Est', async () => {
+    await getLocales().setCurrent('fr')
     expect(isEast('Est')).toBe(true)
   })
   it('should return false for other directions', () => {
@@ -219,16 +219,16 @@ describe('isWest', () => {
   it('should recognize french symbol O in english locale', () => {
     expect(isWest('O')).toBe(true)
   })
-  it('should return true for french symbol O', () => {
-    getLocales().setCurrent('fr')
+  it('should return true for french symbol O', async () => {
+    await getLocales().setCurrent('fr')
     expect(isWest('O')).toBe(true)
   })
-  it('should return true for french label Ouest', () => {
-    getLocales().setCurrent('fr')
+  it('should return true for french label Ouest', async () => {
+    await getLocales().setCurrent('fr')
     expect(isWest('Ouest')).toBe(true)
   })
-  it('should still accept W in french locale', () => {
-    getLocales().setCurrent('fr')
+  it('should still accept W in french locale', async () => {
+    await getLocales().setCurrent('fr')
     expect(isWest('W')).toBe(true)
   })
   it('should return false for other directions', () => {
@@ -260,8 +260,8 @@ describe('getDirectionAxis', () => {
   it('should return LATITUDE for North label', () => {
     expect(getDirectionAxis('North')).toBe(AXES.LATITUDE)
   })
-  it('should work with french locale', () => {
-    getLocales().setCurrent('fr')
+  it('should work with french locale', async () => {
+    await getLocales().setCurrent('fr')
     expect(getDirectionAxis('O')).toBe(AXES.LONGITUDE)
     expect(getDirectionAxis('Nord')).toBe(AXES.LATITUDE)
   })
@@ -279,9 +279,9 @@ describe('getDirectionSymbols', () => {
     expect(getDirectionSymbols(AXES.LATITUDE).sort()).toEqual(['N', 'S'])
     expect(getDirectionSymbols(AXES.LONGITUDE).sort()).toEqual(['E', 'O', 'W'])
   })
-  it('should return the same symbols after a locale change', () => {
+  it('should return the same symbols after a locale change', async () => {
     const symbols = getDirectionSymbols().sort()
-    getLocales().setCurrent('fr')
+    await getLocales().setCurrent('fr')
     expect(getDirectionSymbols().sort()).toEqual(symbols)
   })
   it('should remove duplicate symbols across locales', () => {
@@ -304,8 +304,8 @@ describe('getDirectionPattern', () => {
     expect(getDirectionPattern(AXES.LATITUDE).split('|').sort()).toEqual(['N', 'S'])
     expect(getDirectionPattern(AXES.LONGITUDE).split('|').sort()).toEqual(['E', 'O', 'W'])
   })
-  it('should include all registered locale symbols after a locale change', () => {
-    getLocales().setCurrent('fr')
+  it('should include all registered locale symbols after a locale change', async () => {
+    await getLocales().setCurrent('fr')
     expect(getDirectionPattern(AXES.LONGITUDE).split('|').sort()).toEqual(['E', 'O', 'W'])
   })
   it('should return an empty pattern for altitude axis', () => {

@@ -52,8 +52,8 @@ describe('DDMAero', () => {
   })
 
   describe('from string', () => {
-    beforeEach(() => {
-      getLocales().setCurrent('fr')
+    beforeEach(async () => {
+      await getLocales().setCurrent('fr')
     })
     it('should parse a latitude string', () => {
       const ddm = DDMAero('48510N')

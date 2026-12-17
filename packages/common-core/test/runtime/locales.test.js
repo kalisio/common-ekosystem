@@ -66,12 +66,12 @@ describe('Locales', () => {
   })
 
   describe('setCurrent', () => {
-    it('switches to a registered locale and notifies the global event bus', () => {
+    it('switches to a registered locale and notifies the global event bus', async () => {
       const bus = createEventBus()
       const listener = vi.fn()
       bus.on('locale:changed', listener)
       const locales = setup(['fr'])
-      locales.setCurrent('fr')
+      await locales.setCurrent('fr')
       expect(locales.getCurrent()).toBe('fr')
       expect(listener).toHaveBeenCalledWith({
         type: 'locale:changed',
@@ -79,35 +79,154 @@ describe('Locales', () => {
         data: { locale: 'fr', previous: 'en' }
       })
     })
-    it('notifies a global event bus created after the locales', () => {
+    it('notifies a global event bus created after the locales', async () => {
       const locales = setup(['fr'])
       const listener = vi.fn()
       createEventBus().on('locale:changed', listener)
-      locales.setCurrent('fr')
+      await locales.setCurrent('fr')
       expect(listener).toHaveBeenCalledTimes(1)
     })
-    it('normalizes the code before lookup', () => {
+    it('normalizes the code before lookup', async () => {
       const locales = setup(['fr-CA'])
-      locales.setCurrent('FR-ca')
+      await locales.setCurrent('FR-ca')
       expect(locales.getCurrent()).toBe('fr-CA')
     })
-    it('does not notify when the locale is unchanged', () => {
+    it('does not notify when the locale is unchanged', async () => {
       const bus = createEventBus()
       const listener = vi.fn()
       bus.on('locale:changed', listener)
       const locales = setup([])
-      locales.setCurrent('en')
+      await locales.setCurrent('en')
       expect(listener).not.toHaveBeenCalled()
     })
-    it('works without a global event bus', () => {
+    it('works without a global event bus', async () => {
       const locales = setup([], { default: 'en', fallback: 'fr' })
-      expect(() => locales.setCurrent('fr')).not.toThrow()
+      await expect(locales.setCurrent('fr')).resolves.toBeUndefined()
       expect(locales.getCurrent()).toBe('fr')
     })
-    it('rejects an unregistered locale, even when its parent is registered', () => {
+    it('rejects an unregistered locale, even when its parent is registered', async () => {
       const locales = setup(['fr'])
-      expect(() => locales.setCurrent('fr-CA')).toThrow(RangeError)
+      await expect(locales.setCurrent('fr-CA')).rejects.toThrow(RangeError)
       expect(locales.getCurrent()).toBe('en')
+    })
+    it('keeps the current locale until the handlers have prepared the new one', async () => {
+      const locales = setup(['fr'])
+      let prepare
+      await locales.registerHandler('time', code => code === 'fr' ? new Promise(resolve => { prepare = resolve }) : undefined)
+      const change = locales.setCurrent('fr')
+      await vi.waitFor(() => expect(prepare).toBeTypeOf('function'))
+      expect(locales.getCurrent()).toBe('en')
+      prepare()
+      await change
+      expect(locales.getCurrent()).toBe('fr')
+    })
+    it('calls every handler with the new locale', async () => {
+      const locales = setup(['fr-CA'])
+      const time = vi.fn()
+      const geospatial = vi.fn(async () => {})
+      await locales.registerHandler('time', time)
+      await locales.registerHandler('geospatial', geospatial)
+      await locales.setCurrent('fr-ca')
+      expect(time).toHaveBeenLastCalledWith('fr-CA')
+      expect(geospatial).toHaveBeenLastCalledWith('fr-CA')
+    })
+    it('does not call the handlers when the locale is unchanged', async () => {
+      const locales = setup()
+      const handler = vi.fn()
+      await locales.registerHandler('time', handler)
+      await locales.setCurrent('en')
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
+    it('keeps the current locale and does not notify when a handler fails', async () => {
+      const listener = vi.fn()
+      createEventBus().on('locale:changed', listener)
+      const locales = setup(['fr'])
+      const error = new Error('Cannot load fr')
+      await locales.registerHandler('time', code => { if (code === 'fr') throw error })
+      await locales.registerHandler('geospatial', vi.fn())
+      await expect(locales.setCurrent('fr')).rejects.toBe(error)
+      expect(locales.getCurrent()).toBe('en')
+      expect(listener).not.toHaveBeenCalled()
+    })
+    it('accepts a new change after a failed one', async () => {
+      const locales = setup(['fr', 'de'])
+      await locales.registerHandler('time', code => { if (code === 'fr') throw new Error('Cannot load fr') })
+      await expect(locales.setCurrent('fr')).rejects.toThrow('Cannot load fr')
+      await locales.setCurrent('de')
+      expect(locales.getCurrent()).toBe('de')
+    })
+    it('rejects a change while another one is in progress', async () => {
+      const locales = setup(['fr', 'de'])
+      let prepare
+      await locales.registerHandler('time', code => code === 'fr' ? new Promise(resolve => { prepare = resolve }) : undefined)
+      const change = locales.setCurrent('fr')
+      await expect(locales.setCurrent('de')).rejects.toThrow('A locale change is already in progress')
+      await expect(locales.setCurrent('en')).rejects.toThrow('A locale change is already in progress')
+      await vi.waitFor(() => expect(prepare).toBeTypeOf('function'))
+      prepare()
+      await change
+      expect(locales.getCurrent()).toBe('fr')
+      await locales.setCurrent('de')
+      expect(locales.getCurrent()).toBe('de')
+    })
+  })
+
+  describe('handlers', () => {
+    it('prepares the current locale on registration', async () => {
+      const locales = setup([], { default: 'fr-ca' })
+      const handler = vi.fn()
+      await locales.registerHandler('time', handler)
+      expect(handler).toHaveBeenCalledExactlyOnceWith('fr-CA')
+    })
+    it('waits for an asynchronous handler', async () => {
+      const locales = setup()
+      let prepared = false
+      await locales.registerHandler('time', async () => {
+        await Promise.resolve()
+        prepared = true
+      })
+      expect(prepared).toBe(true)
+    })
+    it('rejects a namespace that already has a handler', async () => {
+      const locales = setup()
+      await locales.registerHandler('time', vi.fn())
+      const duplicate = vi.fn()
+      await expect(locales.registerHandler('time', duplicate)).rejects.toThrow('entry already registered: time')
+      expect(duplicate).not.toHaveBeenCalled()
+    })
+    it('removes the handler when the registration fails', async () => {
+      const locales = setup(['fr'])
+      const error = new Error('Cannot load en')
+      await expect(locales.registerHandler('time', () => { throw error })).rejects.toBe(error)
+      const handler = vi.fn()
+      await locales.registerHandler('time', handler)
+      await locales.setCurrent('fr')
+      expect(handler).toHaveBeenLastCalledWith('fr')
+    })
+    it.each([
+      ['', vi.fn(), 'namespace must be a non-empty string'],
+      [42, vi.fn(), 'namespace must be a non-empty string'],
+      ['time', 'handler', 'handler must be a function'],
+      ['time', undefined, 'handler must be a function']
+    ])('rejects invalid arguments (%j, %j)', async (namespace, handler, message) => {
+      const locales = setup()
+      await expect(locales.registerHandler(namespace, handler)).rejects.toThrow(message)
+    })
+    it('stops calling an unregistered handler', async () => {
+      const locales = setup(['fr'])
+      const handler = vi.fn()
+      await locales.registerHandler('time', handler)
+      expect(locales.unregisterHandler('time')).toBe(true)
+      await locales.setCurrent('fr')
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
+    it('reports an unknown namespace on unregistration', () => {
+      const locales = setup()
+      expect(locales.unregisterHandler('time')).toBe(false)
+    })
+    it('rejects an invalid namespace on unregistration', () => {
+      const locales = setup()
+      expect(() => locales.unregisterHandler('')).toThrow('namespace must be a non-empty string')
     })
   })
 
@@ -127,9 +246,9 @@ describe('Locales', () => {
   })
 
   describe('resolve', () => {
-    it('resolves the current locale without arguments', () => {
+    it('resolves the current locale without arguments', async () => {
       const locales = setup(['fr'])
-      locales.setCurrent('fr')
+      await locales.setCurrent('fr')
       expect(locales.resolve()).toBe('fr')
     })
     it('returns the first registered preference', () => {
@@ -166,21 +285,21 @@ describe('Locales', () => {
       const locales = setup(['fr'])
       expect(locales.resolve('invalid_locale', 'fr-CA')).toBe('fr')
     })
-    it('falls back, not to the current locale, when every entry is malformed', () => {
+    it('falls back, not to the current locale, when every entry is malformed', async () => {
       const locales = setup(['fr'])
-      locales.setCurrent('fr')
+      await locales.setCurrent('fr')
       expect(locales.resolve('*')).toBe('en')
     })
   })
 
   describe('resources', () => {
-    it('orders contributions by locale specificity, then newest first', () => {
+    it('orders contributions by locale specificity, then newest first', async () => {
       const locales = setup(['fr', 'fr-CA'])
       const time = { 'fr-CA': { id: 'time:fr-CA' }, fr: { id: 'time:fr' }, en: { id: 'time:en' } }
       const app = { fr: { id: 'app:fr' } }
       locales.registerResources('time', time)
       locales.registerResources('time', app)
-      locales.setCurrent('fr-CA')
+      await locales.setCurrent('fr-CA')
       expect(locales.getResources('time')).toEqual([
         { locale: 'fr-CA', resource: time['fr-CA'] },
         { locale: 'fr', resource: app.fr },
@@ -235,9 +354,9 @@ describe('global locales', () => {
       expect(getLocales()).toBe(locales)
       expect(getLocales()).toBe(locales)
     })
-    it('reflects changes to the configured locales', () => {
+    it('reflects changes to the configured locales', async () => {
       const locales = setup(['fr'])
-      locales.setCurrent('fr')
+      await locales.setCurrent('fr')
       expect(getLocales().getCurrent()).toBe('fr')
     })
   })

@@ -2,10 +2,10 @@ import { is } from '@kalisio/common-core/predicates'
 import moment from 'moment-timezone'
 import { duration as durations } from './duration.js'
 import { timezone as tz } from './timezone.js'
+import { getTimeLocale } from '../runtime/locales.js'
 
 const DEFAULT_TIMEZONE = 'UTC'
 const DEFAULT_FORMAT = 'YYYY-MM-DDTHH:mm:ss.SSSZ'
-const DEFAULT_LOCALE = 'en'
 
 // Units actually supported by each moment operation; others are silently ignored by moment
 const UNITS = {
@@ -90,7 +90,7 @@ function alignedDate (milliseconds) {
  *   for instance 02:30 on 2026-10-25 in Europe/Paris gives 00:30Z.
  * Always returns a fresh native Date; Moment instances are never exposed.
  */
-function parse (value, { format, timezone = DEFAULT_TIMEZONE, locale = DEFAULT_LOCALE } = {}) {
+function parse (value, { format, timezone = DEFAULT_TIMEZONE, locale = getTimeLocale() } = {}) {
   assertTimezone(timezone)
   assertLocale(locale)
   if (format !== undefined && (!is.string(format) || !format)) {
@@ -122,13 +122,13 @@ function isValid (value, options) {
 
 // The locale is always set explicitly so that results never depend on Moment's global locale,
 // which merely importing a locale file changes
-function inTimezone (value, timezone, locale = DEFAULT_LOCALE) {
+function inTimezone (value, timezone, locale = getTimeLocale()) {
   assertTimezone(timezone)
   assertLocale(locale)
   return moment.tz(parse(value, { timezone }), timezone).locale(locale)
 }
 
-function format (value, pattern = DEFAULT_FORMAT, { timezone = DEFAULT_TIMEZONE, locale = DEFAULT_LOCALE } = {}) {
+function format (value, pattern = DEFAULT_FORMAT, { timezone = DEFAULT_TIMEZONE, locale = getTimeLocale() } = {}) {
   return tz.format(timezone, value, pattern, { locale })
 }
 
@@ -147,12 +147,12 @@ function subtractDuration (value, iso, { timezone = DEFAULT_TIMEZONE } = {}) {
   return inTimezone(value, timezone).subtract(moment.duration(durations.parse(iso))).toDate()
 }
 
-function startOf (value, unit, { timezone = DEFAULT_TIMEZONE, locale = DEFAULT_LOCALE } = {}) {
+function startOf (value, unit, { timezone = DEFAULT_TIMEZONE, locale = getTimeLocale() } = {}) {
   return inTimezone(value, timezone, locale).startOf(normalizeUnit(unit, 'startOf')).toDate()
 }
 
 /** End of the period containing the instant, with the same rules as startOf. */
-function endOf (value, unit, { timezone = DEFAULT_TIMEZONE, locale = DEFAULT_LOCALE } = {}) {
+function endOf (value, unit, { timezone = DEFAULT_TIMEZONE, locale = getTimeLocale() } = {}) {
   return inTimezone(value, timezone, locale).endOf(normalizeUnit(unit, 'startOf')).toDate()
 }
 

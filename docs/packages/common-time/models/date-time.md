@@ -39,7 +39,7 @@ new DateTime(value, options)
 | `options` | `object` | no | — | Construction options. |
 | `options.timezone` | `string` | no | — | IANA timezone. Defaults to `UTC` or the inherited timezone. |
 | `options.format` | `string` | no | — | Custom Moment parsing format for date strings. Locale-sensitive tokens follow the [date.parse](../utilities/date.md#parse) rules. |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale used by locale-sensitive format tokens |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale used by locale-sensitive format tokens |
 
 A JSON snapshot has the following structure.
 
@@ -257,7 +257,7 @@ dateTime.startOf(unit, options)
 |---|---|---|---|---|
 | `unit` | `string` | yes | — | Calendar or time unit. |
 | `options` | `object` | no | — | Calculation options. |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 Supported units: `year`, `quarter`, `month`, `week`, `isoWeek`, `day`, `date`, `hour`, `minute`, `second`, and `millisecond`.
 
@@ -306,7 +306,7 @@ dateTime.endOf(unit, options)
 |---|---|---|---|---|
 | `unit` | `string` | yes | — | Calendar or time unit. |
 | `options` | `object` | no | — | Calculation options. |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 #### Returns
 
@@ -512,7 +512,7 @@ dateTime.format(pattern, options)
 |---|---|---|---|---|
 | `pattern` | `string` | no | — | Moment formatting pattern. |
 | `options` | `object` | no | — | Formatting options. |
-| `options.locale` | `string` | no | `en` | Loaded Moment locale |
+| `options.locale` | `string` | no | [Time locale](../runtime/locales.md#gettimelocale) | Loaded Moment locale |
 
 #### Returns
 

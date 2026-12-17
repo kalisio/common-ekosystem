@@ -1,1 +1,1 @@
-export * from './locales.js'
+export { getTimeLocale } from './locales.js'

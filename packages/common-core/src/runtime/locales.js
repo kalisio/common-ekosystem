@@ -1,6 +1,7 @@
 import { assert, AssertionError, conform, ensure, is, optional } from '../predicates/index.js'
 import { Registry } from '../primitives/registry.js'
 import { locale } from '../utilities/locale.js'
+import { promise } from '../utilities/promise.js'
 import { getEventBus, hasEventBus } from './event-bus.js'
 
 const LOCALES_OPTIONS_SCHEMA = {
@@ -20,6 +21,8 @@ export function createLocales (options = {}) {
 
   const locales = new Registry('locales')
   const resourceRegistry = new Registry('locale-resources')
+  const handlers = new Registry('locale-handlers')
+  let changing = false
   let current = locale.normalize(defaultCode)
   const fallback = locale.normalize(fallbackCode)
   locales.register(current, {})
@@ -38,14 +41,23 @@ export function createLocales (options = {}) {
     return current
   }
 
-  function setCurrent (code) {
+  async function setCurrent (code) {
     const normalized = locale.normalize(code)
     if (!locales.has(normalized)) throw new RangeError(`Unknown locale: ${normalized}`)
+    // Overlapping changes could end on a locale that is not the last requested one
+    ensure.that(changing, is.booleanFalse, 'A locale change is already in progress', Error)
     if (normalized === current) return
-    const previous = current
-    current = normalized
-    // The bus is optional, and read at each change so that it can be created after the locales
-    if (hasEventBus()) getEventBus().emit('locale:changed', { locale: normalized, previous })
+    changing = true
+    try {
+      // Handlers only prepare the new locale, so a failure leaves the current one untouched
+      await promise.run(handlers.values().map(handler => () => handler(normalized)))
+      const previous = current
+      current = normalized
+      // The bus is optional, and read at each change so that it can be created after the locales
+      if (hasEventBus()) getEventBus().emit('locale:changed', { locale: normalized, previous })
+    } finally {
+      changing = false
+    }
   }
 
   function getFallback () {
@@ -93,7 +105,39 @@ export function createLocales (options = {}) {
     return result
   }
 
-  globalLocales = { register, list, getCurrent, setCurrent, getFallback, resolve, registerResources, getResources }
+  // Handlers are registered during the setup of the packages, before the locale can change
+  async function registerHandler (namespace, handler) {
+    assert.all([
+      { value: namespace, validator: is.nonEmptyString, message: 'namespace must be a non-empty string' },
+      { value: handler, validator: is.function, message: 'handler must be a function' }
+    ])
+    handlers.register(namespace, handler)
+    try {
+      // Prepares the current locale, as later changes only prepare the new ones
+      await handler(current)
+    } catch (error) {
+      handlers.unregister(namespace)
+      throw error
+    }
+  }
+
+  function unregisterHandler (namespace) {
+    assert.that(namespace, is.nonEmptyString, 'namespace must be a non-empty string')
+    return handlers.unregister(namespace)
+  }
+
+  globalLocales = {
+    register,
+    list,
+    getCurrent,
+    setCurrent,
+    getFallback,
+    resolve,
+    registerResources,
+    getResources,
+    registerHandler,
+    unregisterHandler
+  }
   return globalLocales
 }
 
