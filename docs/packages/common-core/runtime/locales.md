@@ -274,3 +274,27 @@ locales.setCurrent('fr')
 ```
 
 The application owns the event bus and can pass it to other components. See [EventBus](../primitives/event-bus.md) and [setup](../setup.md).
+
+## hasLocales
+
+Tells whether the manager has been created, without throwing. Use `getLocales()` when a module requires the locales, so that a missing configuration is visible; use `hasLocales()` only when the module can work without them and has a fallback behavior.
+
+### Signature
+
+```js
+hasLocales()
+```
+
+### Returns
+
+| Type | Description |
+|---|---|
+| `boolean` | `true` once creation has completed successfully. |
+
+### Examples
+
+```js
+import { getLocales, hasLocales } from '@kalisio/common-core/runtime'
+
+const locale = hasLocales() ? getLocales().getCurrent() : 'en'
+```

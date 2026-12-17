@@ -174,6 +174,8 @@ stop()
 bus.destroy()
 ```
 
-Applications can pass a bus to the [locale manager](../runtime/locales.md#createlocales). To subscribe to several events or await the next matching emission, see [event-listeners](../runtime/event-listeners.md).
+Applications can pass a bus to the [locale manager](../runtime/locales.md#createlocales). To subscribe to several events or await the next matching emission, see the [event utilities](../utilities/event.md).
 
 `EventBus` is still exported by `@kalisio/common-core/runtime` during the transition; import it from `@kalisio/common-core/primitives`.
+
+The [event bus of the application](../runtime/event-bus.md), shared by its packages, is an instance of this class created by [setup](../setup.md).

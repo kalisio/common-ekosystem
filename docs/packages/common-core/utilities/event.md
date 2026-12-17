@@ -1,9 +1,9 @@
 ---
-title: event-listeners
+title: event
 description: Generic helpers for subscribing to events and waiting for event emissions.
 ---
 
-# event-listeners
+# event
 
 Generic helpers for subscribing to events and waiting for event emissions.
 
@@ -18,7 +18,7 @@ Supports string and symbol event names, automatic cleanup through an `AbortSigna
 ### Signature
 
 ```js
-listen(emitter, handlers, options = {})
+event.listen(emitter, handlers, options = {})
 ```
 
 ### Parameters
@@ -38,9 +38,9 @@ listen(emitter, handlers, options = {})
 ### Examples
 
 ```js
-import { listen } from '@kalisio/common-core/runtime'
+import { event } from '@kalisio/common-core/utilities'
 
-const stop = listen(emitter, {
+const stop = event.listen(emitter, {
   connected: (payload) => console.log('Connected', payload),
   disconnected: () => console.log('Disconnected')
 })
@@ -54,7 +54,7 @@ Using an `AbortSignal`:
 ```js
 const controller = new AbortController()
 
-listen(emitter, {
+event.listen(emitter, {
   connected: onConnected,
   disconnected: onDisconnected
 }, { signal: controller.signal })
@@ -74,7 +74,7 @@ The subscription is automatically removed when the promise settles.
 ### Signature
 
 ```js
-waitFor(emitter, event, options = {})
+event.waitFor(emitter, name, options = {})
 ```
 
 ### Parameters
@@ -82,7 +82,7 @@ waitFor(emitter, event, options = {})
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `emitter` | `object` | yes | — | An emitter implementing `on(event, callback)` |
-| `event` | `string \| symbol` | yes | — | Event to wait for |
+| `name` | `string \| symbol` | yes | — | Name of the event to wait for |
 | `options.filter` | `function` | no | — | Synchronous predicate receiving the event payload |
 | `options.signal` | `AbortSignal` | no | — | Signal used to cancel the wait |
 
@@ -97,15 +97,15 @@ waitFor(emitter, event, options = {})
 Wait for an event:
 
 ```js
-import { waitFor } from '@kalisio/common-core/runtime'
+import { event } from '@kalisio/common-core/utilities'
 
-const payload = await waitFor(emitter, 'connected')
+const payload = await event.waitFor(emitter, 'connected')
 ```
 
 Wait for an event matching a condition:
 
 ```js
-const payload = await waitFor(emitter, 'status', {
+const payload = await event.waitFor(emitter, 'status', {
   filter: (status) => status.ready === true
 })
 ```
@@ -113,7 +113,7 @@ const payload = await waitFor(emitter, 'status', {
 Wait with a timeout:
 
 ```js
-const payload = await waitFor(emitter, 'connected', {
+const payload = await event.waitFor(emitter, 'connected', {
   signal: AbortSignal.timeout(5000)
 })
 ```
@@ -123,7 +123,7 @@ Cancel an ongoing wait:
 ```js
 const controller = new AbortController()
 
-const pending = waitFor(emitter, 'connected', {
+const pending = event.waitFor(emitter, 'connected', {
   signal: controller.signal
 })
 

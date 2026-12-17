@@ -28,10 +28,11 @@ Application-level services can be installed through [setup](./setup.md).
 |---|---|---|
 | Logger | `getLogger(category)` | Returns a facade forwarding calls to the configured logger factory. Defaults to `console`. |
 | Locales | `getLocales()` | Returns the shared locale manager or throws `AssertionError` before initialization. |
+| Event bus | `getEventBus()` | Returns the event bus of the application, created by `setup()`, or throws `AssertionError` before creation. |
 
-Configure shared services before initializing dependent packages. Dependent packages can retrieve the configured services with `getLogger()` and `getLocales()`.
+Configure shared services before initializing dependent packages. Dependent packages can retrieve the configured services with `getLogger()`, `getLocales()` and `getEventBus()`. `hasLocales()` and `hasEventBus()` tell whether a service exists without throwing, for modules that can work without it.
 
-See [logger](./runtime/logger.md), [Locales](./runtime/locales.md), and [EventBus](./primitives/event-bus.md).
+See [logger](./runtime/logger.md), [Locales](./runtime/locales.md), and [event bus](./runtime/event-bus.md).
 
 ### HTTP requests
 
@@ -120,9 +121,10 @@ See [predicates](./predicates/is.md).
 ### Utilities
 
 ```js
-import { url, string, object, path, promise, schedule, schema } from '@kalisio/common-core/utilities'
+import { url, string, object, path, promise, schedule, schema, event } from '@kalisio/common-core/utilities'
 ```
 
+Use [event utilities](./utilities/event.md) to subscribe several handlers at once or await the next matching emission of any emitter, such as an `EventBus` or a `Clock`.
 See [URL utilities](./utilities/url.md) and [promise utilities](./utilities/promise.md), including the [synchronous result check](./utilities/promise.md#checknotthenable).
 Use [schema utilities](./utilities/schema.md) to infer schemas, project properties, look up subschemas, and apply declared defaults.
 Use [path utilities](./utilities/path.md) to parse, convert and compare property paths written as JSON Pointers, dot and bracket notation or arrays of segments.
@@ -145,15 +147,15 @@ See [Registry](./primitives/registry.md), [Factory](./primitives/factory.md), [C
 
 ```js
 import {
-  createLocales, getLocales,
-  getLogger,
-  listen, waitFor
+  createEventBus, getEventBus, hasEventBus,
+  createLocales, getLocales, hasLocales,
+  getLogger
 } from '@kalisio/common-core/runtime'
 ```
 
-Runtime features include locale management, logging, and event subscription helpers.
+Runtime features include the event bus of the application, locale management, and logging.
 
-See [Locales](./runtime/locales.md), [logger](./runtime/logger.md), and [event-listeners](./runtime/event-listeners.md).
+See [event bus](./runtime/event-bus.md), [Locales](./runtime/locales.md), and [logger](./runtime/logger.md).
 
 
 ### IO
@@ -209,6 +211,6 @@ setup({ locales: { default: 'en', fallback: 'en', bus } })
 getLocales().register('fr', { label: 'Français' })
 ```
 
-`setup()` may also receive a logger factory. Initialize `common-core` before setting up other packages that use these shared services.
+`setup()` may also receive a logger factory, and creates the [event bus of the application](./runtime/event-bus.md). Initialize `common-core` before setting up other packages that use these shared services.
 
 See [setup](./setup.md).

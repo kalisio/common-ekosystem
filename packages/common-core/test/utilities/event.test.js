@@ -1,4 +1,4 @@
-import { listen, waitFor } from '../../src/runtime/event-listeners.js'
+import { event } from '../../src/utilities/event.js'
 
 function createEmitter () {
   const handlers = new Map()
@@ -20,13 +20,20 @@ function createEmitter () {
   }
 }
 
-describe('event-listeners', () => {
+describe('event', () => {
+  it('is a utility, no longer exported by the runtime', async () => {
+    const utilities = await import('../../src/utilities/index.js')
+    const runtime = await import('../../src/runtime/index.js')
+    expect(utilities.event).toBe(event)
+    expect(runtime.listen).toBeUndefined()
+    expect(runtime.waitFor).toBeUndefined()
+  })
   describe('listen', () => {
     it('subscribes handlers to their respective events', () => {
       const emitter = createEmitter()
       const connected = vi.fn()
       const disconnected = vi.fn()
-      listen(emitter, { connected, disconnected })
+      event.listen(emitter, { connected, disconnected })
       emitter.emit('connected', { id: 1 })
       emitter.emit('disconnected', { id: 2 })
       expect(connected).toHaveBeenCalledExactlyOnceWith({ id: 1 })
@@ -34,19 +41,19 @@ describe('event-listeners', () => {
     })
     it('supports symbol event names', () => {
       const emitter = createEmitter()
-      const event = Symbol('ready')
+      const ready = Symbol('ready')
       const handler = vi.fn()
-      const stop = listen(emitter, { [event]: handler })
-      emitter.emit(event, 42)
+      const stop = event.listen(emitter, { [ready]: handler })
+      emitter.emit(ready, 42)
       expect(handler).toHaveBeenCalledExactlyOnceWith(42)
       stop()
-      expect(emitter.count(event)).toBe(0)
+      expect(emitter.count(ready)).toBe(0)
     })
     it('returns a function removing all subscriptions', () => {
       const emitter = createEmitter()
       const first = vi.fn()
       const second = vi.fn()
-      const stop = listen(emitter, { first, second })
+      const stop = event.listen(emitter, { first, second })
       expect(emitter.count('first')).toBe(1)
       expect(emitter.count('second')).toBe(1)
       stop()
@@ -60,14 +67,14 @@ describe('event-listeners', () => {
     it('allows stopping multiple times', () => {
       const unsubscribe = vi.fn()
       const emitter = { on: () => unsubscribe }
-      const stop = listen(emitter, { ready: vi.fn() })
+      const stop = event.listen(emitter, { ready: vi.fn() })
       stop()
       stop()
       expect(unsubscribe).toHaveBeenCalledTimes(1)
     })
     it('supports an empty handlers object', () => {
       const emitter = { on: vi.fn() }
-      const stop = listen(emitter, {})
+      const stop = event.listen(emitter, {})
       expect(emitter.on).not.toHaveBeenCalled()
       expect(stop).toBeTypeOf('function')
       expect(() => stop()).not.toThrow()
@@ -76,7 +83,7 @@ describe('event-listeners', () => {
       const controller = new AbortController()
       controller.abort()
       const emitter = { on: vi.fn() }
-      const stop = listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
+      const stop = event.listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
       expect(emitter.on).not.toHaveBeenCalled()
       expect(() => stop()).not.toThrow()
     })
@@ -84,7 +91,7 @@ describe('event-listeners', () => {
       const emitter = createEmitter()
       const controller = new AbortController()
       const handler = vi.fn()
-      listen(emitter, { ready: handler }, { signal: controller.signal })
+      event.listen(emitter, { ready: handler }, { signal: controller.signal })
       expect(emitter.count('ready')).toBe(1)
       controller.abort()
       expect(emitter.count('ready')).toBe(0)
@@ -95,7 +102,7 @@ describe('event-listeners', () => {
       const controller = new AbortController()
       const unsubscribe = vi.fn()
       const emitter = { on: () => unsubscribe }
-      const stop = listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
+      const stop = event.listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
       stop()
       controller.abort()
       expect(unsubscribe).toHaveBeenCalledTimes(1)
@@ -109,7 +116,7 @@ describe('event-listeners', () => {
           return unsubscribe
         }
       }
-      expect(() => listen(emitter, { first: vi.fn(), second: vi.fn() })).toThrow(error)
+      expect(() => event.listen(emitter, { first: vi.fn(), second: vi.fn() })).toThrow(error)
       expect(unsubscribe).toHaveBeenCalledTimes(1)
     })
     it('handles a signal aborted synchronously during subscription', () => {
@@ -121,7 +128,7 @@ describe('event-listeners', () => {
           return unsubscribe
         }
       }
-      const stop = listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
+      const stop = event.listen(emitter, { ready: vi.fn() }, { signal: controller.signal })
       expect(unsubscribe).toHaveBeenCalledTimes(1)
       stop()
       expect(unsubscribe).toHaveBeenCalledTimes(1)
@@ -132,23 +139,23 @@ describe('event-listeners', () => {
     it('resolves with the next event payload', async () => {
       const emitter = createEmitter()
       const payload = { id: 1 }
-      const pending = waitFor(emitter, 'ready')
+      const pending = event.waitFor(emitter, 'ready')
       emitter.emit('ready', payload)
       await expect(pending).resolves.toBe(payload)
       expect(emitter.count('ready')).toBe(0)
     })
     it('supports symbol event names', async () => {
       const emitter = createEmitter()
-      const event = Symbol('ready')
-      const pending = waitFor(emitter, event)
-      emitter.emit(event, 42)
+      const ready = Symbol('ready')
+      const pending = event.waitFor(emitter, ready)
+      emitter.emit(ready, 42)
       await expect(pending).resolves.toBe(42)
-      expect(emitter.count(event)).toBe(0)
+      expect(emitter.count(ready)).toBe(0)
     })
     it('ignores events rejected by the filter', async () => {
       const emitter = createEmitter()
       const filter = vi.fn((payload) => payload.ready)
-      const pending = waitFor(emitter, 'status', { filter })
+      const pending = event.waitFor(emitter, 'status', { filter })
       emitter.emit('status', { ready: false })
       expect(emitter.count('status')).toBe(1)
       emitter.emit('status', { ready: true })
@@ -159,7 +166,7 @@ describe('event-listeners', () => {
     it('rejects when the filter throws', async () => {
       const emitter = createEmitter()
       const error = new Error('Filter failed')
-      const pending = waitFor(emitter, 'ready', {
+      const pending = event.waitFor(emitter, 'ready', {
         filter: () => { throw error }
       })
       emitter.emit('ready', 42)
@@ -171,14 +178,14 @@ describe('event-listeners', () => {
       const reason = new Error('Cancelled')
       controller.abort(reason)
       const emitter = { on: vi.fn() }
-      await expect(waitFor(emitter, 'ready', { signal: controller.signal })).rejects.toBe(reason)
+      await expect(event.waitFor(emitter, 'ready', { signal: controller.signal })).rejects.toBe(reason)
       expect(emitter.on).not.toHaveBeenCalled()
     })
     it('rejects with the abort reason and removes the subscription', async () => {
       const emitter = createEmitter()
       const controller = new AbortController()
       const reason = new Error('Cancelled')
-      const pending = waitFor(emitter, 'ready', { signal: controller.signal })
+      const pending = event.waitFor(emitter, 'ready', { signal: controller.signal })
       expect(emitter.count('ready')).toBe(1)
       controller.abort(reason)
       await expect(pending).rejects.toBe(reason)
@@ -188,7 +195,7 @@ describe('event-listeners', () => {
       const emitter = createEmitter()
       const controller = new AbortController()
       const remove = vi.spyOn(controller.signal, 'removeEventListener')
-      const pending = waitFor(emitter, 'ready', { signal: controller.signal })
+      const pending = event.waitFor(emitter, 'ready', { signal: controller.signal })
       emitter.emit('ready', 42)
       await expect(pending).resolves.toBe(42)
       expect(remove).toHaveBeenCalledWith('abort', expect.any(Function))
@@ -206,7 +213,7 @@ describe('event-listeners', () => {
           stop()
         }
       }
-      const pending = waitFor(emitter, 'ready')
+      const pending = event.waitFor(emitter, 'ready')
       emitter.emit('ready', 1)
       emitter.emit('ready', 2)
       await expect(pending).resolves.toBe(1)
@@ -220,7 +227,7 @@ describe('event-listeners', () => {
           return unsubscribe
         }
       }
-      await expect(waitFor(emitter, 'ready')).resolves.toBe(42)
+      await expect(event.waitFor(emitter, 'ready')).resolves.toBe(42)
       expect(unsubscribe).toHaveBeenCalledTimes(1)
     })
     it('handles a filter error during synchronous subscription', async () => {
@@ -232,7 +239,7 @@ describe('event-listeners', () => {
           return unsubscribe
         }
       }
-      await expect(waitFor(emitter, 'ready', {
+      await expect(event.waitFor(emitter, 'ready', {
         filter: () => { throw error }
       })).rejects.toBe(error)
       expect(unsubscribe).toHaveBeenCalledTimes(1)
@@ -247,7 +254,7 @@ describe('event-listeners', () => {
           return unsubscribe
         }
       }
-      await expect(waitFor(emitter, 'ready', { signal: controller.signal })).rejects.toBe(reason)
+      await expect(event.waitFor(emitter, 'ready', { signal: controller.signal })).rejects.toBe(reason)
       expect(unsubscribe).toHaveBeenCalledTimes(1)
     })
     it('preserves resolution when cleanup throws', async () => {
@@ -257,7 +264,7 @@ describe('event-listeners', () => {
           return () => { throw new Error('Cleanup failed') }
         }
       }
-      const pending = waitFor(emitter, 'ready')
+      const pending = event.waitFor(emitter, 'ready')
       expect(() => emitter.callback(42)).not.toThrow()
       await expect(pending).resolves.toBe(42)
     })
@@ -269,7 +276,7 @@ describe('event-listeners', () => {
           return () => { throw new Error('Cleanup failed') }
         }
       }
-      const pending = waitFor(emitter, 'ready', { signal: controller.signal })
+      const pending = event.waitFor(emitter, 'ready', { signal: controller.signal })
       controller.abort(reason)
       await expect(pending).rejects.toBe(reason)
     })
@@ -278,11 +285,11 @@ describe('event-listeners', () => {
       const emitter = {
         on () { throw error }
       }
-      await expect(waitFor(emitter, 'ready')).rejects.toBe(error)
+      await expect(event.waitFor(emitter, 'ready')).rejects.toBe(error)
     })
     it('supports AbortSignal.timeout', async () => {
       const emitter = createEmitter()
-      const pending = waitFor(emitter, 'ready', {
+      const pending = event.waitFor(emitter, 'ready', {
         signal: AbortSignal.timeout(20)
       })
       await expect(pending).rejects.toMatchObject({ name: 'TimeoutError' })

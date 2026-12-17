@@ -94,6 +94,11 @@ export function getLocales () {
   return globalLocales
 }
 
+// For modules that can work without locales; use getLocales() when they are required
+export function hasLocales () {
+  return is.defined(globalLocales)
+}
+
 // Validation can run without an application locale.
 export function getCurrentLocale () {
   return globalLocales?.getCurrent()

@@ -1,11 +1,13 @@
 ---
 title: setup
-description: Configure the shared logger and locale manager for an application.
+description: Configure the shared event bus, logger and locale manager for an application.
 ---
 
 # setup
 
 Configures the shared runtime services used by `common-core` and other packages. The application can supply a logger factory and locale configuration.
+
+The first call also creates the [event bus of the application](./runtime/event-bus.md), which packages retrieve with `getEventBus()`. Later calls keep it, for instance when only the logger is updated.
 
 ## Signature
 

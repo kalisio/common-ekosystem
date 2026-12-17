@@ -1,5 +1,6 @@
 let createLocales
 let getLocales
+let hasLocales
 let EventBus
 
 beforeEach(async () => {
@@ -7,6 +8,7 @@ beforeEach(async () => {
   const runtime = await import('../../src/runtime/index.js')
   createLocales = runtime.createLocales
   getLocales = runtime.getLocales
+  hasLocales = runtime.hasLocales
   EventBus = runtime.EventBus
 })
 
@@ -236,6 +238,18 @@ describe('global locales', () => {
       const locales = setup(['fr'])
       locales.setCurrent('fr')
       expect(getLocales().getCurrent()).toBe('fr')
+    })
+  })
+
+  describe('hasLocales', () => {
+    it('tells whether the locales have been created, without throwing', () => {
+      expect(hasLocales()).toBe(false)
+      createLocales()
+      expect(hasLocales()).toBe(true)
+    })
+    it('stays false when the creation fails', () => {
+      expect(() => createLocales({ default: 42 })).toThrow()
+      expect(hasLocales()).toBe(false)
     })
   })
 

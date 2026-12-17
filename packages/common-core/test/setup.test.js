@@ -3,6 +3,8 @@ let getLocales
 let EventBus
 let getLogger
 let setLogger
+let getEventBus
+let hasEventBus
 
 beforeEach(async () => {
   vi.resetModules()
@@ -10,6 +12,7 @@ beforeEach(async () => {
   ;({ getLocales } = await import('../src/runtime/locales.js'))
   ;({ EventBus } = await import('../src/primitives/event-bus.js'))
   ;({ getLogger, setLogger } = await import('../src/runtime/logger.js'))
+  ;({ getEventBus, hasEventBus } = await import('../src/runtime/event-bus.js'))
 })
 
 describe('setup', () => {
@@ -67,6 +70,21 @@ describe('setup', () => {
     }))
     getLogger('test').debug('ready')
     expect(implementation.debug).toHaveBeenCalledWith('ready')
+  })
+  it('creates the event bus of the process', () => {
+    expect(hasEventBus()).toBe(false)
+    setup()
+    expect(getEventBus()).toBeInstanceOf(EventBus)
+  })
+  it('keeps the event bus when called again', () => {
+    setup({ logger: () => console })
+    const bus = getEventBus()
+    setup({ locales: {} })
+    expect(getEventBus()).toBe(bus)
+  })
+  it('creates the event bus only with valid options', () => {
+    expect(() => setup({ logger: 42 })).toThrow('invalid setup options')
+    expect(hasEventBus()).toBe(false)
   })
   it('accepts absent optional services', () => {
     expect(() => setup({ logger: undefined, locales: undefined })).not.toThrow()
