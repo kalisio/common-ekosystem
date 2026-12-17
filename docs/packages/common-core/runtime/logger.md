@@ -1,5 +1,5 @@
 ---
-title: logger
+title: Logger
 description: Dependency-free logging facade with hierarchical categories and application-provided implementations.
 ---
 

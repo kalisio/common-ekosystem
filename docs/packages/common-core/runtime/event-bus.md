@@ -1,5 +1,5 @@
 ---
-title: event bus
+title: EventBus
 description: The event bus shared by the packages of an application, one per process.
 ---
 

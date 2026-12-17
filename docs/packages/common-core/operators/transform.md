@@ -1,5 +1,4 @@
 ---
-
 title: transform
 description: Transform an object or array through a pipeline of mapping, filtering, and conversion operations.
 ---
