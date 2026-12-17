@@ -42,11 +42,11 @@ describe('event bus of the process', () => {
       vi.resetModules()
     }
   })
-  it('is exposed by the runtime, which still re-exports the EventBus class', async () => {
+  it('is exposed by the runtime, which no longer exports the EventBus class', async () => {
     const runtime = await import('../../src/runtime/index.js')
     expect(runtime.createEventBus).toBe(createEventBus)
     expect(runtime.getEventBus).toBe(getEventBus)
     expect(runtime.hasEventBus).toBe(hasEventBus)
-    expect(runtime.EventBus).toBe(EventBus)
+    expect(runtime).not.toHaveProperty('EventBus')
   })
 })

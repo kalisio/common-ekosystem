@@ -19,11 +19,6 @@
       "import": "./dist/primitives/index.mjs",
       "require": "./dist/primitives/index.cjs"
     },
-    "./structures": {
-      "development": "./src/primitives/index.js",
-      "import": "./dist/primitives/index.mjs",
-      "require": "./dist/primitives/index.cjs"
-    },
     "./runtime": {
       "development": "./src/runtime/index.js",
       "import": "./dist/runtime/index.mjs",
@@ -211,10 +206,6 @@
         "require": "./dist/utilities/index.cjs"
       },
       "./primitives": {
-        "import": "./dist/primitives/index.mjs",
-        "require": "./dist/primitives/index.cjs"
-      },
-      "./structures": {
         "import": "./dist/primitives/index.mjs",
         "require": "./dist/primitives/index.cjs"
       },

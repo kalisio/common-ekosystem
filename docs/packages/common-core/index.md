@@ -139,8 +139,6 @@ import { Registry, Factory, Cache, Queue, EventBus, Requester } from '@kalisio/c
 
 `Queue` stores values in first-in, first-out order, `EventBus` dispatches events synchronously to independent subscriptions, and `Requester` wraps `fetch` with retries, timeouts and cancellation.
 
-`@kalisio/common-core/structures` remains an alias of `@kalisio/common-core/primitives` during the transition.
-
 See [Registry](./primitives/registry.md), [Factory](./primitives/factory.md), [Cache](./primitives/cache.md), [Queue](./primitives/queue.md), [EventBus](./primitives/event-bus.md), and [Requester](./primitives/requester.md).
 
 ### Runtime
