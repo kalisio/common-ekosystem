@@ -1,7 +1,7 @@
 let createLocales
 let getLocales
 let hasLocales
-let EventBus
+let createEventBus
 
 beforeEach(async () => {
   vi.resetModules()
@@ -9,7 +9,7 @@ beforeEach(async () => {
   createLocales = runtime.createLocales
   getLocales = runtime.getLocales
   hasLocales = runtime.hasLocales
-  EventBus = runtime.EventBus
+  createEventBus = runtime.createEventBus
 })
 
 function setup (codes = [], options = {}) {
@@ -40,8 +40,15 @@ describe('Locales', () => {
       const locales = setup()
       expect([...locales.list()]).toEqual(['en'])
     })
-    it.each([null, 42, 'bus', {}, [], () => {}])('rejects an invalid event bus (%s)', bus => {
-      expect(() => createLocales({ bus })).toThrow('bus must be an instance of EventBus')
+    it.each([null, 42, 'bus', {}])('rejects the removed bus option (%s)', bus => {
+      expect(() => createLocales({ bus })).toThrow('the bus option was removed, listen to locale:changed on getEventBus() instead')
+    })
+    it.each([
+      { default: 42 },
+      { default: '' },
+      { fallback: null }
+    ])('rejects invalid options %j', options => {
+      expect(() => createLocales(options)).toThrow('invalid locales options')
     })
     it('rejects a malformed default locale', () => {
       expect(() => createLocales({ default: 'en_US' })).toThrow(RangeError)
@@ -59,11 +66,11 @@ describe('Locales', () => {
   })
 
   describe('setCurrent', () => {
-    it('switches to a registered locale and notifies the configured event bus', () => {
-      const bus = new EventBus()
+    it('switches to a registered locale and notifies the global event bus', () => {
+      const bus = createEventBus()
       const listener = vi.fn()
       bus.on('locale:changed', listener)
-      const locales = setup(['fr'], { bus })
+      const locales = setup(['fr'])
       locales.setCurrent('fr')
       expect(locales.getCurrent()).toBe('fr')
       expect(listener).toHaveBeenCalledWith({
@@ -72,18 +79,12 @@ describe('Locales', () => {
         data: { locale: 'fr', previous: 'en' }
       })
     })
-    it('keeps the original event bus after duplicate creation', () => {
-      const first = new EventBus()
-      const second = new EventBus()
-      const firstListener = vi.fn()
-      const secondListener = vi.fn()
-      first.on('locale:changed', firstListener)
-      second.on('locale:changed', secondListener)
-      const firstLocales = setup(['fr'], { bus: first })
-      expect(() => createLocales({ bus: second })).toThrow('Locales already created')
-      firstLocales.setCurrent('fr')
-      expect(firstListener).toHaveBeenCalledTimes(1)
-      expect(secondListener).not.toHaveBeenCalled()
+    it('notifies a global event bus created after the locales', () => {
+      const locales = setup(['fr'])
+      const listener = vi.fn()
+      createEventBus().on('locale:changed', listener)
+      locales.setCurrent('fr')
+      expect(listener).toHaveBeenCalledTimes(1)
     })
     it('normalizes the code before lookup', () => {
       const locales = setup(['fr-CA'])
@@ -91,14 +92,14 @@ describe('Locales', () => {
       expect(locales.getCurrent()).toBe('fr-CA')
     })
     it('does not notify when the locale is unchanged', () => {
-      const bus = new EventBus()
+      const bus = createEventBus()
       const listener = vi.fn()
       bus.on('locale:changed', listener)
-      const locales = setup([], { bus })
+      const locales = setup([])
       locales.setCurrent('en')
       expect(listener).not.toHaveBeenCalled()
     })
-    it('works without a configured event bus', () => {
+    it('works without a global event bus', () => {
       const locales = setup([], { default: 'en', fallback: 'fr' })
       expect(() => locales.setCurrent('fr')).not.toThrow()
       expect(locales.getCurrent()).toBe('fr')

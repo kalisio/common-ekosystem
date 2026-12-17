@@ -26,7 +26,6 @@ createLocales(options = {})
 | `options` | `object` | no | `{}` | Locale configuration. |
 | `options.default` | `string` | no | `'en'` | Initially selected locale. |
 | `options.fallback` | `string` | no | `'en'` | Fallback locale used in resolution and resource lookup. |
-| `options.bus` | `EventBus` | no | `undefined` | Event bus used to emit `locale:changed`. |
 
 The default and fallback locales are automatically registered when the instance is created. Register additional locale codes through the shared manager.
 
@@ -38,7 +37,7 @@ The default and fallback locales are automatically registered when the instance 
 
 ### Throws
 
-A second call throws `AssertionError` and preserves the existing manager and its resources. Development assertions reject non-plain options and invalid event buses. Malformed locale tags throw `RangeError`.
+A second call throws `AssertionError` and preserves the existing manager and its resources. Development assertions reject non-plain options, invalid `default` or `fallback` values, and the removed `bus` option: listen to `locale:changed` on the [event bus of the application](./event-bus.md) instead. Malformed locale tags throw `RangeError`.
 
 ### Examples
 
@@ -110,7 +109,7 @@ locales.getCurrent()
 
 Selects a previously registered locale. Throws `RangeError` for an unknown locale. Does nothing if the locale is already current.
 
-When a bus is configured for this manager, a successful change emits `locale:changed` with data `{ locale, previous }`. Listeners receive the standard event envelope `{ type, timestamp, data }`. Without a bus, the locale changes without emitting an event.
+When the [event bus of the application](./event-bus.md) exists, a successful change emits `locale:changed` on it with data `{ locale, previous }`. Listeners receive the standard event envelope `{ type, timestamp, data }`. The bus is looked up at each change, so it may be created after the locales. Without a bus, the locale changes without emitting an event.
 
 ### Signature
 
@@ -259,21 +258,19 @@ Throws `AssertionError` if creation has not completed successfully.
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus } from '@kalisio/common-core/primitives'
-import { getLocales } from '@kalisio/common-core/runtime'
+import { getEventBus, getLocales } from '@kalisio/common-core/runtime'
 
-const bus = new EventBus()
-bus.on('locale:changed', ({ data }) => {
+setup({ locales: { default: 'en', fallback: 'en' } })
+getEventBus().on('locale:changed', ({ data }) => {
   console.log(data.locale, data.previous)
 })
 
-setup({ locales: { default: 'en', fallback: 'en', bus } })
 const locales = getLocales()
 locales.register('fr', { label: 'Français' })
 locales.setCurrent('fr')
 ```
 
-The application owns the event bus and can pass it to other components. See [EventBus](../primitives/event-bus.md) and [setup](../setup.md).
+Locale changes are notified on the event bus shared by the packages. See [event bus](./event-bus.md) and [setup](../setup.md).
 
 ## hasLocales
 

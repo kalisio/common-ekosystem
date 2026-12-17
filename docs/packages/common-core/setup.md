@@ -21,7 +21,7 @@ setup(options = {})
 |---|---|---|---|---|
 | `options` | `object` | no | `{}` | Shared service configuration. Omitted services keep their current settings. |
 | `options.logger` | `function` | no | — | Logger factory receiving a category path and returning a logger implementation. |
-| `options.locales` | `object` | no | — | [Locale options](./runtime/locales.md#createlocales) for the initial locale, fallback and optional event bus. |
+| `options.locales` | `object` | no | — | [Locale options](./runtime/locales.md#createlocales) for the initial locale and fallback. |
 
 When both options are present, `setup()` creates the locale manager before installing the [logger factory](./runtime/logger.md). You can update the logger later by passing only `options.logger`.
 
@@ -33,17 +33,14 @@ Passing `options.locales` after the manager has been created throws `AssertionEr
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus } from '@kalisio/common-core/primitives'
-import { getLogger, getLocales } from '@kalisio/common-core/runtime'
-
-const bus = new EventBus()
-bus.on('locale:changed', ({ data }) => {
-  console.log(data.locale)
-})
+import { getEventBus, getLogger, getLocales } from '@kalisio/common-core/runtime'
 
 setup({
   logger: () => console,
-  locales: { default: 'en', fallback: 'en', bus }
+  locales: { default: 'en', fallback: 'en' }
+})
+getEventBus().on('locale:changed', ({ data }) => {
+  console.log(data.locale)
 })
 
 getLogger('app').info('Application ready')

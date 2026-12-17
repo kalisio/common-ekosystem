@@ -203,11 +203,10 @@ See each operator's page for signatures, options, and examples.
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus } from '@kalisio/common-core/primitives'
-import { getLocales } from '@kalisio/common-core/runtime'
+import { getEventBus, getLocales } from '@kalisio/common-core/runtime'
 
-const bus = new EventBus()
-setup({ locales: { default: 'en', fallback: 'en', bus } })
+setup({ locales: { default: 'en', fallback: 'en' } })
+getEventBus().on('locale:changed', ({ data }) => console.log(data.locale))
 getLocales().register('fr', { label: 'Français' })
 ```
 

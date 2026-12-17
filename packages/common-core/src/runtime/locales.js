@@ -1,15 +1,22 @@
-import { assert, AssertionError, ensure, is } from '../predicates/index.js'
+import { assert, AssertionError, conform, ensure, is, optional } from '../predicates/index.js'
 import { Registry } from '../primitives/registry.js'
 import { locale } from '../utilities/locale.js'
-import { EventBus } from '../primitives/event-bus.js'
+import { getEventBus, hasEventBus } from './event-bus.js'
+
+const LOCALES_OPTIONS_SCHEMA = {
+  default: optional(is.nonEmptyString),
+  fallback: optional(is.nonEmptyString)
+}
 
 let globalLocales
 
 export function createLocales (options = {}) {
   ensure.that(globalLocales, is.nil, 'Locales already created', AssertionError)
   assert.that(options, is.plainObject, 'options must be a plain object')
-  const { default: defaultCode = 'en', fallback: fallbackCode = 'en', bus } = options
-  assert.that(bus, value => value === undefined || is.instanceOf(value, EventBus), 'bus must be an instance of EventBus')
+  // The schema ignores unknown keys, so the removed option is rejected explicitly
+  assert.that(options.bus, value => value === undefined, 'the bus option was removed, listen to locale:changed on getEventBus() instead')
+  assert.that(options, value => conform.schema(value, LOCALES_OPTIONS_SCHEMA), 'invalid locales options')
+  const { default: defaultCode = 'en', fallback: fallbackCode = 'en' } = options
 
   const locales = new Registry('locales')
   const resourceRegistry = new Registry('locale-resources')
@@ -37,7 +44,8 @@ export function createLocales (options = {}) {
     if (normalized === current) return
     const previous = current
     current = normalized
-    bus?.emit('locale:changed', { locale: normalized, previous })
+    // The bus is optional, and read at each change so that it can be created after the locales
+    if (hasEventBus()) getEventBus().emit('locale:changed', { locale: normalized, previous })
   }
 
   function getFallback () {

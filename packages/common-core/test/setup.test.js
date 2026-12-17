@@ -55,12 +55,11 @@ describe('setup', () => {
     expect(getLocales().getCurrent()).toBe('en')
     expect([...getLocales().list()]).toEqual(['en'])
   })
-  it('configures a logger and locales with an event bus', () => {
-    const bus = new EventBus()
-    const listener = vi.fn()
-    bus.on('locale:changed', listener)
+  it('configures a logger and locales notifying the event bus', () => {
     const implementation = { debug: vi.fn() }
-    setup({ locales: { default: 'fr', fallback: 'en', bus }, logger: () => implementation })
+    setup({ locales: { default: 'fr', fallback: 'en' }, logger: () => implementation })
+    const listener = vi.fn()
+    getEventBus().on('locale:changed', listener)
     expect(getLocales().getCurrent()).toBe('fr')
     expect([...getLocales().list()]).toEqual(['fr', 'en'])
     getLocales().setCurrent('en')
@@ -103,11 +102,11 @@ describe('setup', () => {
       expect(() => setup({ locales })).toThrow('invalid setup options')
     }
   })
-  it('rejects an invalid locale bus before configuring services', () => {
+  it('rejects the removed locale bus option before configuring services', () => {
     const original = { info: vi.fn() }
     setup({ logger: () => original })
     expect(() => setup({ locales: { bus: {} }, logger: () => ({}) }))
-      .toThrow('bus must be an instance of EventBus')
+      .toThrow('the bus option was removed')
     expect(getLocales).toThrow('Locales have not been created')
     getLogger('test').info('hello')
     expect(original.info).toHaveBeenCalledWith('hello')
