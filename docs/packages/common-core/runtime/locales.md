@@ -259,7 +259,8 @@ Throws `AssertionError` if creation has not completed successfully.
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus, getLocales } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
+import { getLocales } from '@kalisio/common-core/runtime'
 
 const bus = new EventBus()
 bus.on('locale:changed', ({ data }) => {
@@ -272,4 +273,4 @@ locales.register('fr', { label: 'Français' })
 locales.setCurrent('fr')
 ```
 
-The application owns the event bus and can pass it to other components. See [event-bus](./event-bus.md) and [setup](../setup.md).
+The application owns the event bus and can pass it to other components. See [EventBus](../primitives/event-bus.md) and [setup](../setup.md).

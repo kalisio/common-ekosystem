@@ -1,5 +1,5 @@
 import { assert, conform, ensure, is, optional } from '@kalisio/common-core/predicates'
-import { Cache, Registry } from '@kalisio/common-core/structures'
+import { Cache, Registry } from '@kalisio/common-core/primitives'
 import { cast, object } from '@kalisio/common-core/utilities'
 import { abilities } from '../utilities/index.js'
 import { RoleRegistry } from './role-registry.js'

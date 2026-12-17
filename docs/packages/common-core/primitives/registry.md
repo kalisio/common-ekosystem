@@ -26,7 +26,7 @@ new Registry(name = 'registry')
 ### Examples
 
 ```js
-import { Registry } from '@kalisio/common-core/structures'
+import { Registry } from '@kalisio/common-core/primitives'
 
 const registry = new Registry('layers')
 ```

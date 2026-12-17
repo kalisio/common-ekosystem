@@ -1,4 +1,4 @@
-import { Registry, Cache } from '../../src/structures/index.js'
+import { Registry, Cache } from '../../src/primitives/index.js'
 
 describe('Cache', () => {
   let cache
@@ -25,7 +25,7 @@ describe('Cache', () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.resetModules()
     try {
-      const { Cache } = await import('../../src/structures/cache.js')
+      const { Cache } = await import('../../src/primitives/cache.js')
       expect(() => new Cache('cache', { max: -1 })).toThrow('max must be a positive integer or Infinity')
       expect(() => new Cache('cache', { ttl: '100' })).toThrow('ttl must be a non-negative integer')
     } finally {

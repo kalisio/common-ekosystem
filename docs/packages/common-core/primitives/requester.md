@@ -1,30 +1,28 @@
 ---
-title: requester
-description: HTTP runtime with configurable retries, per-attempt timeouts and cancellation.
+title: Requester
+description: HTTP client with configurable retries, per-attempt timeouts and cancellation.
 ---
 
-# requester
+# Requester
 
-Provides a stateful wrapper around native `fetch` for multiple HTTP requests sharing default options and a
+`Requester` is a stateful wrapper around native `fetch` for multiple HTTP requests sharing default options and a
 cancellation lifecycle. It supports configurable retry policies, exponential backoff with jitter, `Retry-After`,
 per-attempt timeouts and per-call overrides.
 
 Successful responses are never retried. Retry diagnostics use the shared logger category
 `['common-core', 'requester']`; errors returned to the caller are not systematically logged.
 
-## Functions
+See [HTTP requests](../index.md#http-requests) for the shared retry and cancellation rules.
 
-### createRequester
+## Constructor
 
-Creates a reusable HTTP requester. See [HTTP requests](../index.md#http-requests) for the shared retry and cancellation rules.
-
-#### Signature
+### Signature
 
 ```js
-createRequester(options = {})
+new Requester(options = {})
 ```
 
-#### Parameters
+### Parameters
 
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -41,17 +39,43 @@ precedence over defaults and headers inherited from a `Request` input.
 
 A timeout function may return `undefined` to disable the timeout for an attempt. `timeout: 0` is invalid.
 
-#### Returns
+The configuration is private to the instance.
 
-| Member | Signature | Description |
-|---|---|---|
-| `fetch` | `fetch(input, options = {})` | Executes a request using native `fetch` |
-| `abort` | `abort(reason)` | Cancels the requester and its ongoing requests |
-| `signal` | `AbortSignal` | Read-only combined requester signal |
-| `aborted` | `boolean` | Read-only cancellation state |
+## Properties
+
+| Name | Type | Readonly | Description |
+|---|---|---|---|
+| `signal` | `AbortSignal` | yes | Combined requester signal. |
+| `aborted` | `boolean` | yes | Cancellation state. |
+
+## Methods
+
+### fetch
+
+Executes a request using native `fetch`, with the requester defaults and the per-call options.
+
+#### Signature
+
+```js
+requester.fetch(input, options = {})
+```
+
+### abort
+
+Cancels the requester and its ongoing requests.
+
+#### Signature
+
+```js
+requester.abort(reason)
+```
 
 `abort()` is permanent. An aborted requester cannot be reused. Per-call signals and the signal of a `Request`
 input are also respected.
+
+As with any class, `fetch` and `abort` rely on `this`: call them on the instance rather than detached.
+
+## Functions
 
 ### shouldRetryByDefault
 
@@ -81,7 +105,7 @@ shouldRetryByDefault({ error, response, method, headers })
 #### Examples
 
 ```js
-import { shouldRetryByDefault } from '@kalisio/common-core/runtime'
+import { shouldRetryByDefault } from '@kalisio/common-core/primitives'
 
 shouldRetryByDefault({ method: 'GET', response: new Response(null, { status: 503 }) }) // true
 ```
@@ -91,9 +115,9 @@ shouldRetryByDefault({ method: 'GET', response: new Response(null, { status: 503
 ### Shared defaults and per-call overrides
 
 ```js
-import { createRequester } from '@kalisio/common-core/runtime'
+import { Requester } from '@kalisio/common-core/primitives'
 
-const client = createRequester({ retries: 3, timeout: 5000 })
+const client = new Requester({ retries: 3, timeout: 5000 })
 const users = await client.fetch('/api/users')
 const projects = await client.fetch('/api/projects', { timeout: 10000, retries: 1 })
 ```
@@ -101,9 +125,9 @@ const projects = await client.fetch('/api/projects', { timeout: 10000, retries: 
 ### Extend the default retry policy
 
 ```js
-import { createRequester, shouldRetryByDefault } from '@kalisio/common-core/runtime'
+import { Requester, shouldRetryByDefault } from '@kalisio/common-core/primitives'
 
-const client = createRequester({
+const client = new Requester({
   retries: 2,
   shouldRetry: (context) =>
     shouldRetryByDefault(context) || context.response?.status === 409
@@ -113,7 +137,7 @@ const client = createRequester({
 ### Cancel requests
 
 ```js
-const client = createRequester()
+const client = new Requester()
 const pending = client.fetch('/api/data')
 client.abort(new Error('Cancelled'))
 await pending // Rejects with the cancellation reason.

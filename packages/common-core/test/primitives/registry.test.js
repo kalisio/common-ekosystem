@@ -1,4 +1,4 @@
-import { Registry } from '../../src/structures/index.js'
+import { Registry } from '../../src/primitives/index.js'
 
 const invalidKeys = [undefined, null, '', '   ', 0, 1, true, {}, [], () => {}, Symbol('osm')]
 
@@ -221,7 +221,7 @@ describe('Registry', () => {
     vi.resetModules()
     let ProductionRegistry
     try {
-      ;({ Registry: ProductionRegistry } = await import('../../src/structures/registry.js'))
+      ;({ Registry: ProductionRegistry } = await import('../../src/primitives/registry.js'))
     } finally {
       vi.unstubAllEnvs()
     }

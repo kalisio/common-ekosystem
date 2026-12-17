@@ -25,7 +25,7 @@ Shapes can also be explored and previewed in the [Shape Studio](../../../playgro
 
 Creates a `ShapeFactory` with a shape builder registry and two rendering caches.
 
-The registry uses `Factory` from `@kalisio/common-core/structures` and does not impose a size limit.
+The registry uses `Factory` from `@kalisio/common-core/primitives` and does not impose a size limit.
 
 The SVG and PNG rendering caches use `Cache` from the same package, with LRU eviction and configurable maximum sizes.
 

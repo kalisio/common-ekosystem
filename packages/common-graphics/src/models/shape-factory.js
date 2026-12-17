@@ -1,6 +1,6 @@
 import { assert, is, has } from '@kalisio/common-core/predicates'
 import { string } from '@kalisio/common-core/utilities'
-import { Factory, Cache } from '@kalisio/common-core/structures'
+import { Factory, Cache } from '@kalisio/common-core/primitives'
 import * as BUILTIN_SHAPES from '../renderers/shapes/builtin-shapes/index.js'
 import { renderCacheKey } from '../renderers/shapes/helpers.js'
 import { toPNG } from '../renderers/shapes/to-png.js'

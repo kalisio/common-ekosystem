@@ -1,4 +1,6 @@
 export * from './cache.js'
+export * from './event-bus.js'
 export * from './factory.js'
 export * from './queue.js'
 export * from './registry.js'
+export * from './requester.js'

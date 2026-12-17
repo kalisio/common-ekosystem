@@ -1,6 +1,6 @@
 import { assert, ensure, is } from '../predicates/index.js'
 import { getLogger } from '../runtime/logger.js'
-import { Queue } from '../structures/queue.js'
+import { Queue } from '../primitives/queue.js'
 
 const logger = getLogger(['common-core', 'execute'])
 

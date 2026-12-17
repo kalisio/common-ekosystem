@@ -1,5 +1,5 @@
 import { svg } from '#utilities'
-import { Cache } from '@kalisio/common-core/structures'
+import { Cache } from '@kalisio/common-core/primitives'
 import {
   toSVG,
   toSVGStyleElement,

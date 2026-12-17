@@ -1,5 +1,5 @@
 import nock from 'nock'
-import { createRequester } from '../../src/runtime/index.js'
+import { Requester } from '../../src/primitives/index.js'
 
 const URL = 'https://example.test/resource'
 
@@ -13,7 +13,7 @@ describe('requester HTTP integration', () => {
       .get('/resource')
       .reply(200, { success: true })
 
-    const client = createRequester({ retries: 1, retryDelay: 0 })
+    const client = new Requester({ retries: 1, retryDelay: 0 })
     const response = await client.fetch(URL)
 
     expect(response.status).toBe(200)
@@ -25,7 +25,7 @@ describe('requester HTTP integration', () => {
       .post('/resource', 'payload')
       .reply(503)
 
-    const client = createRequester({ retries: 2, retryDelay: 0 })
+    const client = new Requester({ retries: 2, retryDelay: 0 })
     const response = await client.fetch(URL, {
       method: 'POST',
       body: 'payload'
@@ -43,7 +43,7 @@ describe('requester HTTP integration', () => {
       .matchHeader('idempotency-key', 'test-key')
       .reply(200)
 
-    const client = createRequester({ retries: 1, retryDelay: 0 })
+    const client = new Requester({ retries: 1, retryDelay: 0 })
     const response = await client.fetch(URL, {
       method: 'POST',
       body: 'payload',

@@ -1,5 +1,5 @@
 import { is } from '@kalisio/common-core/predicates'
-import { EventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
 import { DateTime } from './date-time.js'
 import { Duration } from './duration.js'
 import { TimeRange } from './time-range.js'

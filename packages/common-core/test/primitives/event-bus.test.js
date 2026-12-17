@@ -1,4 +1,4 @@
-import { EventBus } from '../../src/runtime/event-bus.js'
+import { EventBus } from '../../src/primitives/event-bus.js'
 import { setLogger } from '../../src/runtime/logger.js'
 
 const flush = () => new Promise(resolve => setTimeout(resolve))

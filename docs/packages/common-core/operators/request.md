@@ -6,14 +6,14 @@ description: Create a URL-bound HTTP request with retry, timeout and cancellatio
 # request
 
 Creates an HTTP request operation bound to a single URL. It delegates execution, retries, timeouts
-and cancellation to the [requester](../runtime/requester.md) runtime.
+and cancellation to the [Requester](../primitives/requester.md).
 
 The operation can execute multiple `fetch()` calls against the same URL, using shared defaults and
 a shared cancellation signal. Each call may override its options and returns a native `Response`.
 
 ::: tip
 
-Use `createRequester()` instead when requests need to target different URLs.
+Use a `Requester` instead when requests need to target different URLs.
 
 :::
 
@@ -32,7 +32,7 @@ request(url, options = {})
 | `url` | `string \| URL` | yes | — | Fetch-compatible URL bound to the operation. See [`is.fetchableUrl`](../predicates/is.md#fetchableurl) for accepted schemes and relative references. |
 | `options` | `object` | no | `{}` | Default requester and native fetch options |
 
-See [createRequester](../runtime/requester.md#createrequester) for retry, timeout and cancellation options.
+See [Requester](../primitives/requester.md#constructor) for retry, timeout and cancellation options.
 
 Other options (`method`, `headers`, `body`, etc.) are forwarded to native `fetch`. Per-call options
 override these defaults; headers are merged by name.

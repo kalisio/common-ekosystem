@@ -5,7 +5,7 @@ description: Registry of roles and their inheritance relationships.
 
 # RoleRegistry
 
-A specialized [Registry](../../common-core/structures/registry.md) that stores role definitions and resolves their inheritance. It does not associate roles with actors or define permission rules. Use [Authorization](./authorization.md) or [abilities.defineRoleAbilities()](../utilities/abilities.md#defineroleabilities) to translate roles into rules.
+A specialized [Registry](../../common-core/primitives/registry.md) that stores role definitions and resolves their inheritance. It does not associate roles with actors or define permission rules. Use [Authorization](./authorization.md) or [abilities.defineRoleAbilities()](../utilities/abilities.md#defineroleabilities) to translate roles into rules.
 
 See [role inheritance and hooks](../index.md#role-inheritance-and-hooks) for parent constraints.
 
@@ -45,7 +45,7 @@ roles.register('manager', { inherits: ['editor', 'reviewer'] })
 
 ## Methods
 
-The following read operations retain the behavior of [Registry](../../common-core/structures/registry.md):
+The following read operations retain the behavior of [Registry](../../common-core/primitives/registry.md):
 
 | Signature | Returns | Description |
 |-----------|---------|-------------|

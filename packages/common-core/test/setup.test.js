@@ -8,7 +8,7 @@ beforeEach(async () => {
   vi.resetModules()
   ;({ setup } = await import('../src/setup.js'))
   ;({ getLocales } = await import('../src/runtime/locales.js'))
-  ;({ EventBus } = await import('../src/runtime/event-bus.js'))
+  ;({ EventBus } = await import('../src/primitives/event-bus.js'))
   ;({ getLogger, setLogger } = await import('../src/runtime/logger.js'))
 })
 

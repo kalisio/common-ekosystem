@@ -162,7 +162,7 @@ bus.destroy()
 ## Examples
 
 ```js
-import { EventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
 
 const bus = new EventBus()
 const stop = bus.on('layer:added', ({ data }) => {
@@ -174,4 +174,6 @@ stop()
 bus.destroy()
 ```
 
-Applications can pass a bus to the [locale manager](./locales.md#createlocales). To subscribe to several events or await the next matching emission, see [event-listeners](./event-listeners.md).
+Applications can pass a bus to the [locale manager](../runtime/locales.md#createlocales). To subscribe to several events or await the next matching emission, see [event-listeners](../runtime/event-listeners.md).
+
+`EventBus` is still exported by `@kalisio/common-core/runtime` during the transition; import it from `@kalisio/common-core/primitives`.

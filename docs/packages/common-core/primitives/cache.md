@@ -31,7 +31,7 @@ new Cache(name = 'cache', { max = Infinity, ttl = 0 } = {})
 ### Examples
 
 ```js
-import { Cache } from '@kalisio/common-core/structures'
+import { Cache } from '@kalisio/common-core/primitives'
 
 const cache = new Cache('svg', { max: 100, ttl: 60_000 })
 ```

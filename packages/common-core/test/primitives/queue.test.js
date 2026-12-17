@@ -1,4 +1,4 @@
-import { Queue } from '../../src/structures/index.js'
+import { Queue } from '../../src/primitives/index.js'
 
 describe('Queue', () => {
   let queue

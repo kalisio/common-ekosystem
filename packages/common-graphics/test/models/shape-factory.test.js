@@ -1,4 +1,4 @@
-import { Factory, Cache } from '@kalisio/common-core/structures'
+import { Factory, Cache } from '@kalisio/common-core/primitives'
 import { string } from '@kalisio/common-core/utilities'
 import { ShapeFactory as RootShapeFactory } from '@kalisio/common-graphics'
 import { ShapeFactory as ShapesShapeFactory } from '@kalisio/common-graphics/shapes'

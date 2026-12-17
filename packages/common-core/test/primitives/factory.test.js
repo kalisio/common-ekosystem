@@ -1,4 +1,4 @@
-import { Registry, Factory } from '../../src/structures/index.js'
+import { Registry, Factory } from '../../src/primitives/index.js'
 
 describe('Factory', () => {
   let factory

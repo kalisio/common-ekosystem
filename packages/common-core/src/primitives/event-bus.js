@@ -1,5 +1,5 @@
 import { assert, is } from '../predicates/index.js'
-import { getLogger } from './logger.js'
+import { getLogger } from '../runtime/logger.js'
 
 const logger = getLogger(['common-core', 'event-bus'])
 const isEventName = value => is.nonEmptyString(value) || is.symbol(value)

@@ -15,8 +15,8 @@ It is organized around six modules:
 
 - [predicates](./predicates/assert.md) — Value checks, assertions, and schema validation.
 - [utilities](./utilities/byte.md) — General-purpose stateless helpers.
-- [structures](./structures/registry.md) — Registries, factories, and in-memory caches.
-- [runtime](./runtime/event-bus.md) — Application-level services with explicit lifecycle management.
+- [primitives](./primitives/registry.md) — Registries, factories, in-memory caches, queues, and event buses.
+- [runtime](./runtime/locales.md) — Application-level services with explicit lifecycle management.
 - [io](./io/csv.md) — Reading and parsing external data formats.
 - [operators](./operators/compare.md) — Higher-order operations on data.
 
@@ -31,11 +31,11 @@ Application-level services can be installed through [setup](./setup.md).
 
 Configure shared services before initializing dependent packages. Dependent packages can retrieve the configured services with `getLogger()` and `getLocales()`.
 
-See [logger](./runtime/logger.md), [Locales](./runtime/locales.md), and [EventBus](./runtime/event-bus.md).
+See [logger](./runtime/logger.md), [Locales](./runtime/locales.md), and [EventBus](./primitives/event-bus.md).
 
 ### HTTP requests
 
-Use [request](./operators/request.md) for a single URL or [createRequester](./runtime/requester.md) for multiple targets. Both accept shared defaults and per-call overrides. The retry count excludes the initial attempt, so `retries: 2` allows three attempts.
+Use [request](./operators/request.md) for a single URL or a [Requester](./primitives/requester.md) for multiple targets. Both accept shared defaults and per-call overrides. The retry count excludes the initial attempt, so `retries: 2` allows three attempts.
 
 The default policy only retries eligible methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`) or requests with
 a non-empty `Idempotency-Key`. The server must actually enforce that key for non-idempotent methods.
@@ -127,33 +127,33 @@ See [URL utilities](./utilities/url.md) and [promise utilities](./utilities/prom
 Use [schema utilities](./utilities/schema.md) to infer schemas, project properties, look up subschemas, and apply declared defaults.
 Use [path utilities](./utilities/path.md) to parse, convert and compare property paths written as JSON Pointers, dot and bracket notation or arrays of segments.
 
-### Structures
+### Primitives
 
 ```js
-import { Registry, Factory, Cache, Queue } from '@kalisio/common-core/structures'
+import { Registry, Factory, Cache, Queue, EventBus, Requester } from '@kalisio/common-core/primitives'
 ```
 
 `Registry` stores named entries, `Factory` registers creator functions, and `Cache` adds LRU eviction and optional TTL expiration.
 
-`Queue` stores values in first-in, first-out order.
+`Queue` stores values in first-in, first-out order, `EventBus` dispatches events synchronously to independent subscriptions, and `Requester` wraps `fetch` with retries, timeouts and cancellation.
 
-See [Registry](./structures/registry.md), [Factory](./structures/factory.md), [Cache](./structures/cache.md), and [Queue](./structures/queue.md).
+`@kalisio/common-core/structures` remains an alias of `@kalisio/common-core/primitives` during the transition.
+
+See [Registry](./primitives/registry.md), [Factory](./primitives/factory.md), [Cache](./primitives/cache.md), [Queue](./primitives/queue.md), [EventBus](./primitives/event-bus.md), and [Requester](./primitives/requester.md).
 
 ### Runtime
 
 ```js
 import {
-  EventBus,
   createLocales, getLocales,
   getLogger,
-  listen, waitFor,
-  createRequester
+  listen, waitFor
 } from '@kalisio/common-core/runtime'
 ```
 
-Runtime features include an event bus, locale management, logging, event subscription helpers, and an HTTP requester.
+Runtime features include locale management, logging, and event subscription helpers.
 
-See [EventBus](./runtime/event-bus.md), [Locales](./runtime/locales.md), [logger](./runtime/logger.md), [event-listeners](./runtime/event-listeners.md), and [requester](./runtime/requester.md).
+See [Locales](./runtime/locales.md), [logger](./runtime/logger.md), and [event-listeners](./runtime/event-listeners.md).
 
 
 ### IO
@@ -201,7 +201,8 @@ See each operator's page for signatures, options, and examples.
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus, getLocales } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
+import { getLocales } from '@kalisio/common-core/runtime'
 
 const bus = new EventBus()
 setup({ locales: { default: 'en', fallback: 'en', bus } })

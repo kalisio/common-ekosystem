@@ -24,7 +24,7 @@ new Factory(name = 'factory')
 ### Examples
 
 ```js
-import { Factory } from '@kalisio/common-core/structures'
+import { Factory } from '@kalisio/common-core/primitives'
 
 const engines = new Factory('engines')
 ```

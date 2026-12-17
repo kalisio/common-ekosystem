@@ -1,6 +1,6 @@
 import { is, assert, ensure, has, conform, optional } from '../predicates/index.js'
 import { schedule } from '../utilities/index.js'
-import { getLogger } from './logger.js'
+import { getLogger } from '../runtime/logger.js'
 
 const logger = getLogger(['common-core', 'requester'])
 
@@ -139,84 +139,96 @@ async function discardResponse (response) {
   }
 }
 
-export function createRequester (options = {}) {
-  validateOptions(options)
-  const controller = new AbortController()
-  const {
-    retries = 3,
-    retryDelay = exponentialBackoff,
-    maxRetryAfter = DEFAULT_MAX_RETRY_AFTER,
-    shouldRetry = shouldRetryByDefault,
-    timeout,
-    signal: defaultSignal,
-    ...defaults
-  } = options
-  const runtimeSignal = defaultSignal
-    ? AbortSignal.any([controller.signal, defaultSignal])
-    : controller.signal
-  return {
+export class Requester {
+  #controller = new AbortController()
+  #signal
+  #retries
+  #retryDelay
+  #maxRetryAfter
+  #shouldRetry
+  #timeout
+  #defaults
 
-    get signal () {
-      return runtimeSignal
-    },
+  constructor (options = {}) {
+    validateOptions(options)
+    const {
+      retries = 3,
+      retryDelay = exponentialBackoff,
+      maxRetryAfter = DEFAULT_MAX_RETRY_AFTER,
+      shouldRetry = shouldRetryByDefault,
+      timeout,
+      signal,
+      ...defaults
+    } = options
+    this.#retries = retries
+    this.#retryDelay = retryDelay
+    this.#maxRetryAfter = maxRetryAfter
+    this.#shouldRetry = shouldRetry
+    this.#timeout = timeout
+    this.#defaults = defaults
+    this.#signal = signal ? AbortSignal.any([this.#controller.signal, signal]) : this.#controller.signal
+  }
 
-    get aborted () {
-      return runtimeSignal.aborted
-    },
+  get signal () {
+    return this.#signal
+  }
 
-    abort (reason) {
-      controller.abort(reason)
-    },
+  get aborted () {
+    return this.#signal.aborted
+  }
 
-    async fetch (input, options = {}) {
-      validateOptions(options)
-      const {
-        retries: requestRetries = retries,
-        retryDelay: requestRetryDelay = retryDelay,
-        maxRetryAfter: requestMaxRetryAfter = maxRetryAfter,
-        shouldRetry: requestShouldRetry = shouldRetry,
-        timeout: requestTimeout = timeout,
-        signal,
-        ...fetchOptions
-      } = options
-      const body = has.key(fetchOptions, 'body') ? fetchOptions.body : defaults.body
-      validateRetryBody(input, body, requestRetries)
-      const init = { ...defaults, ...fetchOptions }
-      const method = resolveMethod(input, init)
-      const headers = mergeHeaders(input, defaults.headers, fetchOptions.headers)
-      if (headers) init.headers = headers
-      const requestHeaders = new Headers(headers ?? (isRequest(input) ? input.headers : undefined))
-      const userSignal = combineSignals(runtimeSignal, signal, isRequest(input) ? input.signal : undefined)
-      let attempt = 0
-      const canRetry = (context) => Boolean(requestShouldRetry({
-        ...context,
-        method,
-        headers: new Headers(requestHeaders),
-        attempt: attempt + 1
-      }))
-      while (true) {
-        userSignal.throwIfAborted()
-        const timeoutDuration = resolveTimeout(requestTimeout, attempt + 1)
-        let response
-        let serverDelay
-        try {
-          response = await fetchWithTimeout(input, init, userSignal, timeoutDuration)
-        } catch (error) {
-          if (userSignal.aborted || attempt >= requestRetries || !canRetry({ error })) throw error
-          logger.debug('Retrying request after error', { attempt: attempt + 1, error })
-        }
-        if (response) {
-          if (response.ok || attempt >= requestRetries || !canRetry({ response })) return response
-          serverDelay = retryAfterMs(response)
-          if (is.defined(serverDelay) && serverDelay > requestMaxRetryAfter) return response
-          logger.debug('Retrying request', { attempt: attempt + 1, status: response.status })
-          await discardResponse(response)
-        }
-        attempt++
-        const duration = resolveRetryDelay(requestRetryDelay, attempt, serverDelay)
-        await schedule.delay(duration, { signal: userSignal })
+  abort (reason) {
+    this.#controller.abort(reason)
+  }
+
+  async fetch (input, options = {}) {
+    validateOptions(options)
+    const defaults = this.#defaults
+    const {
+      retries: requestRetries = this.#retries,
+      retryDelay: requestRetryDelay = this.#retryDelay,
+      maxRetryAfter: requestMaxRetryAfter = this.#maxRetryAfter,
+      shouldRetry: requestShouldRetry = this.#shouldRetry,
+      timeout: requestTimeout = this.#timeout,
+      signal,
+      ...fetchOptions
+    } = options
+    const body = has.key(fetchOptions, 'body') ? fetchOptions.body : defaults.body
+    validateRetryBody(input, body, requestRetries)
+    const init = { ...defaults, ...fetchOptions }
+    const method = resolveMethod(input, init)
+    const headers = mergeHeaders(input, defaults.headers, fetchOptions.headers)
+    if (headers) init.headers = headers
+    const requestHeaders = new Headers(headers ?? (isRequest(input) ? input.headers : undefined))
+    const userSignal = combineSignals(this.#signal, signal, isRequest(input) ? input.signal : undefined)
+    let attempt = 0
+    const canRetry = (context) => Boolean(requestShouldRetry({
+      ...context,
+      method,
+      headers: new Headers(requestHeaders),
+      attempt: attempt + 1
+    }))
+    while (true) {
+      userSignal.throwIfAborted()
+      const timeoutDuration = resolveTimeout(requestTimeout, attempt + 1)
+      let response
+      let serverDelay
+      try {
+        response = await fetchWithTimeout(input, init, userSignal, timeoutDuration)
+      } catch (error) {
+        if (userSignal.aborted || attempt >= requestRetries || !canRetry({ error })) throw error
+        logger.debug('Retrying request after error', { attempt: attempt + 1, error })
       }
+      if (response) {
+        if (response.ok || attempt >= requestRetries || !canRetry({ response })) return response
+        serverDelay = retryAfterMs(response)
+        if (is.defined(serverDelay) && serverDelay > requestMaxRetryAfter) return response
+        logger.debug('Retrying request', { attempt: attempt + 1, status: response.status })
+        await discardResponse(response)
+      }
+      attempt++
+      const duration = resolveRetryDelay(requestRetryDelay, attempt, serverDelay)
+      await schedule.delay(duration, { signal: userSignal })
     }
-
   }
 }

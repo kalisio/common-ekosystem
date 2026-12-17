@@ -31,7 +31,8 @@ Passing `options.locales` after the manager has been created throws `AssertionEr
 
 ```js
 import { setup } from '@kalisio/common-core/setup'
-import { EventBus, getLogger, getLocales } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
+import { getLogger, getLocales } from '@kalisio/common-core/runtime'
 
 const bus = new EventBus()
 bus.on('locale:changed', ({ data }) => {

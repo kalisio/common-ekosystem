@@ -1,7 +1,7 @@
 import { assert, AssertionError, ensure, is } from '../predicates/index.js'
-import { Registry } from '../structures/registry.js'
+import { Registry } from '../primitives/registry.js'
 import { locale } from '../utilities/locale.js'
-import { EventBus } from './event-bus.js'
+import { EventBus } from '../primitives/event-bus.js'
 
 let globalLocales
 

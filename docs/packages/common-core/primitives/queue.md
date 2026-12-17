@@ -20,7 +20,7 @@ new Queue()
 ### Examples
 
 ```js
-import { Queue } from '@kalisio/common-core/structures'
+import { Queue } from '@kalisio/common-core/primitives'
 
 const queue = new Queue()
 ```

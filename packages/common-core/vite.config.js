@@ -8,7 +8,7 @@ export default mergeConfig(baseConfig, defineConfig({
       entry: {
         'predicates/index': 'src/predicates/index.js',
         'utilities/index': 'src/utilities/index.js',
-        'structures/index': 'src/structures/index.js',
+        'primitives/index': 'src/primitives/index.js',
         'runtime/index': 'src/runtime/index.js',
         'operators/compare': 'src/operators/compare.js',
         'operators/execute': 'src/operators/execute.js',
