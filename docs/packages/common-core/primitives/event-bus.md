@@ -1,5 +1,5 @@
 ---
-title: event-bus
+title: EventBus
 description: EventBus class with independent subscriptions and synchronous dispatch.
 ---
 
