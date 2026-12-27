@@ -1,7 +1,6 @@
-import { is, assert, conform, optional } from '@kalisio/common-core/predicates'
-import { url } from '@kalisio/common-core/utilities'
+import { is, optional } from '@kalisio/common-core/predicates'
 import { json } from '@kalisio/common-core/io/json'
-import { ERROR_CODES, failure, resolveHref } from '../helpers.js'
+import { assertOptions, invalid, resolveHref, TRANSPORT_SCHEMA, transportFor, withParams } from '../helpers.js'
 
 // Relations may be written in their short registered form ('conformance') or
 // as OGC URIs; both are accepted wherever a relation is matched.
@@ -13,19 +12,18 @@ export const MEDIA_TYPES = {
 
 // Options accepted by every OGC API function:
 // - landingPage: a pre-fetched landing page, to follow its links;
-// - searchParams: extra query parameters (API keys, ...), added to every request;
+// - searchParams: extra query parameters (API keys, ...), added to same-origin requests;
 // - request: transport options for the common-core request operator
 //   (headers, signal, timeout, retries, ...).
-const READ_OPTIONS_SCHEMA = {
-  landingPage: optional(is.plainObject),
-  searchParams: optional(is.plainObject),
-  request: optional(is.plainObject)
+export const READ_OPTIONS_SCHEMA = {
+  ...TRANSPORT_SCHEMA,
+  landingPage: optional(is.plainObject)
 }
 
 // --- Links ---------------------------------------------------------------
 
 function mediaType (type) {
-  return typeof type === 'string' ? type.split(';')[0].trim().toLowerCase() : undefined
+  if (is.string(type)) return type.split(';')[0].trim().toLowerCase()
 }
 
 function relMatches (linkRel, rel) {
@@ -52,13 +50,12 @@ export function findLink (links, rel, type) {
 // against 'https://host/api' must give 'https://host/api/collections', not
 // 'https://host/collections' as plain RFC 3986 resolution would.
 export function asDirectory (root) {
-  try {
-    const parsed = new URL(root)
+  const parsed = URL.parse(root)
+  if (parsed) {
     if (!parsed.pathname.endsWith('/')) parsed.pathname += '/'
     return parsed.href
-  } catch {
-    return root.endsWith('/') ? root : `${root}/`
   }
+  return root
 }
 
 // Target of `rel`:
@@ -73,7 +70,7 @@ export function linkTarget (root, landingPage, rel, type, fallback) {
   if (landingPage) {
     assertLandingPage(landingPage)
     const link = findLink(landingPage.links, rel, type)
-    if (!link) throw failure(ERROR_CODES.INVALID_CAPABILITIES, `OGC API landing page without ${rel} link`)
+    if (!link) throw invalid(`OGC API landing page without ${rel} link`)
     return resolveHref(link.href, base)
   }
   return resolveHref(fallback, base)
@@ -85,23 +82,17 @@ export function linkTarget (root, landingPage, rel, type, fallback) {
 // header: OGC API servers commonly serve HTML to clients that do not ask for
 // JSON explicitly. Headers may be given as an object, a Headers instance or
 // tuples; Headers compares their names case-insensitively.
-// searchParams are added to every URL read, including those found in links:
-// a link to another origin would receive them too, which matters when they
-// hold an API key.
-export function readJson (source, { searchParams, request = {} } = {}, accept = MEDIA_TYPES.json) {
+export function readJson (source, options = {}, accept = MEDIA_TYPES.json, root = source) {
+  const { request, searchParams } = transportFor(root, source, options)
   const headers = new Headers(request.headers)
   if (!headers.has('Accept')) headers.set('Accept', accept)
-  const target = searchParams && Object.keys(searchParams).length > 0
-    ? url.build(source, searchParams)
-    : source
-  return json.read(target, { request: { ...request, headers } })
+  return json.read(withParams(source, searchParams), { request: { ...request, headers } })
 }
 
-export function validateReadOptions (input, options) {
-  assert.all([
-    { value: input, validator: is.nonEmptyString, message: 'input must be a non empty string' },
-    { value: options, validator: (v) => conform.schema(v, READ_OPTIONS_SCHEMA), message: 'options must be a valid options object' }
-  ])
+export function assertConformance (document) {
+  if (!is.plainObject(document) || !is.arrayOf(document.conformsTo, is.nonEmptyString)) {
+    throw invalid('not an OGC API conformance document')
+  }
 }
 
 // --- Resources -----------------------------------------------------------
@@ -109,13 +100,13 @@ export function validateReadOptions (input, options) {
 // A landing page is a JSON object listing the API resources in `links`.
 export function assertLandingPage (document) {
   if (!is.plainObject(document) || !is.array(document.links)) {
-    throw failure(ERROR_CODES.INVALID_CAPABILITIES, 'not an OGC API landing page')
+    throw invalid('not an OGC API landing page')
   }
 }
 
 // Read and validate the API landing page.
 export async function getLandingPage (input, options = {}) {
-  validateReadOptions(input, options)
+  assertOptions(input, options, READ_OPTIONS_SCHEMA)
   const { searchParams, request } = options
   const document = await readJson(input, { searchParams, request })
   assertLandingPage(document)
@@ -125,12 +116,10 @@ export async function getLandingPage (input, options = {}) {
 // Read the conformance declaration, following the landing page link when
 // provided, or using the conventional endpoint under the API root.
 export async function getConformance (input, options = {}) {
-  validateReadOptions(input, options)
+  assertOptions(input, options, READ_OPTIONS_SCHEMA)
   const { landingPage, ...transport } = options
   const target = linkTarget(input, landingPage, 'conformance', MEDIA_TYPES.json, 'conformance')
-  const document = await readJson(target, transport)
-  if (!is.plainObject(document) || !is.array(document.conformsTo)) {
-    throw failure(ERROR_CODES.INVALID_CAPABILITIES, 'not an OGC API conformance document')
-  }
+  const document = await readJson(target, transport, MEDIA_TYPES.json, input)
+  assertConformance(document)
   return document
 }

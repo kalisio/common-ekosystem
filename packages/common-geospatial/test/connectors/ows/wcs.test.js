@@ -19,7 +19,7 @@ const capabilitiesOf = ({ version = '1.0.0', request = '', offerings = '', withC
   <WCS_Capabilities version="${version}" xmlns="http://www.opengis.net/wcs"
     xmlns:gml="http://www.opengis.net/gml" xmlns:xlink="http://www.w3.org/1999/xlink">
     <Service><name>WCS</name><label>Inline</label></Service>
-    ${withCapability ? `<Capability><Request>${request}</Request></Capability>` : ''}
+    ${(withCapability && `<Capability><Request>${request}</Request></Capability>`) || ''}
     ${contents ?? `<ContentMetadata>${offerings}</ContentMetadata>`}
   </WCS_Capabilities>`, { output: 'dom' })
 
@@ -33,7 +33,6 @@ const extentOf = async (...positions) => (await discoverWith({ offerings: offeri
 beforeEach(() => {
   xml.read.mockReset()
 })
-
 describe('wcs.getCapabilities and wcs.discover over HTTP', () => {
   it('pins VERSION=1.0.0 and forwards transport options', async () => {
     xml.read.mockResolvedValue(await parse('wcs-1.0.0.xml'))
@@ -48,7 +47,6 @@ describe('wcs.getCapabilities and wcs.discover over HTTP', () => {
     expect(xml.read).not.toHaveBeenCalled()
   })
 })
-
 describe('wcs.discover (pre-fetched document)', () => {
   it('decodes coverage offerings without any request', async () => {
     const service = await wcs.discover(BASE, { capabilities: await parse('wcs-1.0.0.xml') })
@@ -68,7 +66,6 @@ describe('wcs.discover (pre-fetched document)', () => {
     })
   })
 })
-
 describe('wcs.discover GetCoverage endpoints', () => {
   const getCoverage = (...dcps) => `<GetCoverage>${dcps.map((http) => `<DCPType><HTTP>${http}</HTTP></DCPType>`).join('')}</GetCoverage>`
   const online = (method, href) => `<${method}><OnlineResource xlink:href="${href}"/></${method}>`
@@ -99,7 +96,6 @@ describe('wcs.discover GetCoverage endpoints', () => {
     }, 'capabilities.xml')).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('wcs.discover envelopes', () => {
   it('reads the lower and upper corners', async () => {
     expect(await extentOf('-5 42', '8 51')).toEqual([-5, 42, 8, 51])
@@ -126,7 +122,6 @@ describe('wcs.discover envelopes', () => {
     expect(await extentOf('-5 42', '')).toBeUndefined()
   })
 })
-
 describe('wcs.discover malformed documents', () => {
   it('rejects other versions, naming the one it got', async () => {
     const capabilities = await xml.parse(
@@ -169,7 +164,6 @@ describe('wcs.discover malformed documents', () => {
     })
   })
 })
-
 describe('wcs.discover external content metadata', () => {
   it('keeps the reference of offerings described in another document', async () => {
     const service = await discoverWith({

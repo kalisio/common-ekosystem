@@ -17,7 +17,7 @@ const capabilitiesOf = ({ operations = '', contents = '', withContents = true } 
   <Capabilities version="1.0.0" xmlns="http://www.opengis.net/wmts/1.0"
     xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink">
     <ows:OperationsMetadata>${operations}</ows:OperationsMetadata>
-    ${withContents ? `<Contents>${contents}</Contents>` : ''}
+    ${(withContents && `<Contents>${contents}</Contents>`) || ''}
   </Capabilities>`, { output: 'dom' })
 
 const discoverWith = async (parts, base = 'https://example.com/geoserver/gwc/service/wmts?SERVICE=WMTS') =>
@@ -36,7 +36,6 @@ const matrixSet = matrixSetOf(tileMatrix())
 beforeEach(() => {
   xml.read.mockReset()
 })
-
 describe('wmts.getCapabilities', () => {
   it('sends a KVP GetCapabilities request and asks for a DOM', async () => {
     xml.read.mockResolvedValue(await parse('wmts-1.0.0.xml'))
@@ -68,7 +67,6 @@ describe('wmts.getCapabilities', () => {
     expect(xml.read).not.toHaveBeenCalled()
   })
 })
-
 describe('wmts.discover', () => {
   it('fetches capabilities when no document is provided', async () => {
     xml.read.mockResolvedValue(await parse('wmts-1.0.0.xml'))
@@ -181,7 +179,6 @@ describe('wmts.discover', () => {
     expect(service.layers.map((entry) => entry.id)).toEqual(['roads', 'sites'])
   })
 })
-
 describe('wmts.discover URLs', () => {
   it('resolves relative GetTile and legend URLs against the capabilities URL', async () => {
     const service = await discoverWith({
@@ -219,7 +216,6 @@ describe('wmts.discover URLs', () => {
     }, 'capabilities.xml')).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('wmts.discover malformed documents', () => {
   it('rejects a document without Contents', async () => {
     await expect(discoverWith({ withContents: false }))
@@ -251,7 +247,6 @@ describe('wmts.discover malformed documents', () => {
     expect(service.layers[0].title).toBe('roads')
   })
 })
-
 describe('wmts.discover extents', () => {
   const extentOf = async (lower, upper) => (await discoverWith({
     contents: layer(`<ows:WGS84BoundingBox><ows:LowerCorner>${lower}</ows:LowerCorner><ows:UpperCorner>${upper}</ows:UpperCorner></ows:WGS84BoundingBox>`) + matrixSet
@@ -267,13 +262,13 @@ describe('wmts.discover extents', () => {
     expect(await extentOf('-5 Infinity', '8 51')).toBeUndefined()
   })
 })
-
 describe('wmts.discover GetTile endpoints', () => {
-  const get = (href, ...values) => values.length === 0
-    ? `<ows:Get xlink:href="${href}"/>`
-    : `<ows:Get xlink:href="${href}"><ows:Constraint name="GetEncoding"><ows:AllowedValues>${
+  const get = (href, ...values) => {
+    if (!values.length) return `<ows:Get xlink:href="${href}"/>`
+    return `<ows:Get xlink:href="${href}"><ows:Constraint name="GetEncoding"><ows:AllowedValues>${
       values.map((value) => `<ows:Value>${value}</ows:Value>`).join('')
     }</ows:AllowedValues></ows:Constraint></ows:Get>`
+  }
   const operation = (...dcps) => `<ows:Operation name="GetTile">${
     dcps.map((gets) => `<ows:DCP><ows:HTTP>${gets}</ows:HTTP></ows:DCP>`).join('')
   }</ows:Operation>`
@@ -330,7 +325,6 @@ describe('wmts.discover GetTile endpoints', () => {
     expect(service.tileUrl).toBe('https://example.com/both?')
   })
 })
-
 describe('wmts.discover dimensions and limits', () => {
   it('keeps everything a Dimension declares', async () => {
     const service = await discoverWith({
@@ -464,7 +458,6 @@ describe('wmts.discover dimensions and limits', () => {
     })
   })
 })
-
 describe('wmts.discover templates and zooms', () => {
   it('resolves a relative REST template starting with {Style}', async () => {
     const service = await discoverWith({

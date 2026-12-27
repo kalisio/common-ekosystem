@@ -7,7 +7,6 @@ const box = (lower, upper) => element(`
   <ows:BoundingBox xmlns:ows="http://www.opengis.net/ows/1.1">
     <ows:LowerCorner>${lower}</ows:LowerCorner><ows:UpperCorner>${upper}</ows:UpperCorner>
   </ows:BoundingBox>`)
-
 describe('readOwsBBox', () => {
   it('reads 2D corners, whatever the prefix and spacing', async () => {
     expect(readOwsBBox(await box('-5 42', ' 8  51 '))).toEqual([-5, 42, 8, 51])
@@ -35,7 +34,6 @@ describe('readOwsBBox', () => {
     expect(readOwsBBox(await box('-Infinity 42', '8 51'))).toBeUndefined()
   })
 })
-
 describe('owsRequestUrl', () => {
   it('builds a KVP request with extra search parameters', () => {
     const requestUrl = owsRequestUrl('https://example.com/wms?map=demo', {
@@ -83,7 +81,6 @@ describe('owsRequestUrl', () => {
       .toBe('https://example.com/wms?a=%2F&bad=%E0%A4%A&SERVICE=WMS&REQUEST=GetCapabilities')
   })
 })
-
 describe('decoding pre-fetched exception reports', () => {
   const reports = [
     '<ServiceExceptionReport version="1.3.0"><ServiceException code="InvalidFormat">Bad request</ServiceException></ServiceExceptionReport>',
@@ -99,7 +96,6 @@ describe('decoding pre-fetched exception reports', () => {
     }
   })
 })
-
 describe('READ_OPTIONS_SCHEMA', () => {
   it('accepts a DOM Document as capabilities', async () => {
     const capabilities = await xml.parse('<WMS_Capabilities version="1.3.0"><Capability/></WMS_Capabilities>', { output: 'dom' })
@@ -112,5 +108,11 @@ describe('READ_OPTIONS_SCHEMA', () => {
       expect(READ_OPTIONS_SCHEMA.capabilities(capabilities)).toBe(false)
       await expect(connectors.wms.discover('https://example.com/wms', { capabilities })).rejects.toThrow('options must be a valid options object')
     }
+  })
+})
+describe('OWS input contracts', () => {
+  it.each(['wms', 'wmts', 'wfs', 'wcs'])('validates %s inputs before URL assembly', async (name) => {
+    await expect(connectors[name].getCapabilities('')).rejects.toMatchObject({ name: 'AssertionError' })
+    await expect(connectors[name].discover(null)).rejects.toMatchObject({ name: 'AssertionError' })
   })
 })

@@ -19,7 +19,7 @@ const capabilitiesOf = ({ version = '2.0.2', operations = '', types = '', withTy
   <wfs:WFS_Capabilities version="${version}" xmlns:wfs="http://www.opengis.net/wfs/2.0"
     xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink">
     <ows:OperationsMetadata>${operations}</ows:OperationsMetadata>
-    ${withTypes ? `<wfs:FeatureTypeList>${types}</wfs:FeatureTypeList>` : ''}
+    ${(withTypes && `<wfs:FeatureTypeList>${types}</wfs:FeatureTypeList>`) || ''}
   </wfs:WFS_Capabilities>`, { output: 'dom' })
 
 const discoverWith = async (parts, base = 'https://example.com/geoserver/ows?service=WFS') =>
@@ -29,13 +29,13 @@ const featureType = (inner, name = 'topp:roads') => `<wfs:FeatureType><wfs:Name>
 
 const formats = (values, operation = true) => {
   const parameter = `<ows:Parameter name="outputFormat"><ows:AllowedValues>${values.map((value) => `<ows:Value>${value}</ows:Value>`).join('')}</ows:AllowedValues></ows:Parameter>`
-  return operation ? `<ows:Operation name="GetFeature">${parameter}</ows:Operation>` : parameter
+  if (!operation) return parameter
+  return `<ows:Operation name="GetFeature">${parameter}</ows:Operation>`
 }
 
 beforeEach(() => {
   xml.read.mockReset()
 })
-
 describe('wfs.getCapabilities and wfs.discover over HTTP', () => {
   it('sends a KVP GetCapabilities request and forwards transport options', async () => {
     xml.read.mockResolvedValue(await parse('wfs-2.0.2.xml'))
@@ -43,7 +43,7 @@ describe('wfs.getCapabilities and wfs.discover over HTTP', () => {
     expect(xml.read).toHaveBeenCalledOnce()
     const [requestUrl, options] = xml.read.mock.calls[0]
     expect(query(requestUrl)).toEqual({ apikey: 'secret', SERVICE: 'WFS', REQUEST: 'GetCapabilities', VERSION: '2.0.2' })
-    expect(options).toEqual({ request: { headers: { Authorization: 'Bearer x' } }, output: 'dom' })
+    expect(options).toEqual({ request: { headers: { Authorization: 'Bearer x' }, redirect: 'error' }, output: 'dom' })
     expect(service.version).toBe('2.0.2')
   })
   it('refuses to request a version it does not implement', async () => {
@@ -52,7 +52,6 @@ describe('wfs.getCapabilities and wfs.discover over HTTP', () => {
     expect(xml.read).not.toHaveBeenCalled()
   })
 })
-
 describe('wfs.discover WFS 2.0.2 (pre-fetched document)', () => {
   it('decodes the service without any request', async () => {
     const service = await wfs.discover(GEOSERVER, { capabilities: await parse('wfs-2.0.2.xml') })
@@ -88,7 +87,6 @@ describe('wfs.discover WFS 2.0.2 (pre-fetched document)', () => {
     ])
   })
 })
-
 describe('wfs.discover WFS 1.1.0', () => {
   it('reads unwrapped parameter values, SRS elements and relative endpoints', async () => {
     const service = await wfs.discover(MAPSERVER, { capabilities: await parse('wfs-1.1.0.xml') })
@@ -109,7 +107,6 @@ describe('wfs.discover WFS 1.1.0', () => {
     ])
   })
 })
-
 describe('wfs.discover GetFeature endpoints', () => {
   const getFeature = (...dcps) => `<ows:Operation name="GetFeature">${dcps.map((http) => `<ows:DCP><ows:HTTP>${http}</ows:HTTP></ows:DCP>`).join('')}</ows:Operation>`
   it('keeps GET and POST endpoints across DCP elements, in document order', async () => {
@@ -141,7 +138,6 @@ describe('wfs.discover GetFeature endpoints', () => {
       .rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('wfs.discover output formats', () => {
   const geojsonOf = async (values) => (await discoverWith({ operations: formats(values) })).outputFormat
   it('prefers explicit GeoJSON formats, keeping the server spelling', async () => {
@@ -180,7 +176,6 @@ describe('wfs.discover output formats', () => {
     expect(service.outputFormat).toBeUndefined()
   })
 })
-
 describe('wfs.discover feature types', () => {
   it('lists the default CRS first, without duplicates', async () => {
     const { layers } = await discoverWith({
@@ -211,7 +206,6 @@ describe('wfs.discover feature types', () => {
     expect(layers[0].extent).toBeUndefined()
   })
 })
-
 describe('wfs.discover malformed documents', () => {
   it('rejects a document that is not a WFS capabilities document', async () => {
     const capabilities = await xml.parse('<WMS_Capabilities version="1.3.0"/>', { output: 'dom' })

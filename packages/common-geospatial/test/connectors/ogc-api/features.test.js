@@ -31,7 +31,6 @@ const DATA_LANDING = { links: [{ href: 'collections', rel: 'data', type: 'applic
 beforeEach(() => {
   json.read.mockReset()
 })
-
 describe('ogcApiFeatures.discover', () => {
   beforeEach(() => serve({
     [ROOT]: LANDING,
@@ -92,7 +91,6 @@ describe('ogcApiFeatures.discover', () => {
     await expect(ogcApiFeatures.getCollections(ROOT)).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('ogcApiFeatures.discover documents', () => {
   const landing = { title: 'API', links: [{ href: 'collections', rel: 'data', type: 'application/json' }] }
   const conformance = { conformsTo: [CONFORMANCE.core] }
@@ -120,23 +118,24 @@ describe('ogcApiFeatures.discover documents', () => {
     await expect(ogcApiFeatures.discover(ROOT, { landingPage: landing, conformance, collections: { collections: [{ title: 'No id' }] } }))
       .rejects.toMatchObject({ code: 'INVALID_CAPABILITIES', message: 'OGC API collection without id' })
   })
-  it('falls back to the id for an empty title, and keeps no empty description', async () => {
+  it('applies defaults and omits invalid optional metadata', async () => {
     serve({})
-    const { title, collections } = await ogcApiFeatures.discover(ROOT, {
-      landingPage: { ...landing, title: ' ' },
+    const result = await ogcApiFeatures.discover(ROOT, {
+      landingPage: { ...landing, title: ' ', description: false },
       conformance,
-      collections: { collections: [{ id: 'roads', title: '', description: '' }] }
+      collections: { collections: [{ id: 'roads', title: '', description: '', itemType: ' ', storageCrs: ' ' }] }
     })
-    expect(title).toBeUndefined()
-    expect(collections).toEqual([{ id: 'roads', title: 'roads', itemType: 'feature' }])
+    expect(result).not.toHaveProperty('title')
+    expect(result).not.toHaveProperty('description')
+    expect(result.collections).toStrictEqual([{ id: 'roads', title: 'roads', itemType: 'feature' }])
   })
 })
-
 describe('ogcApiFeatures collections pagination', () => {
-  const page = (ids, next) => ({
-    collections: ids.map((id) => ({ id })),
-    links: next ? [{ href: `${next}&f=html`, rel: 'next', type: 'text/html' }, { href: next, rel: 'next', type: 'application/json' }] : []
-  })
+  const page = (ids, next) => {
+    const links = []
+    if (next) links.push({ href: `${next}&f=html`, rel: 'next', type: 'text/html' }, { href: next, rel: 'next', type: 'application/json' })
+    return { collections: ids.map((id) => ({ id })), links }
+  }
   it('follows next links and gathers every page in discover()', async () => {
     serve({
       'https://example.com/api/collections': page(['a', 'b'], 'collections?offset=2'),
@@ -187,7 +186,6 @@ describe('ogcApiFeatures collections pagination', () => {
     await expect(ogcApiFeatures.discover(ROOT, { landingPage: DATA_LANDING, conformance: CORE })).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('ogcApiFeatures collections across pages', () => {
   // Second page served from another path, with relative links of its own.
   const routes = () => ({
@@ -231,7 +229,6 @@ describe('ogcApiFeatures collections across pages', () => {
     expect(document).toEqual(routes()['https://example.com/api/collections'])
   })
 })
-
 describe('ogcApiFeatures conformance', () => {
   it('requires Features Core conformance', async () => {
     serve({})
@@ -253,7 +250,6 @@ describe('ogcApiFeatures conformance', () => {
     await expect(ogcApiFeatures.discover(ROOT, { landingPage: landing })).rejects.toMatchObject({ message: 'OGC API Features Core conformance is missing' })
   })
 })
-
 describe('ogcApiFeatures collection extents', () => {
   const extentOf = async (spatial, temporal) => {
     serve({})
@@ -290,5 +286,32 @@ describe('ogcApiFeatures collection extents', () => {
   it('gives no interval for invalid bounds', async () => {
     expect((await extentOf(undefined, { interval: [['2020-01-01T00:00:00Z', 42]] })).interval).toBeUndefined()
     expect((await extentOf(undefined, { interval: [[null, '2021-01-01T00:00:00Z']] })).interval).toEqual([null, '2021-01-01T00:00:00Z'])
+  })
+})
+describe('OGC API link transport', () => {
+  it('scopes credentials to the original API across pagination', async () => {
+    const remote = 'https://example.com:8443/page'
+    const local = ROOT + '/collections?key=secret'
+    const request = { headers: { Authorization: 'Bearer x', 'X-Key': 'secret' }, credentials: 'include', timeout: 5000, redirect: 'follow' }
+    serve({
+      [local]: { collections: [], links: [{ rel: 'next', href: remote }] },
+      [remote]: { collections: [], links: [{ rel: 'next', href: 'last' }] },
+      'https://example.com:8443/last': { collections: [] }
+    })
+    await ogcApiFeatures.discover(ROOT, { landingPage: DATA_LANDING, conformance: CORE, request, searchParams: { key: 'secret' } })
+    expect(requested()).toEqual([local, remote, 'https://example.com:8443/last'])
+    const [first, ...others] = json.read.mock.calls.map(([, options]) => options.request)
+    expect(first.headers.get('authorization')).toBe('Bearer x')
+    expect(first.redirect).toBe('error')
+    expect(request.redirect).toBe('follow')
+    for (const other of others) {
+      expect(other).toMatchObject({ credentials: 'omit', timeout: 5000 })
+      expect([...other.headers]).toEqual([['accept', 'application/json']])
+    }
+  })
+  it.each(['file:///tmp/private', 'data:text/plain,abc', 'https://user:pass@example.com/'])('rejects unsafe data link %s before IO', async (href) => {
+    const landingPage = { links: [{ rel: 'data', href }] }
+    await expect(ogcApiFeatures.getCollections(ROOT, { landingPage })).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
+    expect(json.read).not.toHaveBeenCalled()
   })
 })

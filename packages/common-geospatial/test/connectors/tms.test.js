@@ -43,21 +43,18 @@ async function discoverOne (tileMapDocument, href = 'map/') {
   })).layers
   return layer
 }
-
 describe('tms.discover', () => {
   beforeEach(() => serve({
     [ROOT]: fixture('tms-service.xml'),
     [ROADS]: fixture('tms-roads.xml'),
     [DEM]: fixture('tms-dem.xml')
   }))
-
   it('reads the TileMapService, then each TileMap', async () => {
     const result = await tms.discover(ROOT)
     expect(requested()).toEqual([ROOT, ROADS, DEM])
     expect(result).toMatchObject({ version: '1.0.0', title: 'Demo TMS' })
     expect(result.layers.map((layer) => layer.id)).toEqual(['roads@EPSG:900913@png', 'dem@EPSG:4326@jpeg'])
   })
-
   it('decodes TileMap metadata', async () => {
     const [roads, dem] = (await tms.discover(ROOT)).layers
     expect(roads).toMatchObject({
@@ -73,7 +70,6 @@ describe('tms.discover', () => {
     expect([west, south, east, north].map((value) => Math.round(value))).toEqual([-5, 42, 8, 51])
     expect(dem).toMatchObject({ crs: 'EPSG:4326', profile: 'global-geodetic', extent: [-180, -90, 180, 90] })
   })
-
   it('keeps TileSet metadata, sorted by order, and builds the tile URL template', async () => {
     const [roads] = (await tms.discover(ROOT)).layers
     expect(roads.tileSets).toEqual([
@@ -103,7 +99,6 @@ describe('tms.discover', () => {
     await expect(tms.discover(ROOT)).rejects.toMatchObject({ code: 'READ_FAILED' })
   })
 })
-
 describe('tms.discover with relative URLs', () => {
   it('resolves TileMap hrefs against the TileMapService URL and TileSet hrefs against their TileMap URL', async () => {
     const MAP = 'https://example.com/tms/1.0.0/roads/'
@@ -150,7 +145,6 @@ describe('tms.discover with relative URLs', () => {
     expect(layer.tileUrl).toBe('https://example.com/tms/1.0.0/a%7Bb%7D/{z}/{x}/{y}.png?key=secret')
   })
 })
-
 describe('tms.discover tile URL templates', () => {
   it('uses the levels advertised by TileSet orders, whatever the URL looks like', async () => {
     const layer = await discoverOne(tileMap({ tileSets: tileSet('level10', 10) + tileSet('level11', 11) }))
@@ -173,7 +167,6 @@ describe('tms.discover tile URL templates', () => {
     expect(layer.tileSets.length).toBeGreaterThan(0)
     expect(layer.tileSets.every((entry) => entry.href.startsWith(ROOT))).toBe(true)
   })
-
   it('generates no template without a tile extension', async () => {
     const layer = await discoverOne(tileMap({ format: 'mime-type="image/png"', tileSets: tileSet('0', 0) }))
     expect(layer.format).toEqual({ mimeType: 'image/png' })
@@ -181,7 +174,6 @@ describe('tms.discover tile URL templates', () => {
     expect(layer.tileSets).toEqual([{ href: `${ROOT}map/0`, order: 0, unitsPerPixel: 1 }])
   })
 })
-
 describe('tms.discover extents', () => {
   it('reprojects the whole bounding box, not only its corners', async () => {
     // A wide Lambert-93 box: its parallels are arcs, so the northernmost point
@@ -218,7 +210,6 @@ describe('tms.discover extents', () => {
     expect(layer.extent).toBeUndefined()
   })
 })
-
 describe('tms.discover metadata validation', () => {
   it('only exposes valid numeric metadata', async () => {
     const layer = await discoverOne(`
@@ -241,7 +232,6 @@ describe('tms.discover metadata validation', () => {
     expect(layer.title).toBe('map')
   })
 })
-
 describe('tms.discover hrefs', () => {
   it('rejects a TileMap entry without href', async () => {
     for (const entry of ['<TileMap title="No href"/>', '<TileMap href=""/>']) {
@@ -274,7 +264,6 @@ describe('tms.discover hrefs', () => {
       .rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('tms.discover searchParams', () => {
   it('applies to requests and tileUrl, not to TileSet hrefs', async () => {
     serve({
@@ -299,31 +288,42 @@ describe('tms.discover searchParams', () => {
     expect(layer.tileSets.map((entry) => entry.href)).toEqual([`${MAP}low`, `${MAP}high`])
   })
 })
-
 describe('tms.discover errors', () => {
   it('rejects an unsupported TileMapService version', async () => {
     const options = { service: await parse('<TileMapService version="2.0.0"><TileMaps/></TileMapService>') }
     await expect(tms.discover(ROOT, options)).rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' })
   })
-
   it('rejects an unsupported TileMap version', async () => {
     await expect(discoverOne(tileMap({ version: '2.0.0' }))).rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' })
   })
-
   it('rejects documents that are not TMS documents', async () => {
     await expect(tms.discover(ROOT, { service: await parse('<Nothing/>') }))
       .rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
     await expect(discoverOne('<Nothing/>')).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
-
   it('propagates malformed XML errors', async () => {
     xml.read.mockReset()
     xml.read.mockRejectedValue(Object.assign(new Error('Invalid XML'), { code: 'PARSE_FAILED' }))
     await expect(tms.discover(ROOT)).rejects.toMatchObject({ code: 'PARSE_FAILED' })
   })
-
   it('validates its arguments', async () => {
     await expect(tms.discover('')).rejects.toThrow()
     await expect(tms.discover(ROOT, { searchParams: 'apikey=secret' })).rejects.toThrow()
+  })
+})
+describe('TMS linked origins', () => {
+  it('withholds credentials from external maps and tile templates', async () => {
+    const remote = 'https://cdn.example.com/map/'
+    serve({
+      [ROOT]: service('//cdn.example.com/map/', 'local'),
+      [remote]: tileMap({ tileSets: tileSet('0', 0) }),
+      [ROOT + 'local']: tileMap({ tileSets: tileSet(remote + '0', 0) })
+    })
+    const request = { headers: new Headers({ 'X-Key': 'secret' }), credentials: 'include' }
+    const { layers } = await tms.discover(ROOT, { request, searchParams: { token: 'secret' } })
+    expect(requested()).toEqual([ROOT + '?token=secret', remote, ROOT + 'local?token=secret'])
+    expect(xml.read.mock.calls[1][1].request.credentials).toBe('omit')
+    expect(xml.read.mock.calls[1][1].request.headers).toBeUndefined()
+    for (const layer of layers) expect(layer.tileUrl).toBe(remote + '{z}/{x}/{y}.png')
   })
 })

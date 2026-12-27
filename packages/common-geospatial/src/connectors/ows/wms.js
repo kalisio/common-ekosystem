@@ -1,20 +1,11 @@
-import { assert, conform } from '@kalisio/common-core/predicates'
-import { dom } from '@kalisio/common-core/utilities'
+import { cast, dom } from '@kalisio/common-core/utilities'
 import { hasProjection, isValidBBox, normalizeCrsName, reprojectBBox } from '../../foundation/index.js'
-import { assertSupportedVersion, ERROR_CODES, failure, resolveHref } from '../helpers.js'
-import { assertNoException, READ_OPTIONS_SCHEMA, readCapabilities } from './ows-helpers.js'
+import { assertSupportedVersion, invalid, resolveHref } from '../helpers.js'
+import { readCapabilities } from './ows-helpers.js'
 
 const { attribute, child, children, number, text } = dom
 
-const SERVICE = 'WMS'
-const VERSIONS = ['1.1.1', '1.3.0']
-
-// Numeric attribute: finite numbers only ('', 'NaN', 'Infinity' are rejected).
-function toNumber (value) {
-  if (value === undefined || value.trim() === '') return undefined
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : undefined
-}
+const PROTOCOL = { service: 'WMS', versions: ['1.1.1', '1.3.0'] }
 
 // WMS 1.3.0 follows the axis order of the EPSG registry: EPSG:4326 boxes are
 // written latitude first. CRS:84 and every WMS 1.1.x SRS are longitude first.
@@ -26,23 +17,21 @@ function isLatLonAxisOrder (crs, version) {
 }
 
 function decodeCapabilities (document, baseUrl) {
-  // Also checked here for documents passed through options.capabilities.
-  assertNoException(document)
   // WMS 1.3.x roots at <WMS_Capabilities>, WMS 1.1.x at <WMT_MS_Capabilities>.
   const root = child(document, 'WMS_Capabilities') ?? child(document, 'WMT_MS_Capabilities')
   if (!root) {
-    throw failure(ERROR_CODES.INVALID_CAPABILITIES, 'not a WMS capabilities document')
+    throw invalid('not a WMS capabilities document')
   }
   const version = attribute(root, 'version')
-  assertSupportedVersion(SERVICE, version, VERSIONS)
+  assertSupportedVersion(PROTOCOL.service, version, PROTOCOL.versions)
   const capability = child(root, 'Capability')
   if (!capability) {
-    throw failure(ERROR_CODES.INVALID_CAPABILITIES, 'missing WMS Capability element')
+    throw invalid('missing WMS Capability element')
   }
   return {
     version,
     mapUrl: resolveMapUrl(capability, baseUrl),
-    layers: decodeLayers(children(capability, 'Layer'), { crs: [], extent: undefined, styles: [], dimensions: [] }, version)
+    layers: decodeLayers(children(capability, 'Layer'), { crs: [], extent: undefined, styles: [], dimensions: [] }, version, baseUrl)
   }
 }
 
@@ -52,7 +41,8 @@ function resolveMapUrl (capability, baseUrl) {
   const getMap = child(child(capability, 'Request'), 'GetMap')
   const online = child(child(child(child(getMap, 'DCPType'), 'HTTP'), 'Get'), 'OnlineResource')
   const href = attribute(online, 'href')
-  return href ? resolveHref(href, baseUrl) : baseUrl
+  if (href) return resolveHref(href, baseUrl)
+  return baseUrl
 }
 
 // Merge inherited entries with the ones a layer declares: an entry with the
@@ -72,18 +62,18 @@ function inherit (inherited, declared, key) {
 // WMS inheritance rules, CRS and styles are added to the parent's, extent is
 // replaced, and dimensions are replaced by name (a 1.1.x child may only
 // provide the <Extent> values of a <Dimension> its parent declares).
-function decodeLayers (nodes, inherited, version) {
+function decodeLayers (nodes, inherited, version, baseUrl) {
   const layers = []
   for (const node of nodes) {
     const scope = {
       crs: decodeCrs(node, inherited.crs),
       extent: decodeExtent(node, version) ?? inherited.extent,
-      styles: inherit(inherited.styles, decodeStyles(node), 'id'),
+      styles: inherit(inherited.styles, decodeStyles(node, baseUrl), 'id'),
       dimensions: inherit(inherited.dimensions, decodeDimensions(node), 'name')
     }
     const name = text(child(node, 'Name'))
     if (name) layers.push(decodeLayer(node, name, scope))
-    layers.push(...decodeLayers(children(node, 'Layer'), scope, version))
+    layers.push(...decodeLayers(children(node, 'Layer'), scope, version, baseUrl))
   }
   return layers
 }
@@ -131,10 +121,10 @@ function decodeExtent (node, version) {
   const latLon = child(node, 'LatLonBoundingBox')
   if (latLon) {
     const extent = [
-      toNumber(attribute(latLon, 'minx')),
-      toNumber(attribute(latLon, 'miny')),
-      toNumber(attribute(latLon, 'maxx')),
-      toNumber(attribute(latLon, 'maxy'))
+      cast.number(attribute(latLon, 'minx')),
+      cast.number(attribute(latLon, 'miny')),
+      cast.number(attribute(latLon, 'maxx')),
+      cast.number(attribute(latLon, 'maxy'))
     ]
     if (isValidBBox(extent)) return extent
   }
@@ -144,8 +134,9 @@ function decodeExtent (node, version) {
   for (const box of children(node, 'BoundingBox')) {
     const crs = attribute(box, 'CRS') ?? attribute(box, 'SRS')
     if (!crs) continue
-    const [minA, minB, maxA, maxB] = ['minx', 'miny', 'maxx', 'maxy'].map((name) => toNumber(attribute(box, name)))
-    const bbox = isLatLonAxisOrder(crs, version) ? [minB, minA, maxB, maxA] : [minA, minB, maxA, maxB]
+    const [minA, minB, maxA, maxB] = ['minx', 'miny', 'maxx', 'maxy'].map((name) => cast.number(attribute(box, name)))
+    let bbox = [minA, minB, maxA, maxB]
+    if (isLatLonAxisOrder(crs, version)) bbox = [minB, minA, maxB, maxA]
     // reprojectBBox() rejects invalid boxes and boxes crossing the antimeridian
     // (minx > maxx): skip them rather than fail the whole discovery.
     if (!isValidBBox(bbox) || bbox[0] > bbox[2]) continue
@@ -156,7 +147,7 @@ function decodeExtent (node, version) {
   return undefined
 }
 
-function decodeStyles (node) {
+function decodeStyles (node, baseUrl) {
   const styles = []
   for (const style of children(node, 'Style')) {
     const id = text(child(style, 'Name'))
@@ -164,7 +155,7 @@ function decodeStyles (node) {
     const decoded = { id, title: text(child(style, 'Title')) ?? id }
     const online = child(child(style, 'LegendURL'), 'OnlineResource')
     const legendUrl = attribute(online, 'href')
-    if (legendUrl) decoded.legendUrl = legendUrl
+    if (legendUrl) decoded.legendUrl = resolveHref(legendUrl, baseUrl)
     styles.push(decoded)
   }
   return styles
@@ -206,18 +197,12 @@ function decodeDimension (name, dimension, extent) {
 
 export const wms = {
 
-  async getCapabilities (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { version, searchParams, request } = options
-    if (version) assertSupportedVersion(SERVICE, version, VERSIONS)
-    return readCapabilities(input, { service: SERVICE, version, searchParams, request })
+  getCapabilities (input, options = {}) {
+    return readCapabilities(input, options, PROTOCOL)
   },
 
   async discover (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { capabilities, ...rest } = options
-    const document = capabilities ?? await wms.getCapabilities(input, rest)
+    const document = await readCapabilities(input, options, PROTOCOL, options?.capabilities)
     return decodeCapabilities(document, input)
   }
-
 }

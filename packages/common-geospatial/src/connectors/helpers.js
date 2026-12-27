@@ -1,3 +1,48 @@
+import { assert, conform, is, optional } from '@kalisio/common-core/predicates'
+import { url } from '@kalisio/common-core/utilities'
+
+export const TRANSPORT_SCHEMA = {
+  searchParams: optional(is.plainObject),
+  request: optional(is.plainObject)
+}
+
+export function assertOptions (input, options, schema) {
+  assert.all([
+    { value: input, validator: is.nonEmptyString, message: 'input must be a non empty string' },
+    { value: options, validator: (v) => conform.schema(v, schema), message: 'options must be a valid options object' }
+  ])
+}
+
+export const isDocument = (value) => is.object(value) && value.nodeType === 9
+
+export function horizontalExtent (box) {
+  if (box.length === 6) return [box[0], box[1], box[3], box[4]]
+  return [...box]
+}
+
+export function withParams (target, searchParams, options) {
+  if (is.nonEmptyObject(searchParams)) return url.build(target, searchParams, options)
+  return target
+}
+
+// Fetch can replay arbitrary custom headers on redirects. A response check
+// would be too late to protect them.
+export function requestOptions (request = {}) {
+  if (request.headers || request.body || request.credentials === 'include' || request.referrer) {
+    return { ...request, redirect: 'error' }
+  }
+  return request
+}
+
+// Compare each hop to the original service, never to the preceding page.
+export function transportFor (root, target, { request = {}, searchParams }) {
+  if (root === target || (is.url(root, ['http:', 'https:']) && url.isWithin(target, new URL(root).origin))) {
+    return { request: requestOptions(request), searchParams }
+  }
+  const { signal, timeout, retries, retryDelay, maxRetryAfter, shouldRetry } = request
+  return { request: { signal, timeout, retries, retryDelay, maxRetryAfter, shouldRetry, credentials: 'omit', referrerPolicy: 'no-referrer' } }
+}
+
 // --- Errors and versions ------------------------------------------------------
 
 // Error codes shared by every connector. HTTP and parsing failures keep the
@@ -29,9 +74,16 @@ export function assertSupportedVersion (service, value, supported) {
 // it, as a browser would. An absolute href is accepted even when the base is
 // not a URL; anything that cannot be resolved makes the document invalid.
 export function resolveHref (href, base) {
-  if (URL.canParse(href, base)) return new URL(href, base).href
-  if (URL.canParse(href)) return new URL(href).href
-  throw failure(ERROR_CODES.INVALID_CAPABILITIES, `href ${href} cannot be resolved against ${base}`)
+  const target = URL.parse(href, base) ?? URL.parse(href)
+  if (!target) throw invalid(`cannot resolve href ${href.split(/[?#]/)[0]}`)
+  if (!is.url(target, ['http:', 'https:']) || target.username || target.password) {
+    throw invalid('invalid service link')
+  }
+  return target.href
+}
+
+export function invalid (message) {
+  return failure(ERROR_CODES.INVALID_CAPABILITIES, message)
 }
 
 // --- Tile levels --------------------------------------------------------------
@@ -49,7 +101,8 @@ export function zoomTemplate (identifiers) {
   const parts = identifiers.map((identifier) => {
     let index = identifier.length
     while (index > 0 && identifier[index - 1] >= '0' && identifier[index - 1] <= '9') index--
-    return index === identifier.length ? null : [identifier.slice(0, index), identifier.slice(index)]
+    if (index === identifier.length) return null
+    return [identifier.slice(0, index), identifier.slice(index)]
   })
   if (parts.some((part) => !part)) return undefined
   const prefix = parts[0][0]
@@ -57,5 +110,5 @@ export function zoomTemplate (identifiers) {
   const consistent = parts.every((part, index) =>
     part[0] === prefix && String(levels[index]) === part[1] && (index === 0 || levels[index] === levels[index - 1] + 1))
   if (!consistent) return undefined
-  return { template: `${prefix}{z}`, minZoom: levels[0], maxZoom: levels[levels.length - 1] }
+  return { template: `${prefix}{z}`, minZoom: levels[0], maxZoom: levels.at(-1) }
 }

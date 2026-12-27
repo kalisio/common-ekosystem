@@ -9,7 +9,7 @@ import { is, optional } from '@kalisio/common-core/predicates'
 import { dom, url } from '@kalisio/common-core/utilities'
 import { xml } from '@kalisio/common-core/io/xml'
 import { isValidBBox } from '../../foundation/index.js'
-import { ERROR_CODES, failure } from '../helpers.js'
+import { assertOptions, assertSupportedVersion, ERROR_CODES, failure, isDocument, requestOptions, TRANSPORT_SCHEMA } from '../helpers.js'
 
 const { attribute, child, text } = dom
 
@@ -39,16 +39,22 @@ export function assertNoException (document) {
 //   (headers, signal, timeout, retries, ...).
 export const READ_OPTIONS_SCHEMA = {
   version: optional(is.nonEmptyString),
-  // nodeType 9 is DOCUMENT_NODE, with the native DOM as with @xmldom/xmldom.
-  capabilities: optional((value) => is.object(value) && value.nodeType === 9),
-  searchParams: optional(is.plainObject),
-  request: optional(is.plainObject)
+  capabilities: optional(isDocument),
+  ...TRANSPORT_SCHEMA
 }
 
-// Fetch a GetCapabilities document as a DOM, raising exception reports.
-export async function readCapabilities (input, { service, version, searchParams, request } = {}) {
-  const requestUrl = owsRequestUrl(input, { service, request: 'GetCapabilities', version, searchParams })
-  const document = await xml.read(requestUrl, { request, output: 'dom' })
+// Only discover passes a pre-fetched document. Check exception reports
+// once, regardless of where the document came from.
+export async function readCapabilities (input, options, protocol, prefetched) {
+  assertOptions(input, options, READ_OPTIONS_SCHEMA)
+  const { service, versions, defaultVersion } = protocol
+  const { version = defaultVersion, searchParams, request } = options
+  let document = prefetched
+  if (!document) {
+    if (version) assertSupportedVersion(service, version, versions)
+    const target = owsRequestUrl(input, { service, request: 'GetCapabilities', version, searchParams })
+    document = await xml.read(target, { request: requestOptions(request), output: 'dom' })
+  }
   assertNoException(document)
   return document
 }
@@ -78,23 +84,21 @@ const isReserved = (name) => RESERVED_PARAMETERS.includes(decode(name).toLowerCa
 //   it must be requested through the version option.
 // Other parameters of the base URL keep their position and encoding.
 export function owsRequestUrl (base, { service, request, version, searchParams = {} } = {}) {
-  const hashIndex = base.indexOf('#')
-  const fragment = hashIndex < 0 ? '' : base.slice(hashIndex)
-  const beforeFragment = hashIndex < 0 ? base : base.slice(0, hashIndex)
-  const queryIndex = beforeFragment.indexOf('?')
-  const path = queryIndex < 0 ? beforeFragment : beforeFragment.slice(0, queryIndex)
-  const pairs = queryIndex < 0 ? [] : beforeFragment.slice(queryIndex + 1).split('&').filter(Boolean)
+  const [beforeFragment, ...fragments] = base.split('#')
+  const [path, ...query] = beforeFragment.split('?')
   let baseVersion
-  const kept = pairs.filter((pair) => {
-    const separator = pair.indexOf('=')
-    const name = separator < 0 ? pair : pair.slice(0, separator)
-    const value = separator < 0 ? '' : pair.slice(separator + 1)
-    if (!isReserved(name)) return true
-    if (decode(name).toLowerCase() === 'version' && value) baseVersion = decode(value)
-    return false
-  })
-  const query = kept.length ? `?${kept.join('&')}` : ''
-  const cleaned = `${path}${query}${fragment}`
+  const kept = []
+  for (const pair of query.join('?').split('&').filter(Boolean)) {
+    const [name, ...parts] = pair.split('=')
+    if (!isReserved(name)) kept.push(pair)
+    else if (decode(name).toLowerCase() === 'version') {
+      const value = parts.join('=')
+      if (value) baseVersion = decode(value)
+    }
+  }
+  let cleaned = path
+  if (kept.length) cleaned += '?' + kept.join('&')
+  if (fragments.length) cleaned += '#' + fragments.join('#')
   const extra = Object.fromEntries(Object.entries(searchParams).filter(([name]) => !isReserved(name)))
   return url.build(cleaned, {
     ...extra,
@@ -120,11 +124,11 @@ export function readOwsBBox (box) {
     const value = text(child(box, name))
     if (!value) return undefined
     const coordinates = value.split(/\s+/).map(Number)
-    return coordinates.every(Number.isFinite) ? coordinates : undefined
+    if (coordinates.every(is.number)) return coordinates
   }
   const lower = corner('LowerCorner')
   const upper = corner('UpperCorner')
   if (!lower || !upper || lower.length !== upper.length) return undefined
   const bbox = [...lower, ...upper]
-  return isValidBBox(bbox) ? bbox : undefined
+  if (isValidBBox(bbox)) return bbox
 }

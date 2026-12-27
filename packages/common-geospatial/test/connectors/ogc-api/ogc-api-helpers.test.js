@@ -28,7 +28,6 @@ function serve (routes) {
 beforeEach(() => {
   json.read.mockReset()
 })
-
 describe('findLink', () => {
   const links = landingPage.links
   it('matches short and OGC URI relations', () => {
@@ -66,7 +65,6 @@ describe('findLink', () => {
     expect(findLink(links, 'self').href).toBe('https://example.com/api?f=html')
   })
 })
-
 describe('getLandingPage', () => {
   it('reads and validates the landing page', async () => {
     serve({ [ROOT]: landingPage })
@@ -101,7 +99,6 @@ describe('getLandingPage', () => {
     expect(json.read).not.toHaveBeenCalled()
   })
 })
-
 describe('getConformance', () => {
   it('follows the JSON link advertised by the landing page', async () => {
     serve({ 'https://example.com/api/conformance?f=json': conformance })
@@ -199,7 +196,6 @@ describe('getConformance', () => {
       })
   })
 })
-
 describe('linkTarget', () => {
   it('follows an advertised link rather than guessing the fallback', () => {
     expect(linkTarget(ROOT, landingPage, 'data', 'application/json', 'collections'))
@@ -214,7 +210,6 @@ describe('linkTarget', () => {
       .toThrow(expect.objectContaining({ code: 'INVALID_CAPABILITIES' }))
   })
 })
-
 describe('readJson', () => {
   it('sets the requested Accept media type', async () => {
     serve({ 'https://example.com/api/collections': { collections: [] } })
@@ -229,7 +224,6 @@ describe('readJson', () => {
     expect(json.read.mock.calls[0][1].request.headers.get('accept')).toBe('application/json;profile=test')
   })
 })
-
 describe('asDirectory', () => {
   it('treats the API root as a directory with or without a trailing slash', () => {
     expect(asDirectory('https://example.com/api')).toBe('https://example.com/api/')

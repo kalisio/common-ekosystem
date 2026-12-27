@@ -1,5 +1,4 @@
 import { assertSupportedVersion, zoomTemplate } from '../../src/connectors/helpers.js'
-
 describe('zoomTemplate', () => {
   it('supports a single zoom level', () => {
     expect(zoomTemplate(['EPSG:900913:5'])).toEqual({ template: 'EPSG:900913:{z}', minZoom: 5, maxZoom: 5 })
@@ -33,12 +32,10 @@ describe('zoomTemplate', () => {
     expect(zoomTemplate(['a:0', 'b:1'])).toBeUndefined()
   })
 })
-
 describe('assertSupportedVersion', () => {
   it('accepts supported versions, as written', () => {
     expect(() => assertSupportedVersion('WMS', '1.3.0', ['1.1.1', '1.3.0'])).not.toThrow()
   })
-
   it('rejects anything else with UNSUPPORTED_VERSION', () => {
     for (const value of ['1.0.0', '1.3', '2.0.0', 'latest', undefined]) {
       expect(() => assertSupportedVersion('WMS', value, ['1.1.1', '1.3.0']))

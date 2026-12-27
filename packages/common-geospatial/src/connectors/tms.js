@@ -1,35 +1,23 @@
-import { assert, conform, is, optional } from '@kalisio/common-core/predicates'
-import { dom, url } from '@kalisio/common-core/utilities'
+import { is, optional } from '@kalisio/common-core/predicates'
+import { cast, dom } from '@kalisio/common-core/utilities'
 import { xml } from '@kalisio/common-core/io/xml'
 import { hasProjection, isValidBBox, normalizeCrsName, reprojectBBox } from '../foundation/index.js'
-import { assertSupportedVersion, ERROR_CODES, failure, zoomTemplate } from './helpers.js'
+import { assertOptions, assertSupportedVersion, invalid, isDocument, resolveHref, TRANSPORT_SCHEMA, transportFor, withParams, zoomTemplate } from './helpers.js'
 
 const { attribute, child, children, text } = dom
 
 const SERVICE = 'TMS'
 const VERSIONS = ['1.0.0']
 
-const hasEntries = (value) => is.object(value) && Object.keys(value).length > 0
-
 const DISCOVER_OPTIONS_SCHEMA = {
-  service: optional(is.object),
-  details: optional(is.object),
-  searchParams: optional(is.plainObject),
-  request: optional(is.plainObject)
+  ...TRANSPORT_SCHEMA,
+  service: optional(isDocument),
+  details: optional(is.plainObject)
 }
 
-const invalid = (message) => failure(ERROR_CODES.INVALID_CAPABILITIES, message)
-
-// Resolve a possibly relative href against the URL of the document holding
-// it. An absolute href is accepted even when the base is not a URL; anything
-// that cannot be resolved makes the document invalid.
-function resolve (href, base) {
-  for (const args of [[href, base], [href]]) {
-    try {
-      return new URL(...args).href
-    } catch {}
-  }
-  throw invalid(`TMS href ${href} cannot be resolved against ${base}`)
+function readXml (input, target, options) {
+  const { request, searchParams } = transportFor(input, target, options)
+  return xml.read(withParams(target, searchParams), { request, output: 'dom' })
 }
 
 // TMS has no layer identifier: the last path segment of the TileMap URL
@@ -44,24 +32,13 @@ function layerId (location) {
   }
 }
 
-function finite (value) {
-  if (value === undefined || value === null || value.trim() === '') return undefined
-  const number = Number(value)
-  return Number.isFinite(number) ? number : undefined
-}
-
-const positiveInteger = (value) => {
-  const number = finite(value)
-  return Number.isInteger(number) && number > 0 ? number : undefined
-}
-
-function decodeTileMap (node, location, searchParams) {
+function decodeTileMap (node, location, input, options) {
   const version = attribute(node, 'version')
   if (version) assertSupportedVersion(SERVICE, version, VERSIONS)
   const id = layerId(location)
   const srs = text(child(node, 'SRS'))
-  const layer = { id, title: text(child(node, 'Title')) || id, crs: srs ? normalizeCrsName(srs) : undefined, scheme: 'tms' }
-  if (!layer.crs) delete layer.crs
+  const layer = { id, title: text(child(node, 'Title')) || id, scheme: 'tms' }
+  if (srs) layer.crs = normalizeCrsName(srs)
   const description = text(child(node, 'Abstract'))
   if (description) layer.description = description
 
@@ -69,14 +46,14 @@ function decodeTileMap (node, location, searchParams) {
   // reprojectBBox() does not handle boxes crossing the antimeridian
   // (minx > maxx): rather than a wrong extent, such layers get none.
   const box = child(node, 'BoundingBox')
-  const bbox = ['minx', 'miny', 'maxx', 'maxy'].map((name) => finite(attribute(box, name)))
+  const bbox = ['minx', 'miny', 'maxx', 'maxy'].map((name) => cast.number(attribute(box, name)))
   if (layer.crs && hasProjection(layer.crs) && isValidBBox(bbox) && bbox[0] <= bbox[2]) {
     layer.extent = reprojectBBox(bbox, layer.crs)
   }
 
   const origin = child(node, 'Origin')
-  const originX = finite(attribute(origin, 'x'))
-  const originY = finite(attribute(origin, 'y'))
+  const originX = cast.number(attribute(origin, 'x'))
+  const originY = cast.number(attribute(origin, 'y'))
   if (originX !== undefined && originY !== undefined) layer.origin = [originX, originY]
 
   const format = decodeTileFormat(child(node, 'TileFormat'))
@@ -91,7 +68,8 @@ function decodeTileMap (node, location, searchParams) {
   const template = tileTemplate(layer.tileSets, format?.extension)
   if (template) {
     const tileUrl = `${template.prefix}{z}/{x}/{y}.${format.extension}`
-    layer.tileUrl = hasEntries(searchParams) ? url.build(tileUrl, searchParams, { preservePlaceholders: true }) : tileUrl
+    const { searchParams } = transportFor(input, tileUrl, options)
+    layer.tileUrl = withParams(tileUrl, searchParams, { preservePlaceholders: true })
     layer.minZoom = template.minZoom
     layer.maxZoom = template.maxZoom
   }
@@ -104,11 +82,11 @@ function decodeTileFormat (node) {
   if (mimeType) format.mimeType = mimeType
   const extension = attribute(node, 'extension')
   if (extension) format.extension = extension
-  const width = positiveInteger(attribute(node, 'width'))
-  if (width) format.width = width
-  const height = positiveInteger(attribute(node, 'height'))
-  if (height) format.height = height
-  return Object.keys(format).length > 0 ? format : undefined
+  const width = cast.number(attribute(node, 'width'))
+  if (is.positiveInteger(width)) format.width = width
+  const height = cast.number(attribute(node, 'height'))
+  if (is.positiveInteger(height)) format.height = height
+  if (is.nonEmptyObject(format)) return format
 }
 
 // TileSets with resolved hrefs, sorted by order; values that do not parse
@@ -120,10 +98,10 @@ function decodeTileSets (node, location) {
   return children(node, 'TileSet').map((tileSet) => {
     const decoded = {}
     const href = attribute(tileSet, 'href')
-    if (href) decoded.href = resolve(href, location)
-    const order = finite(attribute(tileSet, 'order'))
-    if (Number.isInteger(order) && order >= 0) decoded.order = order
-    const unitsPerPixel = finite(attribute(tileSet, 'units-per-pixel'))
+    if (href) decoded.href = resolveHref(href, location)
+    const order = cast.number(attribute(tileSet, 'order'))
+    if (is.nonNegativeInteger(order)) decoded.order = order
+    const unitsPerPixel = cast.number(attribute(tileSet, 'units-per-pixel'))
     if (unitsPerPixel > 0) decoded.unitsPerPixel = unitsPerPixel
     return decoded
   }).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
@@ -149,13 +127,9 @@ function tileTemplate (tileSets, extension) {
 export const tms = {
 
   async discover (input, options = {}) {
-    assert.all([
-      { value: input, validator: is.nonEmptyString, message: 'input must be a non empty string' },
-      { value: options, validator: (v) => conform.schema(v, DISCOVER_OPTIONS_SCHEMA), message: 'options must be a valid options object' }
-    ])
-    const { service, details = {}, searchParams, request } = options
-    const read = (source) => xml.read(hasEntries(searchParams) ? url.build(source, searchParams) : source, { request, output: 'dom' })
-    const root = child(service ?? await read(input), 'TileMapService')
+    assertOptions(input, options, DISCOVER_OPTIONS_SCHEMA)
+    const { service, details = {} } = options
+    const root = child(service ?? await readXml(input, input, options), 'TileMapService')
     if (!root) throw invalid('not a TMS TileMapService document')
     // The version attribute is optional in practice; it is checked when present.
     const version = attribute(root, 'version')
@@ -166,10 +140,10 @@ export const tms = {
       return href
     })
     const layers = await Promise.all(hrefs.map(async (href) => {
-      const location = resolve(href, input)
-      const tileMap = child(details[location] ?? details[href] ?? await read(location), 'TileMap')
+      const location = resolveHref(href, input)
+      const tileMap = child(details[location] ?? details[href] ?? await readXml(input, location, options), 'TileMap')
       if (!tileMap) throw invalid(`not a TMS TileMap document: ${location}`)
-      return decodeTileMap(tileMap, location, searchParams)
+      return decodeTileMap(tileMap, location, input, options)
     }))
     const result = { layers }
     if (version) result.version = version

@@ -1,9 +1,9 @@
 import { EtagMismatch, PMTiles, TileType } from 'pmtiles'
-import { assert, conform, is, optional } from '@kalisio/common-core/predicates'
-import { url } from '@kalisio/common-core/utilities'
+import { assert, conform, is } from '@kalisio/common-core/predicates'
+import { cast } from '@kalisio/common-core/utilities'
 import { request } from '@kalisio/common-core/operators/request'
 import { isValidBBox } from '../foundation/index.js'
-import { ERROR_CODES, failure } from './helpers.js'
+import { failure, invalid, requestOptions, TRANSPORT_SCHEMA, withParams } from './helpers.js'
 
 const TILE_TYPES = {
   [TileType.Unknown]: 'unknown',
@@ -17,74 +17,59 @@ const TILE_TYPES = {
 
 const FIELD_TYPES = { number: 'number', string: 'string', boolean: 'boolean' }
 
-const invalid = (message) => failure(ERROR_CODES.INVALID_CAPABILITIES, message)
-
-const isZoom = (value) => Number.isInteger(value) && value >= 0
 const VECTOR_TYPES = [TileType.Mvt, TileType.Mlt]
-const nonEmptyString = (value) => typeof value === 'string' && value.trim() !== '' ? value : undefined
 
-const isSource = (v) => v !== null && typeof v === 'object' &&
-  typeof v.getBytes === 'function' && typeof v.getKey === 'function'
+const isSource = (value) => is.object(value) && is.function(value.getBytes) && is.function(value.getKey)
 
-const OPTIONS_SCHEMA = {
-  searchParams: optional(is.plainObject),
-  request: optional(is.plainObject)
+async function checkResponse (response, length) {
+  if (!response.ok) {
+    await response.body?.cancel()
+    const error = failure('HTTP_ERROR', `PMTiles range request failed: HTTP ${response.status}`)
+    error.status = response.status
+    throw error
+  }
+  if (response.status !== 200) return
+  const size = cast.integer(response.headers.get('Content-Length'))
+  if (!is.positiveInteger(size) || size > length) {
+    await response.body?.cancel()
+    throw failure('HTTP_ERROR', 'PMTiles server does not support HTTP byte serving')
+  }
 }
 
 // A PMTiles Source reading byte ranges through common-core/request.
 // ETags allow the PMTiles library to detect archive changes and retry.
 // Weak ETags are ignored; If-Match is deliberately not sent.
 function rangeSource (input, { searchParams, request: init = {} }) {
-  const target = searchParams && Object.keys(searchParams).length > 0
-    ? url.build(input, searchParams)
-    : input
+  const target = withParams(input, searchParams)
+  const client = request(target, requestOptions(init))
   let mustReload = false
   const read = (range, signal, reload) => {
-    const headers = new Headers(init.headers)
-    headers.set('Range', range)
-    return request({
-      ...init,
-      headers,
-      signal,
-      ...(reload ? { cache: 'reload' } : {})
-    }).fetch(target)
+    const options = { headers: { Range: range }, signal }
+    if (reload) options.cache = 'reload'
+    return client.fetch(options)
   }
   return {
     getKey: () => target,
     async getBytes (offset, length, signal, etag) {
-      const signals = [init.signal, signal].filter(Boolean)
-      const combined = signals.length > 1 ? AbortSignal.any(signals) : signals[0]
-      let response = await read(`bytes=${offset}-${offset + length - 1}`, combined, mustReload)
+      let response = await read(`bytes=${offset}-${offset + length - 1}`, signal, mustReload)
       // A small archive may be shorter than the initial requested range.
       if (offset === 0 && response.status === 416) {
         const contentRange = response.headers.get('Content-Range')
-        const size = Number(contentRange?.startsWith('bytes */') ? contentRange.slice(8) : NaN)
+        await response.body?.cancel()
+        const size = cast.integer(/^bytes \*\/(\d+)$/.exec(contentRange)?.[1])
         if (!is.positiveInteger(size) || size >= length) {
           throw failure('HTTP_ERROR', 'PMTiles 416 response without valid archive size')
         }
-        response = await read(`bytes=0-${size - 1}`, combined, true)
+        response = await read(`bytes=0-${size - 1}`, signal, true)
       }
       let responseEtag = response.headers.get('ETag')
       if (responseEtag?.startsWith('W/')) responseEtag = null
       if (response.status === 416 || (etag && responseEtag && responseEtag !== etag)) {
+        await response.body?.cancel()
         mustReload = true
         throw new EtagMismatch(`PMTiles archive changed: ETag ${responseEtag} instead of ${etag}`)
       }
-      if (!response.ok) {
-        const error = failure('HTTP_ERROR', `PMTiles range request failed: HTTP ${response.status}`)
-        error.status = response.status
-        throw error
-      }
-      // A server ignoring Range may return the entire archive with HTTP 200.
-      // Reject oversized responses before reading their bodies.
-      if (response.status === 200) {
-        const header = response.headers.get('Content-Length')
-        const size = header === null ? NaN : Number(header)
-        if (!is.positiveInteger(size) || size > length) {
-          await response.body?.cancel()
-          throw failure('HTTP_ERROR', 'PMTiles server does not support HTTP byte serving')
-        }
-      }
+      await checkResponse(response, length)
       return {
         data: await response.arrayBuffer(),
         etag: responseEtag ?? undefined,
@@ -100,63 +85,65 @@ function open (input, options) {
   assert.all([
     {
       value: input,
-      validator: (v) => is.nonEmptyString(v) || isSource(v),
+      validator: (v) => (is.string(v) && is.fetchableUrl(v)) || isSource(v),
       message: 'input must be an archive URL or a pmtiles source'
     },
     {
       value: options,
-      validator: (v) => conform.schema(v, OPTIONS_SCHEMA),
+      validator: (v) => conform.schema(v, TRANSPORT_SCHEMA),
       message: 'options must be a valid options object'
     }
   ])
-  return new PMTiles(isSource(input) ? input : rangeSource(input, options))
+  if (isSource(input)) return new PMTiles(input)
+  return new PMTiles(rangeSource(input, options))
+}
+
+function coordinates (value) {
+  if (is.string(value)) return value.split(',').map((part) => cast.number(part))
+  return value
 }
 
 // Bounds are expressed in WGS84.
 // Legacy metadata bounds are used when the header bounds are all zero.
 function decodeExtent (header, metadata) {
   const fromHeader = [header.minLon, header.minLat, header.maxLon, header.maxLat]
-  const bounds = typeof metadata?.bounds === 'string'
-    ? metadata.bounds.split(',').map(Number)
-    : metadata?.bounds
+  const bounds = coordinates(metadata?.bounds)
   if (fromHeader.every((value) => value === 0) && isValidBBox(bounds)) {
     return [...bounds]
   }
-  return isValidBBox(fromHeader) ? fromHeader : undefined
+  if (isValidBBox(fromHeader)) return fromHeader
 }
 
 // Center and zoom are independent of the archive bounds.
 // A zero center can fall back to legacy metadata.
 function decodeCenter (header, metadata) {
-  const legacy = typeof metadata?.center === 'string'
-    ? metadata.center.split(',').map(Number)
-    : metadata?.center
+  const legacy = coordinates(metadata?.center)
   const useLegacy = header.centerLon === 0 && header.centerLat === 0 &&
-    Array.isArray(legacy) && legacy.length >= 2 &&
-    Number.isFinite(legacy[0]) && Number.isFinite(legacy[1])
-  const [lon, lat, zoom] = useLegacy
-    ? legacy
-    : [header.centerLon, header.centerLat, header.centerZoom]
-  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return undefined
+    is.array(legacy) && legacy.length >= 2 &&
+    is.number(legacy[0]) && is.number(legacy[1])
+  let position = [header.centerLon, header.centerLat, header.centerZoom]
+  if (useLegacy) position = legacy
+  const [lon, lat, zoom] = position
+  if (!is.number(lon) || !is.number(lat)) return undefined
   const center = { center: [lon, lat] }
-  if (isZoom(zoom)) center.centerZoom = zoom
+  if (is.nonNegativeInteger(zoom)) center.centerZoom = zoom
   return center
 }
 
 function decodeLayers (header, metadata) {
   if (!VECTOR_TYPES.includes(header.tileType)) return []
-  if (header.tileType === TileType.Mvt && !Array.isArray(metadata?.vector_layers)) {
+  if (header.tileType === TileType.Mvt && !is.array(metadata?.vector_layers)) {
     throw invalid('PMTiles MVT archive without vector_layers metadata')
   }
-  const layers = Array.isArray(metadata?.vector_layers) ? metadata.vector_layers : []
+  const layers = cast.array(metadata?.vector_layers, [])
   const extent = decodeExtent(header, metadata)
   return layers.map((layer) => {
-    if (!nonEmptyString(layer?.id)) {
+    if (!is.nonEmptyString(layer?.id)) {
       throw invalid('PMTiles vector layer without id')
     }
     const minZoom = layer.minzoom ?? header.minZoom
     const maxZoom = layer.maxzoom ?? header.maxZoom
-    if (!isZoom(minZoom) || !isZoom(maxZoom) || minZoom > maxZoom) {
+    if (!is.nonNegativeInteger(minZoom) || !is.nonNegativeInteger(maxZoom) || minZoom > maxZoom) {
       throw invalid(`PMTiles vector layer ${layer.id} has invalid zoom levels ${minZoom}-${maxZoom}`)
     }
     const decoded = {
@@ -165,12 +152,14 @@ function decodeLayers (header, metadata) {
       minZoom,
       maxZoom,
       properties: Object.entries(layer.fields ?? {}).map(([name, type]) => {
-        const mapped = FIELD_TYPES[String(type).toLowerCase()]
-        return mapped ? { name, type: mapped } : { name }
+        if (!is.string(type)) return { name }
+        const mapped = FIELD_TYPES[type.toLowerCase()]
+        if (is.string(mapped)) return { name, type: mapped }
+        return { name }
       })
     }
     if (extent) decoded.extent = extent
-    if (nonEmptyString(layer.description)) {
+    if (is.nonEmptyString(layer.description)) {
       decoded.description = layer.description
     }
     return decoded
@@ -191,7 +180,7 @@ export const pmtiles = {
     const archive = open(input, options)
     const header = await archive.getHeader()
     const metadata = await archive.getMetadata()
-    if (!isZoom(header.minZoom) || !isZoom(header.maxZoom) || header.minZoom > header.maxZoom) {
+    if (!is.nonNegativeInteger(header.minZoom) || !is.nonNegativeInteger(header.maxZoom) || header.minZoom > header.maxZoom) {
       throw invalid(`PMTiles header has invalid zoom levels ${header.minZoom}-${header.maxZoom}`)
     }
     const result = {
@@ -209,8 +198,8 @@ export const pmtiles = {
       ['description', 'description'],
       ['attribution', 'attribution']
     ]) {
-      const value = nonEmptyString(metadata?.[name])
-      if (value) result[key] = value
+      const value = metadata?.[name]
+      if (is.nonEmptyString(value)) result[key] = value
     }
     return result
   }

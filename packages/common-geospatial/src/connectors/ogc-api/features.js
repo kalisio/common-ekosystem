@@ -1,16 +1,18 @@
-import { assert, conform, is, optional } from '@kalisio/common-core/predicates'
+import { cast } from '@kalisio/common-core/utilities'
+import { is, optional } from '@kalisio/common-core/predicates'
 import { isValidBBox, normalizeCrsName } from '../../foundation/index.js'
 import {
   MEDIA_TYPES,
+  READ_OPTIONS_SCHEMA,
+  assertConformance,
   assertLandingPage,
   findLink,
   getConformance,
   getLandingPage,
   linkTarget,
-  readJson,
-  validateReadOptions
+  readJson
 } from './ogc-api-helpers.js'
-import { ERROR_CODES, failure, resolveHref } from '../helpers.js'
+import { assertOptions, horizontalExtent, invalid, resolveHref } from '../helpers.js'
 
 export const CONFORMANCE = {
   core: 'http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core',
@@ -27,17 +29,10 @@ const ITEM_TYPES = ['application/geo+json', MEDIA_TYPES.json]
 // Guard against servers whose `next` links loop or never end.
 const MAX_COLLECTION_PAGES = 100
 
-const nonEmptyString = (value) => typeof value === 'string' && value.trim() !== '' ? value : undefined
-const invalid = (message) => failure(ERROR_CODES.INVALID_CAPABILITIES, message)
-
 const DISCOVER_OPTIONS_SCHEMA = {
-  landingPage: optional(is.plainObject),
+  ...READ_OPTIONS_SCHEMA,
   conformance: optional(is.plainObject),
   collections: optional(is.plainObject)
-}
-
-function validate (options, schema) {
-  assert.that(options, (v) => conform.schema(v, schema), 'options must be a valid options object')
 }
 
 function assertCollections (document) {
@@ -52,28 +47,32 @@ function assertCollections (document) {
 // its own collections must be resolved. A page seen twice, or more than
 // MAX_COLLECTION_PAGES pages, makes the document invalid rather than the
 // result incomplete.
-async function readCollections (prefetched, collectionsUrl, transport) {
-  const first = prefetched ?? await readJson(collectionsUrl, transport)
-  assertCollections(first)
-  const pages = [{ document: first, url: collectionsUrl }]
-  const seen = new Set([collectionsUrl])
-  for (let link = findLink(first.links, 'next', MEDIA_TYPES.json); link; link = findLink(pages.at(-1).document.links, 'next', MEDIA_TYPES.json)) {
-    const url = resolveHref(link.href, pages.at(-1).url)
-    if (seen.has(url)) throw invalid(`OGC API collections pagination loops back to ${url}`)
+async function readCollections (root, prefetched, collectionsUrl, transport) {
+  const pages = []
+  const seen = new Set()
+  let url = collectionsUrl
+  let document = prefetched
+  while (url) {
+    if (seen.has(url)) throw invalid('OGC API collections pagination loops back to a visited page')
     if (seen.size >= MAX_COLLECTION_PAGES) throw invalid(`OGC API collections span more than ${MAX_COLLECTION_PAGES} pages`)
     seen.add(url)
-    const document = await readJson(url, transport)
+    document ??= await readJson(url, transport, MEDIA_TYPES.json, root)
     assertCollections(document)
     pages.push({ document, url })
+    const next = findLink(document.links, 'next', MEDIA_TYPES.json)
+    if (!next) break
+    url = resolveHref(next.href, url)
+    document = undefined
   }
   return pages
 }
 
 function decodeCollection (raw, baseUrl, sharedCrs) {
-  if (!is.plainObject(raw) || !nonEmptyString(raw.id)) throw invalid('OGC API collection without id')
-  const collection = { id: raw.id, title: nonEmptyString(raw.title) ?? raw.id, itemType: nonEmptyString(raw.itemType) ?? 'feature' }
-  const description = nonEmptyString(raw.description)
-  if (description) collection.description = description
+  if (!is.plainObject(raw) || !is.nonEmptyString(raw.id)) throw invalid('OGC API collection without id')
+  const collection = { id: raw.id, title: raw.id, itemType: 'feature' }
+  if (is.nonEmptyString(raw.title)) collection.title = raw.title
+  if (is.nonEmptyString(raw.itemType)) collection.itemType = raw.itemType
+  if (is.nonEmptyString(raw.description)) collection.description = raw.description
   const extent = decodeSpatialExtent(raw.extent?.spatial)
   if (extent) collection.extent = extent
   const interval = decodeTemporalExtent(raw.extent?.temporal)
@@ -82,17 +81,18 @@ function decodeCollection (raw, baseUrl, sharedCrs) {
   // and look up projections; crsUris and storageCrsUri keep the URIs as
   // advertised, to send back in the crs query parameter. Without any, Core
   // only offers CRS84.
-  const uris = [...new Set((is.array(raw.crs) ? raw.crs : [])
-    .flatMap((uri) => (uri === '#/crs' ? sharedCrs : [uri]))
-    .filter(nonEmptyString))]
+  const references = cast.array(raw.crs, []).flatMap((uri) => {
+    if (uri === '#/crs') return sharedCrs
+    return [uri]
+  })
+  const uris = [...new Set(references.filter(is.nonEmptyString))]
   if (uris.length > 0) {
     collection.crsUris = uris
     collection.crs = [...new Set(uris.map(normalizeCrsName))]
   }
-  const storageCrs = nonEmptyString(raw.storageCrs)
-  if (storageCrs) {
-    collection.storageCrsUri = storageCrs
-    collection.storageCrs = normalizeCrsName(storageCrs)
+  if (is.nonEmptyString(raw.storageCrs)) {
+    collection.storageCrsUri = raw.storageCrs
+    collection.storageCrs = normalizeCrsName(raw.storageCrs)
   }
   // The items of the collection, GeoJSON first, resolved against the
   // collections URL.
@@ -116,7 +116,7 @@ function decodeSpatialExtent (spatial) {
   if (!isValidBBox(box)) return undefined
   if (crs === CRS84 && box.length !== 4) return undefined
   if (crs === CRS84H && box.length !== 6) return undefined
-  return box.length === 6 ? [box[0], box[1], box[3], box[4]] : [...box]
+  return horizontalExtent(box)
 }
 
 // First interval, [start, end] with null for an open bound (Gregorian TRS).
@@ -124,27 +124,24 @@ function decodeSpatialExtent (spatial) {
 // interval is kept: it is the overall one, the next ones being finer.
 function decodeTemporalExtent (temporal) {
   const interval = temporal?.interval?.[0]
-  if (!is.array(interval) || interval.length !== 2) return undefined
+  if (!is.arrayOfLength(interval, 2)) return undefined
   const bounds = interval.map((bound) => bound ?? null)
-  return bounds.every((bound) => bound === null || nonEmptyString(bound)) ? bounds : undefined
+  if (bounds.every((bound) => bound === null || is.nonEmptyString(bound))) return bounds
 }
 
 export const ogcApiFeatures = {
 
   async discover (input, options = {}) {
-    validateReadOptions(input, options)
-    validate(options, DISCOVER_OPTIONS_SCHEMA)
+    assertOptions(input, options, DISCOVER_OPTIONS_SCHEMA)
     const { landingPage, conformance, collections, ...transport } = options
     const landing = landingPage ?? await getLandingPage(input, transport)
     assertLandingPage(landing)
     const collectionsUrl = linkTarget(input, landing, 'data', MEDIA_TYPES.json, 'collections')
     const [conformanceDocument, pages] = await Promise.all([
       conformance ?? getConformance(input, { ...transport, landingPage: landing }),
-      readCollections(collections, collectionsUrl, transport)
+      readCollections(input, collections, collectionsUrl, transport)
     ])
-    if (!is.plainObject(conformanceDocument) || !is.array(conformanceDocument.conformsTo)) {
-      throw invalid('not an OGC API conformance document')
-    }
+    assertConformance(conformanceDocument)
     // The connector relies on Features Core: a service that does not declare it
     // is not an OGC API Features implementation.
     if (!conformanceDocument.conformsTo.includes(CONFORMANCE.core)) {
@@ -157,22 +154,20 @@ export const ogcApiFeatures = {
     const result = {
       conformsTo: conformanceDocument.conformsTo,
       collections: pages.flatMap(({ document, url }) => {
-        const sharedCrs = is.array(document.crs) ? document.crs : []
+        const sharedCrs = cast.array(document.crs, [])
         return document.collections.map((raw) => decodeCollection(raw, url, sharedCrs))
       })
     }
-    const title = nonEmptyString(landing.title)
-    if (title) result.title = title
-    const description = nonEmptyString(landing.description)
-    if (description) result.description = description
+    if (is.nonEmptyString(landing.title)) result.title = landing.title
+    if (is.nonEmptyString(landing.description)) result.description = landing.description
     return result
   },
 
   async getCollections (input, options = {}) {
-    validateReadOptions(input, options)
+    assertOptions(input, options, READ_OPTIONS_SCHEMA)
     const { landingPage, ...transport } = options
     const target = linkTarget(input, landingPage, 'data', MEDIA_TYPES.json, 'collections')
-    const document = await readJson(target, transport)
+    const document = await readJson(target, transport, MEDIA_TYPES.json, input)
     assertCollections(document)
     return document
   }

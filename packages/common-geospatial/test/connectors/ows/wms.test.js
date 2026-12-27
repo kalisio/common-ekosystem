@@ -11,24 +11,20 @@ vi.mock('@kalisio/common-core/io/xml', async (importOriginal) => {
 
 const fixture = (name) => readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf-8')
 const parse = (name) => xml.parse(fixture(name), { output: 'dom' })
-
 describe('wms.discover', () => {
   it('decodes a WMS 1.3.0 capabilities document', async () => {
     const capabilities = await parse('wms-1.3.0.xml')
     const result = await wms.discover('https://example.com/wms', { capabilities })
-
     expect(result.version).toBe('1.3.0')
     // Alternate GetMap endpoint advertised by the server.
     expect(result.mapUrl).toBe('https://alt.example.com/wms?')
     // Named layers only, flattened; the unnamed root group is excluded.
     expect(result.layers.map((layer) => layer.id)).toEqual(['roads', 'zones', 'rivers'])
   })
-
   it('decodes layer metadata, styles and dimensions', async () => {
     const capabilities = await parse('wms-1.3.0.xml')
     const { layers } = await wms.discover('https://example.com/wms', { capabilities })
     const roads = layers.find((layer) => layer.id === 'roads')
-
     expect(roads.title).toBe('Roads')
     expect(roads.description).toBe('Road network')
     expect(roads.extent).toEqual([-5, 42, 8, 51])
@@ -39,25 +35,21 @@ describe('wms.discover', () => {
       { name: 'time', units: 'ISO8601', default: '2020-01-01', values: '2020-01-01/2020-12-31/P1M' }
     ])
   })
-
   it('inherits CRS and extent from ancestor layers', async () => {
     const capabilities = await parse('wms-1.3.0.xml')
     const { layers } = await wms.discover('https://example.com/wms', { capabilities })
     const roads = layers.find((layer) => layer.id === 'roads')
     const rivers = layers.find((layer) => layer.id === 'rivers')
-
     // roads adds its own CRS on top of the inherited ones.
     expect(roads.crs).toEqual(['EPSG:4326', 'EPSG:3857', 'EPSG:2154'])
     // rivers declares neither CRS nor extent: both come from the root group.
     expect(rivers.crs).toEqual(['EPSG:4326', 'EPSG:3857'])
     expect(rivers.extent).toEqual([-10, 40, 10, 55])
   })
-
   it('reprojects a projected BoundingBox to a WGS84 extent', async () => {
     const capabilities = await parse('wms-1.3.0.xml')
     const { layers } = await wms.discover('https://example.com/wms', { capabilities })
     const [west, south, east, north] = layers.find((layer) => layer.id === 'zones').extent
-
     // EPSG:2154 (Lambert-93) box reprojected via the foundation projection API,
     // not a hand-rolled formula. Loose bounds keep the assertion robust.
     expect(west).toBeGreaterThan(1)
@@ -67,11 +59,9 @@ describe('wms.discover', () => {
     expect(south).toBeLessThan(north)
     expect(north).toBeLessThan(48)
   })
-
   it('handles the WMS 1.1.x capabilities root and its extent/dimension shapes', async () => {
     const capabilities = await parse('wms-1.1.1.xml')
     const result = await wms.discover('https://example.com/wms', { capabilities })
-
     expect(result.version).toBe('1.1.1')
     expect(result.mapUrl).toBe('https://legacy.example.com/wms?')
     const parcels = result.layers.find((layer) => layer.id === 'parcels')
@@ -83,20 +73,17 @@ describe('wms.discover', () => {
       { name: 'time', default: '2019', values: '2018,2019,2020' }
     ])
   })
-
   it('throws on a document that is not WMS capabilities', async () => {
     const capabilities = await xml.parse('<root/>', { output: 'dom' })
     await expect(wms.discover('https://example.com/wms', { capabilities }))
       .rejects.toThrow(/not a WMS capabilities document/)
   })
 })
-
 describe('wms.getCapabilities', () => {
   beforeEach(async () => {
     xml.read.mockReset()
     xml.read.mockResolvedValue(await parse('wms-1.3.0.xml'))
   })
-
   it('passes searchParams in the URL and transport options through request', async () => {
     const signal = new AbortController().signal
     await wms.getCapabilities('https://example.com/wms', {
@@ -110,14 +97,12 @@ describe('wms.getCapabilities', () => {
     })
     expect(options).toEqual({ request: { signal, timeout: 5000 }, output: 'dom' })
   })
-
   it('refuses to request an unsupported or malformed version', async () => {
     await expect(wms.getCapabilities('https://example.com/wms', { version: '1.0.0' }))
       .rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' })
     await expect(wms.getCapabilities('https://example.com/wms', { version: 'latest' })).rejects.toThrow()
     expect(xml.read).not.toHaveBeenCalled()
   })
-
   it('raises exception reports served instead of capabilities', async () => {
     xml.read.mockResolvedValue(await xml.parse(
       '<ServiceExceptionReport version="1.3.0"><ServiceException code="InvalidFormat">Bad request</ServiceException></ServiceExceptionReport>',
@@ -126,7 +111,6 @@ describe('wms.getCapabilities', () => {
       .rejects.toMatchObject({ code: 'OWS_EXCEPTION', exceptionCode: 'InvalidFormat', message: 'Bad request' })
   })
 })
-
 describe('wms.discover versions', () => {
   it('rejects capabilities of an unsupported version', async () => {
     const capabilities = await xml.parse('<WMT_MS_Capabilities version="1.0.0"><Capability/></WMT_MS_Capabilities>', { output: 'dom' })
@@ -134,7 +118,6 @@ describe('wms.discover versions', () => {
       .rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION', message: expect.stringContaining('1.0.0') })
   })
 })
-
 describe('wms.discover projected extents', () => {
   it('skips boxes reprojectBBox cannot handle instead of failing the discovery', async () => {
     const capabilities = await xml.parse(`
@@ -161,23 +144,21 @@ describe('wms.discover projected extents', () => {
 })
 
 // Inline capabilities: `body` goes inside <Capability>.
-const capabilitiesOf = (version, body) => xml.parse(version === '1.3.0'
-  ? `<WMS_Capabilities version="1.3.0" xmlns:xlink="http://www.w3.org/1999/xlink"><Capability>${body}</Capability></WMS_Capabilities>`
-  : `<WMT_MS_Capabilities version="1.1.1" xmlns:xlink="http://www.w3.org/1999/xlink"><Capability>${body}</Capability></WMT_MS_Capabilities>`,
-{ output: 'dom' })
+const roots = { '1.3.0': 'WMS_Capabilities', '1.1.1': 'WMT_MS_Capabilities' }
+const capabilitiesOf = (version, body) => xml.parse(
+  `<${roots[version]} version="${version}" xmlns:xlink="http://www.w3.org/1999/xlink"><Capability>${body}</Capability></${roots[version]}>`,
+  { output: 'dom' })
 const discoverWith = async (version, body, base = 'https://example.com/wms') =>
   wms.discover(base, { capabilities: await capabilitiesOf(version, body) })
 const getMap = (href) => `<Request><GetMap><DCPType><HTTP><Get><OnlineResource xlink:href="${href}"/></Get></HTTP></DCPType></GetMap></Request>`
-
 describe('wms.discover malformed documents', () => {
   it.each(['1.3.0', '1.1.1'])('rejects a WMS %s document without Capability', async (version) => {
-    const root = version === '1.3.0' ? 'WMS_Capabilities' : 'WMT_MS_Capabilities'
+    const root = roots[version]
     const capabilities = await xml.parse(`<${root} version="${version}"><Service><Title>No capability</Title></Service></${root}>`, { output: 'dom' })
     await expect(wms.discover('https://example.com/wms', { capabilities }))
       .rejects.toMatchObject({ code: 'INVALID_CAPABILITIES', message: 'missing WMS Capability element' })
   })
 })
-
 describe('wms.discover inheritance of styles and dimensions', () => {
   it('adds styles and replaces dimensions by name in WMS 1.3.0', async () => {
     const { layers } = await discoverWith('1.3.0', `
@@ -225,7 +206,6 @@ describe('wms.discover inheritance of styles and dimensions', () => {
     expect(parcels.dimensions).toEqual([{ name: 'time', units: 'ISO8601', default: '2019', values: '2018,2019,2020' }])
   })
 })
-
 describe('wms.discover axis order', () => {
   const extentOf = async (version, box) => (await discoverWith(version, `<Layer><Name>layer</Name>${box}</Layer>`)).layers[0].extent
   const expectExtent = (extent) => {
@@ -243,7 +223,6 @@ describe('wms.discover axis order', () => {
     expectExtent(await extentOf('1.1.1', '<BoundingBox SRS="EPSG:4326" minx="-5" miny="42" maxx="8" maxy="51"/>'))
   })
 })
-
 describe('wms.discover GetMap URL', () => {
   const BASE = 'https://example.com/geoserver/ows?service=WMS'
   it('resolves a relative GetMap URL against the capabilities URL', async () => {
@@ -258,7 +237,6 @@ describe('wms.discover GetMap URL', () => {
     await expect(discoverWith('1.3.0', getMap('wms?'), 'capabilities.xml')).rejects.toMatchObject({ code: 'INVALID_CAPABILITIES' })
   })
 })
-
 describe('wms.discover parsing', () => {
   const extentOf = async (version, box) => (await discoverWith(version, `<Layer><Name>layer</Name>${box}</Layer>`)).layers[0].extent
   it('rejects non finite or empty coordinates', async () => {
@@ -303,5 +281,11 @@ describe('wms.discover parsing', () => {
         </SRS></Layer>
       </Layer>`)
     expect(layers[0].crs).toEqual(['EPSG:4326', 'EPSG:3857', 'EPSG:2154'])
+  })
+})
+describe('WMS legend links', () => {
+  it('resolves inherited legends against the service URL', async () => {
+    const { layers } = await discoverWith('1.3.0', '<Layer><Style><Name>default</Name><LegendURL><OnlineResource xlink:href="legend.png"/></LegendURL></Style><Layer><Name>roads</Name></Layer></Layer>', 'https://example.com/maps/wms')
+    expect(layers[0].styles[0].legendUrl).toBe('https://example.com/maps/legend.png')
   })
 })

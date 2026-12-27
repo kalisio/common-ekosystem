@@ -1,29 +1,17 @@
-import { assert, conform } from '@kalisio/common-core/predicates'
 import { dom } from '@kalisio/common-core/utilities'
 import { normalizeCrsName } from '../../foundation/index.js'
-import { assertSupportedVersion, ERROR_CODES, failure, resolveHref } from '../helpers.js'
-import {
-  assertNoException,
-  READ_OPTIONS_SCHEMA,
-  readCapabilities,
-  readOwsBBox
-} from './ows-helpers.js'
+import { assertSupportedVersion, horizontalExtent, invalid, resolveHref } from '../helpers.js'
+import { readCapabilities, readOwsBBox } from './ows-helpers.js'
 
 const { attribute, child, children, text } = dom
 
-const SERVICE = 'WFS'
-const VERSIONS = ['1.1.0', '2.0.0', '2.0.2']
+const PROTOCOL = { service: 'WFS', versions: ['1.1.0', '2.0.0', '2.0.2'] }
 const METHODS = { Get: 'GET', Post: 'POST' }
 
-const invalid = (message) => failure(ERROR_CODES.INVALID_CAPABILITIES, message)
-
-// Exception reports are also checked here, for documents passed through
-// options.capabilities, which do not go through readCapabilities().
 function decodeCapabilities (document, baseUrl) {
-  assertNoException(document)
   const root = child(document, 'WFS_Capabilities')
   if (!root) throw invalid('not a WFS capabilities document')
-  assertSupportedVersion(SERVICE, attribute(root, 'version'), VERSIONS)
+  assertSupportedVersion(PROTOCOL.service, attribute(root, 'version'), PROTOCOL.versions)
   const featureEndpoints = decodeGetFeature(root, baseUrl)
   const formats = outputFormats(root)
   const result = {
@@ -52,7 +40,7 @@ function decodeGetFeature (root, baseUrl) {
   return children(operation, 'DCP')
     .flatMap((dcp) => children(dcp, 'HTTP'))
     .flatMap((http) => children(http))
-    .filter((element) => METHODS[element.localName] && attribute(element, 'href'))
+    .filter((element) => Object.hasOwn(METHODS, element.localName) && attribute(element, 'href'))
     .map((element) => ({ href: resolveHref(attribute(element, 'href'), baseUrl), method: METHODS[element.localName] }))
 }
 
@@ -82,7 +70,7 @@ function decodeFeatureType (node) {
   // WGS84BoundingBox is CRS84: longitude first, no reprojection needed. It is
   // 2D by definition; a 3D one is reduced to its horizontal extent.
   const extent = readOwsBBox(child(node, 'WGS84BoundingBox'))
-  if (extent) layer.extent = extent.length === 6 ? [extent[0], extent[1], extent[3], extent[4]] : extent
+  if (extent) layer.extent = horizontalExtent(extent)
   return layer
 }
 
@@ -96,8 +84,9 @@ function outputFormats (root) {
   for (const node of [getFeature, metadata]) {
     for (const parameter of children(node, 'Parameter')) {
       if (attribute(parameter, 'name')?.toLowerCase() !== 'outputformat') continue
-      const wrapped = children(child(parameter, 'AllowedValues'), 'Value')
-      const values = (wrapped.length > 0 ? wrapped : children(parameter, 'Value')).map(text).filter(Boolean)
+      let nodes = children(child(parameter, 'AllowedValues'), 'Value')
+      if (!nodes.length) nodes = children(parameter, 'Value')
+      const values = nodes.map(text).filter(Boolean)
       if (values.length > 0) return values
     }
   }
@@ -140,17 +129,12 @@ function findGeoJsonFormat (formats) {
 }
 
 export const wfs = {
-  async getCapabilities (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { version, searchParams, request } = options
-    if (version) assertSupportedVersion(SERVICE, version, VERSIONS)
-    return readCapabilities(input, { service: SERVICE, version, searchParams, request })
+  getCapabilities (input, options = {}) {
+    return readCapabilities(input, options, PROTOCOL)
   },
 
   async discover (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { capabilities, ...rest } = options
-    const document = capabilities ?? await wfs.getCapabilities(input, rest)
+    const document = await readCapabilities(input, options, PROTOCOL, options?.capabilities)
     return decodeCapabilities(document, input)
   }
 }

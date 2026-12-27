@@ -1,22 +1,13 @@
-import { is, assert, conform } from '@kalisio/common-core/predicates'
-import { dom } from '@kalisio/common-core/utilities'
+import { is } from '@kalisio/common-core/predicates'
+import { cast, dom } from '@kalisio/common-core/utilities'
 import { normalizeCrsName } from '../../foundation/index.js'
-import { assertSupportedVersion, ERROR_CODES, failure, resolveHref, zoomTemplate } from '../helpers.js'
-import {
-  assertNoException,
-  READ_OPTIONS_SCHEMA,
-  readCapabilities,
-  readOwsBBox
-} from './ows-helpers.js'
+import { assertSupportedVersion, horizontalExtent, invalid, resolveHref, zoomTemplate } from '../helpers.js'
+import { readCapabilities, readOwsBBox } from './ows-helpers.js'
 
 const { attribute, child, children, text } = dom
 
-const SERVICE = 'WMTS'
-const VERSIONS = ['1.0.0']
-const DEFAULT_VERSION = '1.0.0'
+const PROTOCOL = { service: 'WMTS', versions: ['1.0.0'], defaultVersion: '1.0.0' }
 const ENCODINGS = ['KVP', 'REST']
-
-const invalid = (message) => failure(ERROR_CODES.INVALID_CAPABILITIES, message)
 
 // GetEncoding constraint values, as servers spell them: the WMTS standard
 // writes 'KVP', 'RESTful' and 'SOAP'. SOAP is not supported here.
@@ -34,35 +25,16 @@ const TOKEN = /__wmts_placeholder_(\d+)__/g
 function resolveTemplate (template, base) {
   const placeholders = []
   const tokenized = template.replace(PLACEHOLDER, (placeholder) => `__wmts_placeholder_${placeholders.push(placeholder) - 1}__`)
-  if (URL.canParse(tokenized)) return template
+  if (URL.canParse(tokenized)) {
+    resolveHref(tokenized, base)
+    return template
+  }
   return resolveHref(tokenized, base).replace(TOKEN, (_, index) => placeholders[Number(index)])
 }
 
-const toNumber = (value) => {
-  if (value === undefined || value.trim() === '') return undefined
-  const number = Number(value)
-  return Number.isFinite(number) ? number : undefined
-}
-
-// Tile and matrix sizes are strictly positive integers; tile row and column
-// indexes are positive integers or zero.
-const toPositiveInteger = (node) => {
-  const number = toNumber(text(node))
-  return Number.isInteger(number) && number > 0 ? number : undefined
-}
-
-const toIndex = (node) => {
-  const number = toNumber(text(node))
-  return Number.isInteger(number) && number >= 0 ? number : undefined
-}
-
-// Copy defined values only, so decoded objects carry no undefined keys.
 const defined = (entries) => Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined))
 
-// Exception reports are also checked here, for documents passed through
-// options.capabilities, which do not go through readCapabilities().
 function decodeCapabilities (document, baseUrl) {
-  assertNoException(document)
   const root = child(document, 'Capabilities')
   const contents = child(root, 'Contents')
   // <Capabilities> is also the WCS 1.1 root: require the WMTS namespace, or
@@ -70,7 +42,7 @@ function decodeCapabilities (document, baseUrl) {
   if (!root || !(/\/wmts\//.test(root.namespaceURI ?? '') || child(contents, 'TileMatrixSet'))) {
     throw invalid('not a WMTS capabilities document')
   }
-  assertSupportedVersion(SERVICE, attribute(root, 'version'), VERSIONS)
+  assertSupportedVersion(PROTOCOL.service, attribute(root, 'version'), PROTOCOL.versions)
   if (!contents) throw invalid('missing WMTS Contents element')
   const tileEndpoints = decodeGetTile(root, baseUrl)
   const layers = children(contents, 'Layer').map((node) => decodeLayer(node, baseUrl))
@@ -108,9 +80,11 @@ function decodeGetTile (root, baseUrl) {
     const href = attribute(get, 'href')
     if (!href) continue
     const constraint = children(get, 'Constraint').find((node) => attribute(node, 'name')?.toLowerCase() === 'getencoding')
-    const allowed = constraint
-      ? children(child(constraint, 'AllowedValues'), 'Value').map((value) => ENCODING_NAMES[text(value)?.toLowerCase()]).filter(Boolean)
-      : ['KVP']
+    let allowed = ['KVP']
+    if (constraint) {
+      allowed = children(child(constraint, 'AllowedValues'), 'Value')
+        .map((value) => ENCODING_NAMES[text(value)?.toLowerCase()]).filter(is.string)
+    }
     if (allowed.length > 0) endpoints.push({ href: resolveHref(href, baseUrl), encodings: [...new Set(allowed)] })
   }
   return endpoints
@@ -141,7 +115,7 @@ function decodeLayer (node, baseUrl) {
   // WGS84BoundingBox is CRS84: longitude first, no reprojection needed. It is
   // 2D by definition; a 3D one is reduced to its horizontal extent.
   const extent = readOwsBBox(child(node, 'WGS84BoundingBox'))
-  if (extent) layer.extent = extent.length === 6 ? [extent[0], extent[1], extent[3], extent[4]] : extent
+  if (extent) layer.extent = horizontalExtent(extent)
   return layer
 }
 
@@ -158,10 +132,6 @@ function decodeStyle (node, baseUrl) {
 // instants, intervals or lists.
 function decodeDimension (node) {
   // <Current> is an element in WMTS (an attribute in WMS 1.3.0).
-  const current = text(child(node, 'Current'))?.toLowerCase()
-  let currentValue
-  if (current === 'true' || current === '1') currentValue = true
-  else if (current === 'false' || current === '0') currentValue = false
   return defined({
     name: text(child(node, 'Identifier')),
     title: text(child(node, 'Title')) || undefined,
@@ -169,7 +139,7 @@ function decodeDimension (node) {
     units: text(child(node, 'UOM')) || undefined,
     unitSymbol: text(child(node, 'UnitSymbol')) || undefined,
     default: text(child(node, 'Default')) || undefined,
-    current: currentValue,
+    current: cast.boolean(text(child(node, 'Current'))),
     values: children(node, 'Value').map(text).filter(Boolean)
   })
 }
@@ -187,8 +157,8 @@ function decodeTileMatrixSetLink (node) {
     if (!tileMatrix) throw invalid(`WMTS TileMatrixLimits without TileMatrix in ${link.id}`)
     const decoded = { tileMatrix }
     for (const field of ['MinTileRow', 'MaxTileRow', 'MinTileCol', 'MaxTileCol']) {
-      const value = toIndex(child(limit, field))
-      if (value === undefined) throw invalid(`WMTS TileMatrixLimits ${tileMatrix} of ${link.id}: invalid ${field}`)
+      const value = dom.number(child(limit, field))
+      if (!is.nonNegativeInteger(value)) throw invalid(`WMTS TileMatrixLimits ${tileMatrix} of ${link.id}: invalid ${field}`)
       decoded[field[0].toLowerCase() + field.slice(1)] = value
     }
     if (decoded.minTileRow > decoded.maxTileRow || decoded.minTileCol > decoded.maxTileCol) {
@@ -235,14 +205,14 @@ function decodeTileMatrix (node, setId) {
   const id = text(child(node, 'Identifier'))
   if (!id) throw invalid(`WMTS TileMatrix without Identifier in ${setId}`)
   const fail = (field) => { throw invalid(`WMTS TileMatrix ${id} of ${setId}: invalid ${field}`) }
-  const scaleDenominator = toNumber(text(child(node, 'ScaleDenominator')))
+  const scaleDenominator = dom.number(child(node, 'ScaleDenominator'))
   if (!is.positive(scaleDenominator)) fail('ScaleDenominator')
   const topLeftCorner = (text(child(node, 'TopLeftCorner')) ?? '').split(/\s+/).filter(Boolean).map(Number)
-  if (topLeftCorner.length < 2 || topLeftCorner.length > 3 || !topLeftCorner.every(Number.isFinite)) fail('TopLeftCorner')
+  if (topLeftCorner.length < 2 || topLeftCorner.length > 3 || !topLeftCorner.every(is.number)) fail('TopLeftCorner')
   const matrix = { id, scaleDenominator, topLeftCorner }
   for (const field of ['TileWidth', 'TileHeight', 'MatrixWidth', 'MatrixHeight']) {
-    const value = toPositiveInteger(child(node, field))
-    if (value === undefined) fail(field)
+    const value = dom.number(child(node, field))
+    if (!is.positiveInteger(value)) fail(field)
     matrix[field[0].toLowerCase() + field.slice(1)] = value
   }
   return matrix
@@ -250,18 +220,12 @@ function decodeTileMatrix (node, setId) {
 
 export const wmts = {
 
-  async getCapabilities (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { version = DEFAULT_VERSION, searchParams, request } = options
-    assertSupportedVersion(SERVICE, version, VERSIONS)
-    return readCapabilities(input, { service: SERVICE, version, searchParams, request })
+  getCapabilities (input, options = {}) {
+    return readCapabilities(input, options, PROTOCOL)
   },
 
   async discover (input, options = {}) {
-    assert.that(options, (v) => conform.schema(v, READ_OPTIONS_SCHEMA), 'options must be a valid options object')
-    const { capabilities, ...rest } = options
-    const document = capabilities ?? await wmts.getCapabilities(input, rest)
+    const document = await readCapabilities(input, options, PROTOCOL, options?.capabilities)
     return decodeCapabilities(document, input)
   }
-
 }

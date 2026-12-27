@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EtagMismatch, PMTiles } from 'pmtiles'
-import { request } from '@kalisio/common-core/operators/request'
 import { pmtiles } from '../../src/connectors/index.js'
 
-vi.mock('@kalisio/common-core/operators/request', () => ({ request: vi.fn() }))
+afterEach(() => vi.unstubAllGlobals())
 
 // Small archive: two MVT tiles, zooms 0-1, bounds [-5, 42, 8, 51], center
 // [1.5, 46.5] at zoom 0, a name, description and attribution, two layers.
@@ -13,7 +12,7 @@ const bytes = (offset, length) => archive.buffer.slice(archive.byteOffset + offs
 const URL = 'https://example.com/roads.pmtiles'
 const source = { getKey: () => 'local', getBytes: async (offset, length) => ({ data: bytes(offset, length) }) }
 
-// Serve byte ranges like a static file server, through request(init).fetch(url)
+// Serve byte ranges like a static file server, through the real request operator
 // as the common-core operator. Options mimic server behaviors:
 // - ignoreRange: answer 200 with the whole archive;
 // - okRange: answer 200, instead of 206, with exactly the requested bytes;
@@ -22,28 +21,27 @@ const source = { getKey: () => 'local', getBytes: async (offset, length) => ({ d
 // - etags: ETag of each successive response (the last one is repeated);
 // - status: a fixed error status.
 function serve ({ ignoreRange = false, okRange = false, strict416 = false, contentRange, etags = [], status, noLength = false } = {}) {
-  request.mockReset()
   let count = 0
-  request.mockImplementation((init) => ({
-    fetch: vi.fn(async () => {
-      const etag = etags[Math.min(count++, etags.length - 1)]
-      const response = (code, body, extra = {}) => ({
-        ok: code >= 200 && code < 300,
-        status: code,
-        headers: new Headers({ ...(etag ? { ETag: etag } : {}), ...(body && !noLength ? { 'Content-Length': String(body.byteLength) } : {}), ...extra }),
-        arrayBuffer: async () => body
-      })
-      if (status) return response(status)
-      const [, start, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.get('Range')).map(Number)
-      if (ignoreRange) return response(200, bytes(0, archive.byteLength))
-      if (start >= archive.byteLength || (strict416 && end >= archive.byteLength)) {
-        return response(416, undefined, { 'Content-Range': contentRange ?? `bytes */${archive.byteLength}` })
-      }
-      return response(okRange ? 200 : 206, bytes(start, Math.min(end, archive.byteLength - 1) - start + 1))
-    })
+  vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+    const etag = etags[Math.min(count++, etags.length - 1)]
+    const response = (code, body, extra = {}) => {
+      const headers = new Headers(extra)
+      if (etag) headers.set('ETag', etag)
+      if (body && !noLength) headers.set('Content-Length', String(body.byteLength))
+      return new Response(body, { status: code, headers })
+    }
+    if (status) return response(status)
+    const [, start, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.get('Range')).map(Number)
+    if (ignoreRange) return response(200, bytes(0, archive.byteLength))
+    if (start >= archive.byteLength || (strict416 && end >= archive.byteLength)) {
+      return response(416, undefined, { 'Content-Range': contentRange ?? `bytes */${archive.byteLength}` })
+    }
+    const data = bytes(start, Math.min(end, archive.byteLength - 1) - start + 1)
+    if (okRange) return response(200, data)
+    return response(206, data)
   }))
 }
-const ranges = () => request.mock.calls.map(([init]) => init.headers.get('Range'))
+const ranges = () => fetch.mock.calls.map(([, init]) => init.headers.get('Range'))
 
 // Discover with a given header and metadata, as the pmtiles library would
 // decode them, without building an archive for each case.
@@ -91,7 +89,6 @@ const expected = {
   attribution: '© Demo contributors',
   layers: expectedLayers
 }
-
 describe('pmtiles.discover', () => {
   it('rejects a vector layer without id', async () => {
     await expect(discoverWith({}, {
@@ -108,19 +105,19 @@ describe('pmtiles.discover', () => {
       request: { headers: { Authorization: 'Bearer x' }, timeout: 5000 }
     })
     expect(result).toEqual(expected)
-    const [init] = request.mock.calls[0]
-    expect(init).toMatchObject({ timeout: 5000 })
+    const [, init] = fetch.mock.calls[0]
+    expect(init.redirect).toBe('error')
     expect(init.headers).toBeInstanceOf(Headers)
     expect(init.headers.get('Authorization')).toBe('Bearer x')
     expect(init.headers.get('Range')).toMatch(/^bytes=0-\d+$/)
-    expect(request.mock.results[0].value.fetch).toHaveBeenCalledWith(`${URL}?key=secret`)
+    expect(fetch.mock.calls[0][0]).toBe(`${URL}?key=secret`)
   })
   it('accepts Headers instances as request headers', async () => {
     serve()
     await pmtiles.discover(URL, {
       request: { headers: new Headers({ 'X-Api-Key': 'secret' }) }
     })
-    expect(request.mock.calls.every(([init]) => init.headers.get('x-api-key') === 'secret')).toBe(true)
+    expect(fetch.mock.calls.every(([, init]) => init.headers.get('x-api-key') === 'secret')).toBe(true)
   })
   it('accepts any pmtiles source', async () => {
     expect(await pmtiles.discover(source)).toEqual(expected)
@@ -131,7 +128,7 @@ describe('pmtiles.discover', () => {
     serve({ strict416: true })
     expect(await pmtiles.discover(URL)).toEqual(expected)
     expect(ranges().slice(0, 2)).toEqual(['bytes=0-16383', `bytes=0-${archive.byteLength - 1}`])
-    expect(request.mock.calls[1][0].cache).toBe('reload')
+    expect(fetch.mock.calls[1][1].cache).toBe('reload')
   })
   it('rejects a 416 response without a valid archive size', async () => {
     // A size at least as large as the requested range would not have caused a 416.
@@ -159,9 +156,9 @@ describe('pmtiles.discover', () => {
     // Header read with ETag v1, then v2 for everything: the library retries.
     serve({ etags: ['"v1"', '"v2"'] })
     expect(await pmtiles.discover(URL)).toEqual(expected)
-    const calls = request.mock.calls
+    const calls = fetch.mock.calls
     expect(calls.length).toBeGreaterThan(2)
-    expect(calls.slice(2).every(([init]) => init.cache === 'reload')).toBe(true)
+    expect(calls.slice(2).every(([, init]) => init.cache === 'reload')).toBe(true)
   })
   it('gives up when the archive keeps changing', async () => {
     serve({ etags: ['"v1"', '"v2"', '"v3"', '"v4"', '"v5"'] })
@@ -181,7 +178,6 @@ describe('pmtiles.discover', () => {
     await expect(pmtiles.discover(42)).rejects.toThrow('input must be')
   })
 })
-
 describe('pmtiles.discover header and metadata', () => {
   it('keeps an extent crossing the antimeridian', async () => {
     const result = await discoverWith({ minLon: 170, minLat: -20, maxLon: -170, maxLat: 10, centerLon: 180, centerLat: -5 })
