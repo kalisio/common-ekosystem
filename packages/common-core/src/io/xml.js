@@ -9,13 +9,15 @@ const PARSE_OPTIONS_SCHEMA = {
 }
 
 function declarationEncoding (bytes) {
-  // The XML declaration uses ASCII characters in ASCII-compatible encodings.
   const end = bytes.indexOf(0x3e)
-  if (end < 0) return
+  if (end < 0 || bytes[end - 1] !== 0x3f) return
   const prefix = new TextDecoder().decode(bytes.subarray(0, end + 1))
-  const label = /^\s*<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["'][^?]*\?>/.exec(prefix)?.[1]
+  const declaration = /^\s*<\?xml\s/.exec(prefix)
+  if (!declaration) return
+  const attributes = prefix.slice(declaration[0].length, -2)
+  if (attributes.includes('?')) return
+  const label = /\bencoding\s*=\s*["']([^"']+)["']/.exec(attributes)?.[1]
   if (!label) return
-  // A declaration readable as ASCII cannot itself be UTF-16, even under an alias.
   const encoding = new TextDecoder(label).encoding
   if (encoding.startsWith('utf-16')) return 'utf-8'
   return encoding

@@ -43,7 +43,7 @@ export const byte = {
     if (label === 'latin1' || label === 'binary') return toBinaryString(bytes)
     if (label === 'ascii') return toBinaryString(bytes, true)
     if (label === 'base64') return byte.toBase64(bytes)
-    if (label === 'base64url') return byte.toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+    if (label === 'base64url') return byte.toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/={1,2}$/, '')
     return new TextDecoder(label).decode(bytes)
   },
 
