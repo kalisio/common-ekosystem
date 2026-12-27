@@ -9,9 +9,8 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'])
 const RETRYABLE_SERVER_STATUSES = new Set([500, 502, 503, 504])
 const DEFAULT_MAX_RETRY_AFTER = 60_000
-const isPositiveInteger = (value) => is.nonNegativeInteger(value) && value > 0
 const durationOrFunction = (value) => is.nonNegativeInteger(value) || is.function(value)
-const timeoutOrFunction = (value) => isPositiveInteger(value) || is.function(value)
+const timeoutOrFunction = (value) => is.positiveInteger(value) || is.function(value)
 const isRequest = (value) => typeof Request !== 'undefined' && value instanceof Request
 
 const REQUEST_OPTIONS_SCHEMA = {
@@ -135,7 +134,7 @@ function resolveTimeout (timeout, attempt) {
   if (is.function(timeout)) {
     assert.that(
       duration,
-      optional(isPositiveInteger),
+      optional(is.positiveInteger),
       'timeout function must return a positive integer or undefined'
     )
   }

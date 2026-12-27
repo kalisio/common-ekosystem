@@ -153,3 +153,69 @@ describe('byte.dataUriToBlob', () => {
     expect(() => byte.dataUriToBlob(123)).toThrow(AssertionError)
   })
 })
+
+describe('byte.bomEncoding', () => {
+  it.each([
+    [[0xef, 0xbb, 0xbf], 'utf-8'],
+    [[0xff, 0xfe], 'utf-16le'],
+    [[0xfe, 0xff], 'utf-16be'],
+    [[0xef, 0xbb], undefined],
+    [[0x41, 0xff, 0xfe], undefined],
+    [[], undefined]
+  ])('detects only a complete leading BOM in %j', (bytes, expected) => {
+    expect(byte.bomEncoding(Uint8Array.from(bytes).buffer)).toBe(expected)
+  })
+
+  it('respects view boundaries', () => {
+    const buffer = new Uint8Array([0, 0xff, 0xfe]).buffer
+    expect(byte.bomEncoding(new DataView(buffer, 1, 2))).toBe('utf-16le')
+    expect(byte.bomEncoding(new DataView(buffer, 1, 1))).toBeUndefined()
+  })
+
+  it('rejects strings', () => {
+    expect(() => byte.bomEncoding('text')).toThrow(AssertionError)
+  })
+})
+
+describe('byte.decode', () => {
+  it('defaults to UTF-8 and strips its BOM', () => {
+    expect(byte.decode(new TextEncoder().encode('\uFEFFété').buffer)).toBe('été')
+  })
+
+  it('uses the requested encoding even when a different BOM is present', () => {
+    const bytes = Buffer.from([0xfe, 0xff, 0, 65])
+    expect(byte.decode(bytes)).toBe('��\0A')
+    expect(byte.decode(bytes, 'utf-16be')).toBe('A')
+    expect(byte.decode(bytes, 'latin1')).toBe('þÿ\0A')
+  })
+
+  it.each(['ucs2', 'ucs-2', ' UTF16LE ', 'utf-16le'])('supports %s on a bounded view', encoding => {
+    const buffer = new Uint8Array([0, 0xff, 0xfe, 0xe9, 0, 0, 0]).buffer
+    expect(byte.decode(new DataView(buffer, 1, 4), encoding)).toBe('é')
+  })
+
+  it.each([
+    ['Latin1', '\u0080'],
+    ['binary', '\u0080'],
+    ['ascii', '\0'],
+    ['ISO-8859-1', '€'],
+    ['windows-1252', '€']
+  ])('decodes 0x80 with %s', (encoding, expected) => {
+    expect(byte.decode(Buffer.from([0x80]), encoding)).toBe(expected)
+  })
+
+  it.each([['hex', 'fbff'], ['base64', '+/8='], ['base64url', '-_8']])('supports %s', (encoding, expected) => {
+    expect(byte.decode(Buffer.from([0xfb, 0xff]), encoding)).toBe(expected)
+  })
+
+  it('decodes large ASCII buffers without modifying them', () => {
+    const bytes = new Uint8Array(100000).fill(0xc1)
+    expect(byte.decode(bytes, 'ascii')).toBe('A'.repeat(bytes.length))
+    expect(bytes.every(b => b === 0xc1)).toBe(true)
+  })
+
+  it('rejects strings and unsupported encodings', () => {
+    expect(() => byte.decode('text')).toThrow(AssertionError)
+    expect(() => byte.decode(new Uint8Array(), 'unknown')).toThrow(RangeError)
+  })
+})

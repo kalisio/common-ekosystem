@@ -1,4 +1,4 @@
-import { quantify } from '../../src/operators'
+import { quantify } from '../../src/operators/quantify.js'
 
 describe('quantify', () => {
   const unitSystem = new Map([

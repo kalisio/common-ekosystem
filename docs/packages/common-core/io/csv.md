@@ -280,8 +280,14 @@ The following source reading options are also supported:
 
 | Name | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `encoding` | `string` | no | `utf-8` | Text encoding used when reading local files |
+| `encoding` | `string` | no | auto | Explicit encoding for files, blobs and remote sources |
 | `request` | `object` | no | — | Options forwarded to `request` when reading a remote source. |
+
+#### Text decoding
+
+Readers use the first available encoding from `options.encoding`, a UTF-8 or UTF-16 LE/BE byte order mark (BOM), the HTTP `Content-Type` charset, then UTF-8. A matching Unicode BOM is removed, including for local files. An unsupported selected encoding raises `READ_FAILED`.
+
+Declared charsets follow `TextDecoder` conventions, so `ISO-8859-1` and `latin1` map to Windows-1252. Explicit `encoding: 'latin1'` (or `'binary'`) preserves Node.js byte values on all platforms, mapping byte `0x80` to U+0080 instead of €.
 
 ### Signature
 

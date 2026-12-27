@@ -49,7 +49,7 @@ A runner with the methods and read-only properties below.
 
 ## Throws
 
-Invalid concurrency values throw a `TypeError` in all environments. Development assertions raise an `AssertionError` if `options` is invalid, if a supplied `onChange` is invalid, or if `run()` receives a value other than a function.
+In development, `execute()` throws an `AssertionError` for invalid `options`, `concurrency` or `onChange`. `run()` throws an `AssertionError` if the task is not a function. These assertions are disabled in production.
 
 ## Examples
 

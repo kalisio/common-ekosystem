@@ -1,4 +1,4 @@
-import { compare } from '../../src/operators'
+import { compare } from '../../src/operators/compare.js'
 import { object } from '../../src/utilities'
 
 describe('compare', () => {

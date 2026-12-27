@@ -73,9 +73,15 @@ json.read(input, options = {})
 |---|---|---|---|---|
 | `input` | `string \| URL \| Blob \| File` | yes | — | Source containing JSON data |
 | `options` | `object` | no | `{}` | Reading and parsing options |
-| `options.encoding` | `string` | no | `'utf-8'` | Character encoding used when reading a local file in Node.js |
+| `options.encoding` | `string` | no | auto | Explicit encoding for files, blobs and remote sources |
 | `options.request` | `object` | no | — | Options passed to `request` when reading a remote source |
 | `options.reviver` | `function` | no | — | Function passed to `JSON.parse` to transform parsed values |
+
+#### Text decoding
+
+`json.read()` uses `options.encoding` first, then a UTF-8 or UTF-16 LE/BE byte order mark (BOM), then UTF-8. It ignores the HTTP `Content-Type` charset. A matching Unicode BOM is removed, including for local files. An unsupported selected encoding raises `READ_FAILED`.
+
+Explicit encoding labels generally follow `TextDecoder` conventions, so `ISO-8859-1` and `latin1` map to Windows-1252. Explicit `encoding: 'latin1'` (or `'binary'`) preserves Node.js byte values on all platforms, mapping byte `0x80` to U+0080 instead of €.
 
 ### Returns
 

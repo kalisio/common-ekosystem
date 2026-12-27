@@ -1,4 +1,4 @@
-import { transform } from '../../src/operators'
+import { transform } from '../../src/operators/transform.js'
 
 describe('transform', () => {
   describe('toArray', () => {

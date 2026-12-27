@@ -8,8 +8,21 @@ const PARSE_OPTIONS_SCHEMA = {
   parser: optional(is.plainObject)
 }
 
+function declarationEncoding (bytes) {
+  // The XML declaration uses ASCII characters in ASCII-compatible encodings.
+  const end = bytes.indexOf(0x3e)
+  if (end < 0) return
+  const prefix = new TextDecoder().decode(bytes.subarray(0, end + 1))
+  const label = prefix.match(/^\s*<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["'][^?]*\?>/)?.[1]
+  if (!label) return
+  // A declaration readable as ASCII cannot itself be UTF-16, even under an alias.
+  const encoding = new TextDecoder(label).encoding
+  if (encoding.startsWith('utf-16')) return 'utf-8'
+  return encoding
+}
+
 async function getDomParser () {
-  if (typeof globalThis.DOMParser !== 'undefined') return new globalThis.DOMParser()
+  if (is.defined(globalThis.DOMParser)) return new globalThis.DOMParser()
   const { DOMParser: NodeDomParser } = await import('@xmldom/xmldom')
   return new NodeDomParser()
 }
@@ -66,6 +79,6 @@ export const xml = {
   },
 
   async read (input, options = {}) {
-    return xml.parse(await source.readAsText(input, options), options)
+    return xml.parse(await source.readAsText(input, options, { detectEncoding: declarationEncoding }), options)
   }
 }

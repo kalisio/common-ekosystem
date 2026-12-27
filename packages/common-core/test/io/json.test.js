@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { json } from '../../src/io/json.js'
+import { useHttpServer } from './http-server.js'
 
 const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
@@ -54,5 +55,21 @@ describe('json.read', () => {
   })
   it('propagates source errors', async () => {
     await expect(json.read(fixture('does-not-exist.csv'))).rejects.toMatchObject({ code: json.ERROR_CODES.READ_FAILED })
+  })
+})
+
+describe('HTTP text decoding', () => {
+  const http = useHttpServer()
+
+  it.each(['ISO-8859-1', 'unknown'])('ignores HTTP charset %s for UTF-8 JSON', async charset => {
+    http.respond('{"city":"Nîmes"}', `application/json; charset=${charset}`)
+    expect(await json.read(http.url)).toEqual({ city: 'Nîmes' })
+  })
+
+  it('honors the BOM and explicit encoding for JSON', async () => {
+    http.respond(Buffer.from('\uFEFF"été"', 'utf16le'), 'application/json; charset=utf-8')
+    expect(await json.read(http.url)).toBe('été')
+    http.respond(Buffer.from('"été"', 'latin1'), 'application/json; charset=utf-8')
+    expect(await json.read(http.url, { encoding: 'latin1' })).toBe('été')
   })
 })

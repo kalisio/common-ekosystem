@@ -87,9 +87,15 @@ yaml.read(input, options = {})
 |---|---|---|---|---|
 | `input` | `string \| URL \| Blob \| File` | yes | — | Source containing YAML data |
 | `options` | `object` | no | `{}` | Reading and parsing options |
-| `options.encoding` | `string` | no | `'utf-8'` | Character encoding used when reading a local file in Node.js |
+| `options.encoding` | `string` | no | auto | Explicit encoding for files, blobs and remote sources |
 | `options.request` | `object` | no | — | Options passed to `request` when reading a remote source |
 | `options.parser` | `object` | no | — | Options passed to `js-yaml` |
+
+#### Text decoding
+
+Readers use the first available encoding from `options.encoding`, a UTF-8 or UTF-16 LE/BE byte order mark (BOM), the HTTP `Content-Type` charset, then UTF-8. A matching Unicode BOM is removed, including for local files. An unsupported selected encoding raises `READ_FAILED`.
+
+Declared charsets follow `TextDecoder` conventions, so `ISO-8859-1` and `latin1` map to Windows-1252. Explicit `encoding: 'latin1'` (or `'binary'`) preserves Node.js byte values on all platforms, mapping byte `0x80` to U+0080 instead of €.
 
 ### Returns
 

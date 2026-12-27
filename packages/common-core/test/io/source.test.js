@@ -1,7 +1,9 @@
+import { pathToFileURL } from 'node:url'
 import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { source } from '../../src/io/source.js'
+import { useHttpServer } from './http-server.js'
 
 const fixturesDir = join(import.meta.dirname, 'fixtures')
 
@@ -20,7 +22,7 @@ describe('source.readAsText', () => {
     expect(await source.readAsText(new Blob(['blob content']))).toBe('blob content')
   })
   it('fetches a URL instance', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('fetched') })
+    const fetchMock = vi.fn().mockResolvedValue(new Response('fetched'))
     vi.stubGlobal('fetch', fetchMock)
     const input = new URL('https://example.test/data')
     expect(await source.readAsText(input)).toBe('fetched')
@@ -28,7 +30,7 @@ describe('source.readAsText', () => {
     expect(fetchMock).toHaveBeenCalledWith(input, expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
   it('fetches a URL string', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('fetched') })
+    const fetchMock = vi.fn().mockResolvedValue(new Response('fetched'))
     vi.stubGlobal('fetch', fetchMock)
     const input = 'https://example.test/data'
     expect(await source.readAsText(input)).toBe('fetched')
@@ -41,6 +43,10 @@ describe('source.readAsText', () => {
     try {
       await writeFile(path, Buffer.from([0xe9]))
       expect(await source.readAsText(path, { encoding: 'latin1' })).toBe('é')
+      const url = pathToFileURL(path)
+      expect(await source.readAsText(url, { encoding: 'iso-8859-1' })).toBe('é')
+      await writeFile(path, '\uFEFFété')
+      expect(await source.readAsText(url.href)).toBe('été')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -69,7 +75,7 @@ describe('source.readAsText', () => {
   })
   it('keeps AbortError identifiable when reading the response body', async () => {
     const response = new Response()
-    vi.spyOn(response, 'text').mockRejectedValue(new DOMException('secret', 'AbortError'))
+    vi.spyOn(response, 'arrayBuffer').mockRejectedValue(new DOMException('secret', 'AbortError'))
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
     const error = await source.readAsText('https://example.test').catch(error => error)
     expect(error.code).toBe(source.ERROR_CODES.READ_FAILED)
@@ -112,5 +118,49 @@ describe('source.readAsText', () => {
   })
   it('rejects invalid options', async () => {
     await expect(source.readAsText('x', { encoding: 123 })).rejects.toThrowError()
+  })
+})
+
+describe('local text decoding', () => {
+  it.each(['latin1', 'binary', 'ascii', 'hex', 'base64', 'base64url', 'ucs2', 'utf16le'])('preserves Node %s semantics', async encoding => {
+    const bytes = Buffer.from([0x80, 0xe9])
+    expect(await source.readAsText(new Blob([bytes]), { encoding })).toBe(bytes.toString(encoding))
+  })
+
+  it.each([[0xfe, 0xff, 0, 0xe9], [0xff, 0xfe, 0xe9, 0]])('detects UTF-16 BOM %#', async (...bytes) => {
+    expect(await source.readAsText(new Blob([Uint8Array.from(bytes)]))).toBe('é')
+  })
+
+  it('rejects unsupported explicit encodings even with a BOM', async () => {
+    await expect(source.readAsText(new Blob(['\uFEFFabc']), { encoding: 'unknown' })).rejects.toMatchObject({ code: 'READ_FAILED' })
+  })
+})
+
+describe('HTTP text decoding', () => {
+  const http = useHttpServer()
+
+  it('defaults to UTF-8 without a content type', async () => {
+    http.respond('été')
+    expect(await source.readAsText(http.url.href)).toBe('été')
+  })
+
+  it('prefers the BOM to HTTP and strips it', async () => {
+    http.respond('\uFEFFété', 'text/plain; charset=unknown')
+    expect(await source.readAsText(http.url)).toBe('été')
+  })
+
+  it('prefers explicit latin1 to both BOM and HTTP', async () => {
+    http.respond(Buffer.from([0xff, 0xfe, 0x80]), 'text/plain; charset=utf-8')
+    expect(await source.readAsText(http.url, { encoding: 'latin1' })).toBe('ÿþ\u0080')
+  })
+
+  it('uses web semantics for a declared latin1 charset', async () => {
+    http.respond(Buffer.from([0x80]), 'text/plain; charset=latin1')
+    expect(await source.readAsText(http.url)).toBe('€')
+  })
+
+  it('rejects unsupported HTTP charsets', async () => {
+    http.respond('text', 'text/plain; charset=unknown')
+    await expect(source.readAsText(http.url)).rejects.toMatchObject({ code: 'READ_FAILED' })
   })
 })

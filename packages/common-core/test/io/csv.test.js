@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { csv } from '../../src/io/csv.js'
+import { useHttpServer } from './http-server.js'
 
 const runtime = vi.hoisted(() => ({ locales: undefined }))
 
@@ -303,5 +304,14 @@ describe('csv.read', () => {
   })
   it('propagates a source read failure', async () => {
     await expect(csv.read(fixture('does-not-exist.csv'))).rejects.toMatchObject({ code: csv.ERROR_CODES.READ_FAILED })
+  })
+})
+
+describe('HTTP text decoding', () => {
+  const http = useHttpServer()
+
+  it('reads ISO-8859-1 CSV using a quoted HTTP charset', async () => {
+    http.respond(Buffer.from('ville,id\nNîmes,1', 'latin1'), 'text/csv; Charset = "ISO-8859-1"; header=present')
+    expect((await csv.read(http.url, { header: true })).data).toEqual([{ ville: 'Nîmes', id: '1' }])
   })
 })

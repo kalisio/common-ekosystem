@@ -1,4 +1,5 @@
 import { execute } from '../../src/operators/execute.js'
+import { AssertionError } from '../../src/predicates/index.js'
 import { setLogger } from '../../src/runtime/logger.js'
 
 describe('execute', () => {
@@ -7,7 +8,7 @@ describe('execute', () => {
   it('validates options and tasks', () => {
     expect(() => execute(null)).toThrow('options must be a plain object')
     for (const concurrency of [0, -1, 1.5, '2', null, NaN, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-      expect(() => execute({ concurrency })).toThrow(new TypeError('concurrency must be a positive safe integer or Infinity'))
+      expect(() => execute({ concurrency })).toThrow(new AssertionError('concurrency must be a positive safe integer or Infinity'))
     }
     expect(execute({ concurrency: Number.MAX_SAFE_INTEGER }).idle).toBe(true)
     expect(() => execute({ onChange: null })).toThrow('onChange must be a function')

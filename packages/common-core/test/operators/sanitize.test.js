@@ -1,4 +1,4 @@
-import { sanitize } from '../../src/operators'
+import { sanitize } from '../../src/operators/sanitize.js'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

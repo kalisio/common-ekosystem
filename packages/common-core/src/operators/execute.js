@@ -1,4 +1,4 @@
-import { assert, ensure, is } from '../predicates/index.js'
+import { assert, is, optional } from '../predicates/index.js'
 import { getLogger } from '../runtime/logger.js'
 import { Queue } from '../primitives/queue.js'
 
@@ -7,12 +7,18 @@ const logger = getLogger(['common-core', 'execute'])
 export function execute (options = {}) {
   assert.that(options, is.plainObject, 'options must be a plain object')
   const { concurrency = 1, onChange } = options
-  ensure.that(
-    concurrency,
-    value => value === Infinity || (Number.isSafeInteger(value) && value > 0),
-    'concurrency must be a positive safe integer or Infinity'
-  )
-  assert.that(onChange, value => value === undefined || is.function(value), 'onChange must be a function')
+  assert.all([
+    {
+      value: concurrency,
+      validator: v => is.positiveInteger(v) || is.positiveInfinity(v),
+      message: 'concurrency must be a positive safe integer or Infinity'
+    },
+    {
+      value: onChange,
+      validator: optional(is.function),
+      message: 'onChange must be a function'
+    }
+  ])
 
   const queue = new Queue()
   let running = 0

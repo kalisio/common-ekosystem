@@ -31,7 +31,7 @@ export const json = {
   },
 
   async read (input, options = {}) {
-    return json.parse(await source.readAsText(input, options), options)
+    return json.parse(await source.readAsText(input, options, { ignoreHttpCharset: true }), options)
   }
 
 }

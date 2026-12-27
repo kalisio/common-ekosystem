@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { xml } from '../../src/io/xml.js'
+import { source } from '../../src/io/source.js'
+import { useHttpServer } from './http-server.js'
 
 const fixture = (name) => join(import.meta.dirname, 'fixtures', name)
 
@@ -157,6 +159,16 @@ describe('xml.parse', () => {
 })
 
 describe('xml.read', () => {
+  it.each(['UTF-16', 'utf-16le', 'UTF-16BE', 'ucs-2', 'unicode', 'unicodefeff', 'unicodefffe', 'csunicode', 'iso-10646-ucs-2'])('keeps UTF-8 when ASCII XML declares %s', async label => {
+    const blob = new Blob([`<?xml version="1.0" encoding="${label}"?><city>Nîmes</city>`])
+    expect(await xml.read(blob)).toMatchObject({ city: 'Nîmes' })
+  })
+
+  it('reads genuine UTF-16 XML with a BOM', async () => {
+    const bytes = Buffer.from('\uFEFF<?xml version="1.0" encoding="UTF-16"?><city>Nîmes</city>', 'utf16le')
+    expect(await xml.read(new Blob([bytes]))).toMatchObject({ city: 'Nîmes' })
+  })
+
   it('reads and parses an XML fixture into JSON', async () => {
     const json = await xml.read(fixture('note.xml'))
     expect(json.note.from).toBe('Kalisio')
@@ -171,5 +183,33 @@ describe('xml.read', () => {
     await expect(xml.read(fixture('does-not-exist.csv'))).rejects.toMatchObject({
       code: xml.ERROR_CODES.READ_FAILED
     })
+  })
+})
+
+it('rejects unsupported XML declarations unless overridden', async () => {
+  const blob = new Blob(["<?xml version='1.0' encoding='unknown'?><a>été</a>"])
+  await expect(xml.read(blob)).rejects.toMatchObject({ code: 'READ_FAILED' })
+  expect(await xml.read(blob, { encoding: 'utf8' })).toMatchObject({ a: 'été' })
+})
+
+describe('HTTP text decoding', () => {
+  const http = useHttpServer()
+
+  it.each(['UTF-16', 'unicodefffe'])('keeps UTF-8 when ASCII XML declares %s over HTTP', async label => {
+    http.respond(`<?xml version="1.0" encoding="${label}"?><city>Nîmes</city>`, 'application/xml')
+    expect(await xml.read(http.url)).toMatchObject({ city: 'Nîmes' })
+  })
+
+  it('reads the XML declaration only for XML', async () => {
+    const body = Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><city>Nîmes</city>', 'latin1')
+    http.respond(body, 'application/xml')
+    expect(await xml.read(http.url)).toMatchObject({ city: 'Nîmes' })
+    http.respond(body, 'application/xml')
+    expect(await source.readAsText(http.url)).toContain('N�mes')
+  })
+
+  it('prefers HTTP to the XML declaration', async () => {
+    http.respond('<?xml version="1.0" encoding="unknown"?><city>Nîmes</city>', 'application/xml;charset=UTF-8')
+    expect(await xml.read(http.url)).toMatchObject({ city: 'Nîmes' })
   })
 })
