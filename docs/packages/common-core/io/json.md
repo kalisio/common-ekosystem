@@ -87,7 +87,7 @@ json.read(input, options = {})
 
 Throws an error with code `json.ERROR_CODES.UNSUPPORTED_SOURCE` if the source type is not supported.
 
-Throws an error with code `json.ERROR_CODES.READ_FAILED` if the source cannot be read. The original error is available through the `cause` property.
+Throws an error with code `json.ERROR_CODES.READ_FAILED` if the source cannot be read. The `cause` property provides sanitized error details. Check `cause.name` for `AbortError` or `TimeoutError`. Custom cancellation reasons are omitted.
 
 For failed HTTP responses, the cause has code `json.ERROR_CODES.HTTP_ERROR` and exposes the HTTP `status` and `statusText`.
 

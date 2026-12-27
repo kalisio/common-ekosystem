@@ -140,3 +140,27 @@ describe('request cancellation', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 })
+
+describe('request transport protection', () => {
+  it('blocks browser opaque redirects with a per-call override', async () => {
+    const fetch = mockFetch(async () => ({ status: 0, type: 'opaqueredirect' }))
+    const operation = request(URL_, { redirect: 'follow', shouldRetry: () => true, retryDelay: 0 })
+    await expect(operation.fetch({ redirect: 'error' })).rejects.toMatchObject({ code: 'REDIRECT_BLOCKED' })
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(fetch.mock.calls[0][1].redirect).toBe('manual')
+  })
+  it('keeps sensitive failures and nested causes out of diagnostics', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    const cause = new Error('https://user:secret@example.test/?secret#secret')
+    cause.code = 'ECONNRESET'
+    mockFetch(async () => { throw new TypeError('data:,secret', { cause }) })
+    const operation = request('data:,secret', { retries: 1, retryDelay: 0 })
+    const error = await operation.fetch().catch(error => error)
+    expect(error.message).toBe('fetch failed')
+    expect(error.cause).toStrictEqual({ code: 'ECONNRESET' })
+    expect(error.cause.message).toBeUndefined()
+    expect(debug).toHaveBeenCalledWith('Retrying request after error', {
+      attempt: 1, name: 'TypeError', code: 'ECONNRESET'
+    })
+  })
+})

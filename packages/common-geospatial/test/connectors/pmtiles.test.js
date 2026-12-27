@@ -106,11 +106,17 @@ describe('pmtiles.discover', () => {
     })
     expect(result).toEqual(expected)
     const [, init] = fetch.mock.calls[0]
-    expect(init.redirect).toBe('error')
     expect(init.headers).toBeInstanceOf(Headers)
     expect(init.headers.get('Authorization')).toBe('Bearer x')
     expect(init.headers.get('Range')).toMatch(/^bytes=0-\d+$/)
     expect(fetch.mock.calls[0][0]).toBe(`${URL}?key=secret`)
+  })
+  it('blocks authenticated range redirects without retrying', async () => {
+    serve({ status: 302 })
+    await expect(pmtiles.discover(URL, {
+      request: { headers: { Authorization: 'Bearer x' }, retries: 2, retryDelay: 0 }
+    })).rejects.toMatchObject({ code: 'REDIRECT_BLOCKED' })
+    expect(fetch).toHaveBeenCalledOnce()
   })
   it('accepts Headers instances as request headers', async () => {
     serve()

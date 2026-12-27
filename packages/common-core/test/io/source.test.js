@@ -45,7 +45,38 @@ describe('source.readAsText', () => {
       await rm(dir, { recursive: true, force: true })
     }
   })
-  it('throws READ_FAILED with the original cause on a missing file', async () => {
+  it.each(['data:,secret', 'https://example.test/?secret#secret'])('protects source and nested errors %#', async (input) => {
+    const failure = new Error(input, { cause: new Error('secret') })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(failure))
+    const error = await source.readAsText(input, { request: { retries: 0 } }).catch(error => error)
+    expect(error.message).toBe('Failed to read source')
+    expect(error.cause.message).not.toContain('secret')
+    expect(error.cause.cause).toBeUndefined()
+  })
+  it.each([
+    [undefined, 'AbortError'],
+    [new Error('secret'), 'AbortError'],
+    ['secret', 'AbortError'],
+    [{ code: 'SECRET' }, 'AbortError'],
+    [new DOMException('secret', 'TimeoutError'), 'TimeoutError']
+  ])('identifies cancellation without exposing the signal reason %#', async (reason, name) => {
+    const signal = AbortSignal.abort(reason)
+    const error = await source.readAsText('https://example.test', { request: { signal } }).catch(error => error)
+    expect(error.code).toBe(source.ERROR_CODES.READ_FAILED)
+    expect(error.cause.name).toBe(name)
+    expect(error.cause.message).not.toContain('secret')
+    expect(error.cause.cause).toBeUndefined()
+  })
+  it('keeps AbortError identifiable when reading the response body', async () => {
+    const response = new Response()
+    vi.spyOn(response, 'text').mockRejectedValue(new DOMException('secret', 'AbortError'))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+    const error = await source.readAsText('https://example.test').catch(error => error)
+    expect(error.code).toBe(source.ERROR_CODES.READ_FAILED)
+    expect(error.cause.name).toBe('AbortError')
+    expect(error.cause.message).not.toContain('secret')
+  })
+  it('throws READ_FAILED with a safe cause on a missing file', async () => {
     await expect(source.readAsText(join(fixturesDir, 'does-not-exist.json'))).rejects.toMatchObject({
       code: source.ERROR_CODES.READ_FAILED,
       cause: expect.any(Error)
@@ -57,6 +88,13 @@ describe('source.readAsText', () => {
       code: source.ERROR_CODES.READ_FAILED,
       cause: { code: source.ERROR_CODES.HTTP_ERROR, status: 404, statusText: 'Not Found' }
     })
+  })
+  it('omits untrusted status text from HTTP error messages', async () => {
+    const response = new Response(null, { status: 400, statusText: 'data:,secret' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+    const error = await source.readAsText('https://example.test/?secret').catch(error => error)
+    expect(error.message).toBe('Failed to read source')
+    expect(error.cause.message).toBe('HTTP 400')
   })
   it('wraps a fetch failure as READ_FAILED', async () => {
     const cause = new TypeError('fetch failed')

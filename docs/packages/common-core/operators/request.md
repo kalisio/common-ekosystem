@@ -37,6 +37,26 @@ See [Requester](../primitives/requester.md#constructor) for retry, timeout and c
 Other options (`method`, `headers`, `body`, etc.) are forwarded to native `fetch`. Per-call options
 override these defaults; headers are merged by name.
 
+## Redirects and retries
+
+Set `redirect` on the operation or override it in `fetch(options)`.
+Fetch defaults to `follow`. Custom authentication headers such as `X-API-Key` can reach another
+origin when Fetch follows a redirect. Use `redirect: 'error'` for authenticated requests to block
+all redirects, including those within the same origin.
+
+- `follow` delegates redirect handling to Fetch.
+- `manual` returns the native response under the usual retry policy. Browsers can hide the
+  redirect target and status behind an `opaqueredirect` response.
+- `error` uses manual handling internally. Status 301, 302, 303, 307 or 308 and
+  `opaqueredirect` reject with `error.code === 'REDIRECT_BLOCKED'` before any call to
+  `shouldRetry`. A 304 remains an ordinary HTTP response.
+
+Invalid URLs, headers and options detected during request construction fail before retries.
+A network failure can also surface as a `TypeError`, so failures during Fetch remain subject to
+the retry policy and cancellation rules. The default policy retries eligible idempotent requests
+and requests with a non-empty `Idempotency-Key`. Transport errors can omit native messages and
+nested causes to protect credentials. Avoid logging the URL or the policy's headers.
+
 ## Returns
 
 An operation exposing:

@@ -215,6 +215,14 @@ describe('custom retry policy', () => {
     expect(contexts.every((c) => c.method === 'GET')).toBeTruthy()
     expect(contexts.every((c) => c.headers.get('x-trace') === '42')).toBeTruthy()
   })
+  it('supports retry policies that inspect the network cause code', async () => {
+    const cause = Object.assign(new Error('secret'), { code: 'ECONNRESET' })
+    const failure = Object.assign(new TypeError('secret', { cause }), { code: 'ERR_NETWORK' })
+    const calls = mockFetch(() => { throw failure }, ok())
+    const shouldRetry = ({ error }) => error.cause?.code === 'ECONNRESET'
+    await new Requester({ retries: 1, retryDelay: 0, shouldRetry }).fetch(URL_)
+    expect(calls).toHaveLength(2)
+  })
   it('receives the error on a network failure', async () => {
     mockFetch(networkError(), ok())
     const contexts = []
@@ -451,6 +459,16 @@ describe('cancellation', () => {
     await expect(client.fetch(URL_)).rejects.toMatchObject({ message: 'stop' })
     expect(calls.length).toBe(0)
   })
+  it('propagates the caller reason when a network failure races with abort', async () => {
+    const client = new Requester()
+    const reason = new Error('stop')
+    const calls = mockFetch(() => {
+      client.abort(reason)
+      throw new TypeError('secret')
+    })
+    await expect(client.fetch(URL_)).rejects.toBe(reason)
+    expect(calls).toHaveLength(1)
+  })
   it('abort() cancels concurrent requests', async () => {
     const calls = mockFetch(hang())
     const client = new Requester()
@@ -570,5 +588,105 @@ describe('timeout with a real server', () => {
     const response = await client.fetch(`${base}/slow-body`)
     setTimeout(() => client.abort(new Error('stop')), 20)
     await expect(response.json()).rejects.toMatchObject({ message: 'stop' })
+  })
+})
+
+describe('redirects between local HTTP origins', () => {
+  let origin
+  let destination
+  let base
+  let attempts
+  let received
+  async function listen (server) {
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    return `http://127.0.0.1:${server.address().port}`
+  }
+  beforeAll(async () => {
+    destination = http.createServer((req, res) => {
+      received.push(req.headers['x-api-key'])
+      res.end('destination')
+    })
+    const location = await listen(destination)
+    origin = http.createServer((req, res) => {
+      attempts++
+      res.writeHead(Number(req.url.slice(1)), { location })
+      res.end()
+    })
+    base = await listen(origin)
+  })
+  beforeEach(() => {
+    attempts = 0
+    received = []
+  })
+  afterAll(async () => {
+    for (const server of [origin, destination]) {
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+  it.each([301, 302, 303, 307, 308])('blocks %i before consulting the retry policy', async (status) => {
+    const shouldRetry = vi.fn(() => true)
+    const client = new Requester({ redirect: 'error', retryDelay: 0, shouldRetry, headers: { 'x-api-key': 'secret' } })
+    await expect(client.fetch(`${base}/${status}`)).rejects.toMatchObject({ code: 'REDIRECT_BLOCKED' })
+    expect(shouldRetry).not.toHaveBeenCalled()
+    expect(attempts).toBe(1)
+    expect(received).toEqual([])
+  })
+  it('keeps the redirect default when the override is undefined', async () => {
+    const client = new Requester({ redirect: 'error' })
+    await expect(client.fetch(`${base}/302`, { redirect: undefined })).rejects.toMatchObject({ code: 'REDIRECT_BLOCKED' })
+    expect(received).toEqual([])
+  })
+  it('inherits redirect from a Request', async () => {
+    const input = new Request(`${base}/302`, { redirect: 'error' })
+    await expect(new Requester().fetch(input)).rejects.toMatchObject({ code: 'REDIRECT_BLOCKED' })
+    expect(received).toEqual([])
+  })
+  it('preserves default Fetch forwarding of custom headers', async () => {
+    const response = await new Requester().fetch(`${base}/302`, { headers: { 'x-api-key': 'secret' } })
+    expect(await response.text()).toBe('destination')
+    expect(received).toEqual(['secret'])
+  })
+  it('allows follow and manual to override error', async () => {
+    const client = new Requester({ redirect: 'error' })
+    const manual = await client.fetch(`${base}/302`, { redirect: 'manual' })
+    expect(manual.status).toBe(302)
+    expect(received).toEqual([])
+    const followed = await client.fetch(`${base}/302`, { redirect: 'follow' })
+    expect(followed.redirected).toBe(true)
+    expect(await followed.text()).toBe('destination')
+  })
+  it('returns a native 304 response even with Location', async () => {
+    const response = await new Requester().fetch(`${base}/304`, { redirect: 'error' })
+    expect(response).toBeInstanceOf(Response)
+    expect(response.status).toBe(304)
+  })
+})
+describe('request validation', () => {
+  it.each([
+    ['https://user:secret@example.test/?secret#secret', {}],
+    ['http://[secret', {}],
+    [URL_, { headers: { 'bad name': 'secret' } }],
+    [URL_, { headers: { token: 'secret\nvalue' } }],
+    [URL_, { redirect: 'secret' }],
+    [URL_, { method: 'TRACE' }],
+    [URL_, { cache: 'only-if-cached' }],
+    [URL_, { body: 'secret' }]
+  ])('rejects invalid input before retry evaluation %#', async (input, options) => {
+    const calls = mockFetch(ok())
+    const shouldRetry = vi.fn(() => true)
+    const client = new Requester({ shouldRetry, retryDelay: 0 })
+    await expect(client.fetch(input, options)).rejects.toMatchObject({
+      name: 'TypeError', message: 'Invalid request URL, headers or fetch options'
+    })
+    expect(calls).toHaveLength(0)
+    expect(shouldRetry).not.toHaveBeenCalled()
+  })
+  it.each([true, false])('leaves a Request body readable by fetch (body hidden: %s)', async hidden => {
+    mockFetch(async input => new Response(await input.text()))
+    const input = new Request(URL_, { method: 'POST', body: 'payload' })
+    if (hidden) Object.defineProperty(input, 'body', { value: undefined })
+    const response = await new Requester({ retries: 0 }).fetch(input)
+    expect(await response.text()).toBe('payload')
   })
 })

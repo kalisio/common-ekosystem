@@ -1,11 +1,14 @@
 import { is, assert, conform, optional } from '../predicates/index.js'
 import { env } from '../utilities/index.js'
+import { transportError } from '../transport-error.js'
 import { request } from '../operators/request.js'
+
+class SourceHttpError extends Error {}
 
 async function fetchText (input, requestOptions = {}) {
   const response = await request(input, requestOptions).fetch()
   if (!response.ok) {
-    const error = new Error(`HTTP ${response.status} ${response.statusText}`)
+    const error = new SourceHttpError(`HTTP ${response.status}`)
     error.code = source.ERROR_CODES.HTTP_ERROR
     error.status = response.status
     error.statusText = response.statusText
@@ -72,8 +75,16 @@ export const source = {
     const read = getReadFn(input, options)
     try {
       return await read()
-    } catch (cause) {
-      const error = new Error(`Failed to read source ${input}`, { cause })
+    } catch (failure) {
+      let cause = failure
+      const signal = options.request?.signal
+      if (signal?.aborted && Object.is(failure, signal.reason) &&
+        !(failure instanceof DOMException && failure.name === 'TimeoutError')) {
+        cause = new DOMException('The operation was aborted.', 'AbortError')
+      } else if (!(failure instanceof SourceHttpError)) {
+        cause = transportError(failure, 'Source read failed')
+      }
+      const error = new Error('Failed to read source', { cause })
       error.code = source.ERROR_CODES.READ_FAILED
       throw error
     }
