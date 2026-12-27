@@ -1,9 +1,11 @@
 import { is, assert, ensure, has, conform, optional } from '../predicates/index.js'
 import { schedule } from '../utilities/index.js'
+import { transportError } from '../transport-error.js'
 import { getLogger } from '../runtime/logger.js'
 
 const logger = getLogger(['common-core', 'requester'])
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'])
 const RETRYABLE_SERVER_STATUSES = new Set([500, 502, 503, 504])
 const DEFAULT_MAX_RETRY_AFTER = 60_000
@@ -69,8 +71,43 @@ function mergeHeaders (input, ...sources) {
   return headers
 }
 
-function resolveMethod (input, init) {
-  return String(init.method ?? (isRequest(input) ? input.method : 'GET')).toUpperCase()
+function prepareRequest (input, defaults, options) {
+  const init = { ...defaults, ...options }
+  if (init.redirect === undefined && defaults.redirect !== undefined) init.redirect = defaults.redirect
+  try {
+    const headers = mergeHeaders(input, defaults.headers, options.headers)
+    if (headers) init.headers = headers
+    // Never transfer a Request body or pass the caller's stream to the validation probe.
+    let target = input
+    const probe = { ...init, body: undefined }
+    if (isRequest(input) && input.body !== null) {
+      target = input.url
+      if (probe.method === undefined) probe.method = input.method
+      if (probe.redirect === undefined) probe.redirect = input.redirect
+      if (probe.mode === undefined) probe.mode = input.mode
+    }
+    const request = new Request(target, probe)
+    if (!is.fetchableUrl(request.url)) throw new TypeError('Unsupported protocol')
+    const method = request.method.toUpperCase()
+    if (!is.nil(init.body) && (method === 'GET' || method === 'HEAD')) {
+      throw new TypeError('Invalid request body')
+    }
+    const blockRedirect = request.redirect === 'error'
+    if (blockRedirect) init.redirect = 'manual'
+    let requestHeaders = headers
+    if (!headers && isRequest(input)) requestHeaders = input.headers
+    return { init, method, headers: new Headers(requestHeaders), blockRedirect }
+  } catch {
+    throw new TypeError('Invalid request URL, headers or fetch options')
+  }
+}
+
+async function rejectRedirect (response) {
+  if (!REDIRECT_STATUSES.has(response.status) && response.type !== 'opaqueredirect') return
+  await discardResponse(response)
+  const error = new Error('HTTP redirect blocked')
+  error.code = 'REDIRECT_BLOCKED'
+  throw error
 }
 
 function validateRetryBody (input, body, retries) {
@@ -195,17 +232,14 @@ export class Requester {
     } = options
     const body = has.key(fetchOptions, 'body') ? fetchOptions.body : defaults.body
     validateRetryBody(input, body, requestRetries)
-    const init = { ...defaults, ...fetchOptions }
-    const method = resolveMethod(input, init)
-    const headers = mergeHeaders(input, defaults.headers, fetchOptions.headers)
-    if (headers) init.headers = headers
-    const requestHeaders = new Headers(headers ?? (isRequest(input) ? input.headers : undefined))
     const userSignal = combineSignals(this.#signal, signal, isRequest(input) ? input.signal : undefined)
+    userSignal.throwIfAborted()
+    const { init, method, headers, blockRedirect } = prepareRequest(input, defaults, fetchOptions)
     let attempt = 0
     const canRetry = (context) => Boolean(requestShouldRetry({
       ...context,
       method,
-      headers: new Headers(requestHeaders),
+      headers: new Headers(headers),
       attempt: attempt + 1
     }))
     while (true) {
@@ -215,11 +249,14 @@ export class Requester {
       let serverDelay
       try {
         response = await fetchWithTimeout(input, init, userSignal, timeoutDuration)
-      } catch (error) {
-        if (userSignal.aborted || attempt >= requestRetries || !canRetry({ error })) throw error
-        logger.debug('Retrying request after error', { attempt: attempt + 1, error })
+      } catch (failure) {
+        userSignal.throwIfAborted()
+        const error = transportError(failure)
+        if (attempt >= requestRetries || !canRetry({ error })) throw error
+        logger.debug('Retrying request after error', { attempt: attempt + 1, name: error.name, code: error.code })
       }
       if (response) {
+        if (blockRedirect) await rejectRedirect(response)
         if (response.ok || attempt >= requestRetries || !canRetry({ response })) return response
         serverDelay = retryAfterMs(response)
         if (is.defined(serverDelay) && serverDelay > requestMaxRetryAfter) return response
