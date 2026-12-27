@@ -13,7 +13,7 @@ function declarationEncoding (bytes) {
   const end = bytes.indexOf(0x3e)
   if (end < 0) return
   const prefix = new TextDecoder().decode(bytes.subarray(0, end + 1))
-  const label = prefix.match(/^\s*<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["'][^?]*\?>/)?.[1]
+  const label = /^\s*<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["'][^?]*\?>/.exec(prefix)?.[1]
   if (!label) return
   // A declaration readable as ASCII cannot itself be UTF-16, even under an alias.
   const encoding = new TextDecoder(label).encoding
