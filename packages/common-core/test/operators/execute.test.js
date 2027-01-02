@@ -102,6 +102,70 @@ describe('execute', () => {
     expect(settled).toHaveBeenCalledTimes(2)
     await expect(runner.run(() => 'reused')).resolves.toBe('reused')
   })
+  it('reuses settle across two distinct execution cycles', async () => {
+    const runner = execute()
+    const firstGate = Promise.withResolvers()
+    const first = runner.run(() => firstGate.promise)
+    const firstSettled = vi.fn()
+    const firstWait = runner.settle().then(firstSettled)
+    await Promise.resolve()
+    expect(firstSettled).not.toHaveBeenCalled()
+    firstGate.resolve()
+    await Promise.all([first, firstWait])
+    expect(firstSettled).toHaveBeenCalledTimes(1)
+    expect(runner.idle).toBe(true)
+    const secondGate = Promise.withResolvers()
+    const second = runner.run(() => secondGate.promise)
+    const secondSettled = vi.fn()
+    const secondWait = runner.settle().then(secondSettled)
+    await Promise.resolve()
+    expect(secondSettled).not.toHaveBeenCalled()
+    secondGate.resolve()
+    await Promise.all([second, secondWait])
+    expect(secondSettled).toHaveBeenCalledTimes(1)
+    expect(runner.idle).toBe(true)
+  })
+  it('notifies with consistent snapshots under a concurrency limit of 2', async () => {
+    const states = []
+    const runner = execute({
+      concurrency: 2,
+      onChange (state) {
+        const { pending, running, size, idle } = runner
+        states.push({ state, live: { pending, running, size, idle } })
+      }
+    })
+    const gates = Array.from({ length: 4 }, () => Promise.withResolvers())
+    const results = gates.map(({ promise }) => runner.run(() => promise))
+    expect(states.map(({ state }) => [state.pending, state.running])).toEqual([
+      [0, 1], [0, 2], [1, 2], [2, 2]
+    ])
+    await Promise.resolve()
+    expect(states).toHaveLength(4)
+    gates[1].resolve(1)
+    await results[1]
+    expect(states.map(({ state }) => [state.pending, state.running])).toEqual([
+      [0, 1], [0, 2], [1, 2], [2, 2], [1, 2]
+    ])
+    gates[2].resolve(2)
+    await results[2]
+    expect(states.map(({ state }) => [state.pending, state.running])).toEqual([
+      [0, 1], [0, 2], [1, 2], [2, 2], [1, 2], [0, 2]
+    ])
+    gates[0].resolve(0)
+    gates[3].resolve(3)
+    await Promise.all(results)
+    expect(states.map(({ state }) => [state.pending, state.running])).toEqual([
+      [0, 1], [0, 2], [1, 2], [2, 2], [1, 2], [0, 2], [0, 1], [0, 0]
+    ])
+    for (const { state, live } of states) {
+      expect(state).toEqual(live)
+      expect(state.size).toBe(state.pending + state.running)
+      expect(state.idle).toBe(state.size === 0)
+      expect(state.running).toBeLessThanOrEqual(2)
+    }
+    expect(states.filter(({ state }) => state.idle)).toHaveLength(1)
+    expect(runner.idle).toBe(true)
+  })
   it('notifies with consistent snapshots and handles reentrant submission and observer failures', async () => {
     const error = vi.fn()
     const loggerFactory = vi.fn(() => ({ error }))
